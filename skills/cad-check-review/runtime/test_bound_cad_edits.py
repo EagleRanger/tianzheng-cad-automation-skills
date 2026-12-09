@@ -7,6 +7,161 @@ from cad_runtime import bound_edits as bridge
 import test_cad_session_client as f
 
 class BoundEditTests(unittest.TestCase):
+    def test_xref_attach_exact_fields_and_native_transport(self):
+        source=self.folder/'园建底板.dwg';source.write_bytes(b'fixture')
+        params={'relative_path':'.\\园建底板.dwg','xref_sha256':c.digest(source),'name':'园建底板','layer':'0','remove':{'instance':'A','definition':'B','name':'旧园建','path':'.\\旧园建.dwg'}}
+        c.validate('xref_attach',params)
+        with patch.object(bridge,'verified_release',return_value=self.release()),patch.object(bridge.subprocess,'run',return_value=subprocess.CompletedProcess([],0,b'',b'')):
+            result=c.submit(self.binding,'xref_attach',params,'attach-base',probe=self.probe)
+        self.assertEqual(result['transport'],'bound_native_extension')
+        job=c.read(self.folder/'attach-base.job.json');self.assertEqual(job['remove'],params['remove'])
+        self.assertFalse((self.folder/'request.json').exists())
+        for extra in ({'relative_path':'..\\other.dwg'},{'relative_path':'.\\nested\\other.dwg'},{'name':'bad|name'},{'layer':'bad|layer'},{'rotation':1},{'remove':{'instance':'A'}},{'remove':None}):
+            with self.subTest(extra=extra),self.assertRaises(c.ClientError):c.validate('xref_attach',{**params,**extra})
+
+    def test_xref_attach_changed_file_rejected_before_dispatch(self):
+        source=self.folder/'base.dwg';source.write_bytes(b'before')
+        params={'relative_path':'.\\base.dwg','xref_sha256':c.digest(source),'name':'base','layer':'0'};source.write_bytes(b'after')
+        with patch.object(bridge,'publish') as dispatch,self.assertRaisesRegex(c.ClientError,'XREF_FILE_CHANGED'):
+            c.submit(self.binding,'xref_attach',params,'attach-changed',probe=self.probe)
+        dispatch.assert_not_called()
+
+    def test_xref_attach_release_requires_unchanged_compile_evidence(self):
+        proof=self.folder/'attach-proof.cs';proof.write_bytes(b'AttachXref')
+        dll=self.folder/'attach.dll';dll.write_bytes(b'HLCADXREFATTACHV1')
+        build=self.folder/'attach.build.json';self.put(build,{'sha256':c.digest(dll)})
+        release={'status':'COMPILED_NATIVE_READBACK_REQUIRED','kinds':['xref_attach'],'adapter_contract':'V736_NATIVE_EXTENSION_V1','entry':'HLCADXREFATTACHV1','dll':str(dll),'sha256':c.digest(dll),'build_receipt':str(build),'reuse_evidence':{str(proof):c.digest(proof)}}
+        self.put(self.folder/'NativeXrefAttachV1.release.json',release)
+        with patch.object(bridge,'RUNTIME',self.folder):
+            self.assertEqual(bridge.verified_release({},'xref_attach')['entry'],'HLCADXREFATTACHV1')
+            proof.write_bytes(b'changed')
+            with self.assertRaisesRegex(c.ClientError,'NATIVE_REUSE_EVIDENCE_CHANGED'):bridge.verified_release({},'xref_attach')
+
+    def test_coordinate_display_reuse_preserves_evidence_gate(self):
+        proof=self.folder/'coord-display-proof.json';self.put(proof,{'status':'APPLIED'})
+        dll=self.folder/'coord-display.dll';dll.write_bytes(b'HLCADENTITYDISPLAYV30')
+        build=self.folder/'coord-display.build.json';self.put(build,{'sha256':c.digest(dll)})
+        release={'status':'COMPILED_NATIVE_READBACK_REQUIRED','kinds':['entity_display'],'adapter_contract':'V736_NATIVE_EXTENSION_V1',
+                 'entry':'HLCADENTITYDISPLAYV30','dll':str(dll),'sha256':c.digest(dll),'build_receipt':str(build),'reuse_evidence':{str(proof):c.digest(proof)}}
+        self.put(self.folder/'EntityDisplayV2.release.json',release)
+        with patch.object(bridge,'RUNTIME',self.folder):
+            self.assertEqual(bridge.verified_release({},'entity_display')['entry'],'HLCADENTITYDISPLAYV30')
+            proof.write_bytes(b'changed')
+            with self.assertRaisesRegex(c.ClientError,'NATIVE_REUSE_EVIDENCE_CHANGED'):bridge.verified_release({},'entity_display')
+
+    def test_native_coordinate_display_layer_only(self):
+        row={'target':{'handle':'A','type':'TDbSymbCoord','layer':'坐标','bounds':[0,0,5,5]},'before_color':256,'target_layer':'坐标分幅','color':256}
+        p={'entities':[row],'new_layers':[{'name':'坐标分幅','color':3}]}
+        c.validate('entity_display',p)
+        for extra in ({'color':3},{'definition':'B'},{'before_linetype_scale':1,'linetype_scale':1}):
+            with self.subTest(extra=extra),self.assertRaisesRegex(c.ClientError,'COORD_DISPLAY_LAYER_ONLY'):
+                c.validate('entity_display',{**p,'entities':[{**row,**extra}]})
+        with self.assertRaisesRegex(c.ClientError,'DISPLAY_NATIVE_TYPE_UNSUPPORTED'):
+            c.validate('entity_display',{'entities':[{**row,'target':{**row['target'],'type':'TDbSymbElevation'}}]})
+
+    def test_xref_bind_exact_sources_and_native_transport(self):
+        source=self.folder/'ref.dwg';source.write_bytes(b'fixture')
+        row={'handle':'A','name':'地形底图','path':str(source),'sha256':c.digest(source)};p={'xrefs':[row]};c.validate('xref_bind',p)
+        with patch.object(bridge,'verified_release',return_value=self.release()),patch.object(bridge.subprocess,'run',return_value=subprocess.CompletedProcess([],0,b'',b'')):
+            out=c.submit(self.binding,'xref_bind',p,'xref-bind',probe=self.probe)
+        self.assertEqual(out['transport'],'bound_native_extension');self.assertEqual(c.read(self.folder/'xref-bind.job.json')['xrefs'],[row]);self.assertFalse((self.folder/'request.json').exists())
+        for invalid in [dict(row,name='nested|name'),dict(row,handle='*'),dict(row,sha256='wrong'),dict(row,path='ref.png'),dict(row,insert_bind=True)]:
+            with self.subTest(row=invalid),self.assertRaises(c.ClientError):c.validate('xref_bind',{'xrefs':[invalid]})
+        with self.assertRaisesRegex(c.ClientError,'UNIQUE_XREF'):c.validate('xref_bind',{'xrefs':[row,row]})
+
+    def test_xref_changed_bytes_rejected_before_dispatch(self):
+        source=self.folder/'ref.dwg';source.write_bytes(b'fixture');row={'handle':'A','name':'REF','path':str(source),'sha256':c.digest(source)};source.write_bytes(b'changed')
+        with self.assertRaisesRegex(c.ClientError,'XREF_FILE_CHANGED'):c.submit(self.binding,'xref_bind',{'xrefs':[row]},'xref-bad',probe=self.probe)
+        self.assertFalse(list(self.folder.glob('request*.json')))
+
+    def test_native_dimension_text_position_only_and_bound_transport(self):
+        g=[[0,10,0],[3000,10,0],[0,0,0],[3000,0,0],[1500,12,0]]
+        row={'handle':'A','layout':'Model','layer':'DIM','expected_grips':g,'text_grip':[1400,12,0]};p={'dimension_texts':[row]};c.validate('dimension_text_move',p)
+        with patch.object(bridge,'verified_release',return_value=self.release()),patch.object(bridge.subprocess,'run',return_value=subprocess.CompletedProcess([],0,b'',b'')):
+            out=c.submit(self.binding,'dimension_text_move',p,'dimension-text-move',probe=self.probe)
+        self.assertEqual(out['transport'],'bound_native_extension');self.assertEqual(c.read(self.folder/'dimension-text-move.job.json')['dimension_texts'],[row]);self.assertFalse((self.folder/'request.json').exists())
+        for q in [[1400,13,0],[1400,12,1],[1500,12,0],[float('nan'),12,0]]:
+            with self.subTest(point=q),self.assertRaises(c.ClientError):c.validate('dimension_text_move',{'dimension_texts':[{**row,'text_grip':q}]})
+        with self.assertRaisesRegex(c.ClientError,'EXACT_DIMENSION_TEXT_FIELDS'):c.validate('dimension_text_move',{'dimension_texts':[{**row,'text':'2700'}]})
+        with self.assertRaisesRegex(c.ClientError,'UNIQUE_DIMENSION_TEXT_HANDLES'):c.validate('dimension_text_move',{'dimension_texts':[row,row]})
+
+    def test_composing_raise_fixed_endpoint_contract_and_bound_transport(self):
+        g=[[0,0,0],[0,10,0],[20,10,0],[1,17,0],[19,17,0],[0,2,0],[0,4,0],[0,6,0]]
+        p={'handle':'A','layout':'Model','layer':'DIM','expected_text':'a\r\nb\r\nc\r\nd','expected_grips':g,'bearing':[0,15,0]}
+        c.validate('composing_bearing',p)
+        with patch.object(bridge,'verified_release',return_value=self.release()),patch.object(bridge.subprocess,'run',return_value=subprocess.CompletedProcess([],0,b'',b'')):
+            out=c.submit(self.binding,'composing_bearing',p,'composing-raise',probe=self.probe)
+        self.assertEqual(out['transport'],'bound_native_extension');self.assertEqual(c.read(self.folder/'composing-raise.job.json')['bearing'],[0,15,0]);self.assertFalse((self.folder/'request.json').exists())
+        for q in [[0,5,0],[2,15,0],[0,15,1],[0,float('nan'),0]]:
+            with self.subTest(point=q),self.assertRaises(c.ClientError):c.validate('composing_bearing',{**p,'bearing':q})
+        with self.assertRaisesRegex(c.ClientError,'COMPOSING_EXPECTED_EIGHT_GRIPS_REQUIRED'):c.validate('composing_bearing',{**p,'expected_grips':g[:-1]})
+        with self.assertRaises(c.ClientError):c.validate('composing_bearing',{**p,'anchor_indices':[0]})
+
+    def test_fixed_linear_creation_contract_and_bound_queue(self):
+        row={'start':[0,0,0],'end':[2700,0,0],'dimension_point':[1350,300,0],'expected_text':'2700'}
+        params={'layout':'Model','template_handle':'A','template_layer':'DIM','expected_template_grips':[[0,0,0]]*8,'items':[row]}
+        c.validate('linear_dimension_create',params)
+        with patch.object(bridge,'verified_release',return_value=self.release()),patch.object(bridge.subprocess,'run',return_value=subprocess.CompletedProcess([],0,b'',b'')):
+            out=c.submit(self.binding,'linear_dimension_create',params,'linear-create',probe=self.probe)
+        self.assertEqual(out['transport'],'bound_native_extension')
+        self.assertEqual(c.read(self.folder/'linear-create.job.json')['items'],[row])
+        self.assertFalse((self.folder/'request.json').exists())
+        row['command']='ERASE'
+        with self.assertRaisesRegex(c.ClientError,'FIXED_TDIMMP_FIELDS_REQUIRED'):c.validate('linear_dimension_create',params)
+        del row['command'];row['dimension_point']=[1350,0,0]
+        with self.assertRaisesRegex(c.ClientError,'VALID_NATIVE_DIMENSION_POINTS_REQUIRED'):c.validate('linear_dimension_create',params)
+        row['dimension_point']=[1350,300,0];row['expected_text']='2700%%d'
+        with self.assertRaisesRegex(c.ClientError,'POSITIVE_NATIVE_LENGTH_TEXT_REQUIRED'):c.validate('linear_dimension_create',params)
+
+    def test_dimension_endpoints_keep_full_topology_and_bound_transport(self):
+        g=[[0,10,0],[3000,10,0],[0,5,0],[3000,5,0],[1500,12,0],[0,0,0],[1500,0,0],[3000,0,0]]
+        row={'handle':'A','layout':'Model','layer':'DIM','expected_grips':g,'grip2':[0,0,0],'grip3':[3000,0,0]}
+        p={'dimensions':[row]};c.validate('dimension_endpoints',p)
+        with patch.object(bridge,'verified_release',return_value=self.release()),patch.object(bridge.subprocess,'run',return_value=subprocess.CompletedProcess([],0,b'',b'')):
+            out=c.submit(self.binding,'dimension_endpoints',p,'endpoints',probe=self.probe)
+        self.assertEqual(out['transport'],'bound_native_extension')
+        self.assertEqual(c.read(self.folder/'endpoints.job.json')['dimensions'],[row])
+        self.assertFalse((self.folder/'request.json').exists())
+        row['expected_native_text']='2700'
+        with self.assertRaisesRegex(c.ClientError,'EXACT_DIMENSION_ENDPOINT_FIELDS'):c.validate('dimension_endpoints',p)
+        del row['expected_native_text']
+        row['text']='3000'
+        with self.assertRaisesRegex(c.ClientError,'EXACT_DIMENSION_ENDPOINT_FIELDS'):c.validate('dimension_endpoints',p)
+        del row['text'];row['grip3']=row['grip2']
+        with self.assertRaisesRegex(c.ClientError,'DISTINCT_SOURCE_POINTS_REQUIRED'):c.validate('dimension_endpoints',p)
+        row['grip3']=[3000,float('nan'),0]
+        with self.assertRaisesRegex(c.ClientError,'FINITE_DIMENSION_POINT_REQUIRED'):c.validate('dimension_endpoints',p)
+
+    def test_compiled_reuse_is_explicit_and_keeps_binary_evidence_checks(self):
+        proof=self.folder/'native-proof.json';self.put(proof,{'status':'APPLIED'})
+        dll=self.folder/'reuse.dll';dll.write_bytes(b'HLCADCOMPOSINGTEXTV1')
+        build=self.folder/'reuse.build.json';self.put(build,{'sha256':c.digest(dll)})
+        release={'status':'COMPILED_NATIVE_READBACK_REQUIRED','kinds':['composing_text'],'adapter_contract':'V736_NATIVE_EXTENSION_V1',
+                 'entry':'HLCADCOMPOSINGTEXTV1','dll':str(dll),'sha256':c.digest(dll),'build_receipt':str(build),'reuse_evidence':{str(proof):c.digest(proof)}}
+        self.put(self.folder/'NativeComposingTextV1.release.json',release)
+        with patch.object(bridge,'RUNTIME',self.folder):
+            self.assertEqual(bridge.verified_release({},'composing_text')['status'],'COMPILED_NATIVE_READBACK_REQUIRED')
+            proof.write_bytes(b'changed')
+            with self.assertRaisesRegex(c.ClientError,'NATIVE_REUSE_EVIDENCE_CHANGED'):bridge.verified_release({},'composing_text')
+
+    def test_native_read_reuse_requires_intact_prior_evidence_and_build(self):
+        proof=self.folder/'native-dimension-proof.json';self.put(proof,{'status':'ISOLATED_NATIVE_VERIFIED'})
+        dll=self.folder/'native-read.dll';dll.write_bytes(b'HLCADNATIVEDETAILSREADV8')
+        build=self.folder/'native-read.build.json';self.put(build,{'sha256':c.digest(dll)})
+        release={'status':'COMPILED_NATIVE_READBACK_REQUIRED','kinds':['native_details'],'adapter_contract':'V736_NATIVE_EXTENSION_V1',
+                 'entry':'HLCADNATIVEDETAILSREADV8','dll':str(dll),'sha256':c.digest(dll),'build_receipt':str(build),'reuse_evidence':{str(proof):c.digest(proof)}}
+        self.put(self.folder/'NativePlantDetailsV1.release.json',release)
+        with patch.object(bridge,'RUNTIME',self.folder):
+            self.assertEqual(bridge.verified_release({},'native_details')['status'],'COMPILED_NATIVE_READBACK_REQUIRED')
+            self.put(build,{'sha256':'stale'})
+            with self.assertRaisesRegex(c.ClientError,'NATIVE_REUSE_BUILD_MISMATCH'):bridge.verified_release({},'native_details')
+            self.put(build,{'sha256':c.digest(dll)})
+            proof.write_bytes(b'changed')
+            with self.assertRaisesRegex(c.ClientError,'NATIVE_REUSE_EVIDENCE_CHANGED'):bridge.verified_release({},'native_details')
+            release['status']='NATIVE_METADATA_VERIFIED'
+            self.put(self.folder/'NativePlantDetailsV1.release.json',release)
+            self.assertEqual(bridge.verified_release({},'native_details')['status'],'NATIVE_METADATA_VERIFIED')
+
     def test_viewport_freeze_rejects_legacy_shared_command_before_dispatch(self):
         release = {'status': 'ISOLATED_NATIVE_VERIFIED', 'kinds': ['viewport_freeze'],
                    'entry': 'HLCADBOUNDAPPLYV7', 'adapter_contract': 'V736_NATIVE_EXTENSION_V1'}
@@ -35,7 +190,7 @@ class BoundEditTests(unittest.TestCase):
         with self.assertRaisesRegex(c.ClientError,'NATIVE_ANNOTATION_CHANGE_SCOPE'):c.validate('native_annotation_update',p)
 
     def test_paper_coord_update_requires_world_xy_separate_from_grips(self):
-        row={'template_handle':'A','layout':'布局2','layer':'DIM_COOR','expected':{'x_value':2843179.7,'y_value':431878.8,'rotation':0,'grips':[[0,0,0],[0,25,0],[27.5,25,0]]},'world_xy':[431879.98735831503,2843175.8852694724],'grips':[[1,2,0],[1,27,0],[28.5,27,0]]}
+        row={'template_handle':'A','layout':'布局2','layer':'DIM_COOR','expected':{'x_value':270.7,'y_value':180.8,'rotation':0,'grips':[[0,0,0],[0,25,0],[27.5,25,0]]},'world_xy':[181.9874,266.8853],'grips':[[1,2,0],[1,27,0],[28.5,27,0]]}
         p={'axis_order':'YX','items':[row]};c.validate('coord_update',p)
         with patch.object(bridge,'verified_release',return_value=self.release()),patch.object(bridge.subprocess,'run',return_value=subprocess.CompletedProcess([],0,b'',b'')):
             out=c.submit(self.binding,'coord_update',p,'paper_coord',probe=self.probe)

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "version": "1.3.1",
+  "version": "1.4.0-internal.1",
   "kind": "PUBLIC_IMPLEMENTATION_SOURCE_AND_INPUT_CONTRACTS",
   "maturity": {
     "exact_B_transport": "HISTORICAL_SCOPED_MIXED_ARC_LINE_FUNCTIONAL_ONLY",
@@ -18,7 +18,8 @@
     "ordinary_planner": "scripts/plan_typed_dimension_quantified_common_band.py",
     "special_text_planner": "scripts/plan_special_text_peer_normal_restore_v2.py",
     "offline_tests": "tests/run_offline_tests.py",
-    "local_receiver_test": "scripts/Invoke-PortableCadTest.ps1"
+    "local_receiver_test": "scripts/Invoke-PortableCadTest.ps1",
+    "offline_builder_regression": "tests/test_packaged_dimension_builders.ps1"
   },
   "complete_existing_control_chains": [
     {
@@ -73,6 +74,15 @@
       "path": ".gitignore",
       "bytes": 201,
       "sha256": "48A22506AB0CE1FFC9B58569F181D9778F752B6A3F45A28B6E671934016690F5",
+      "role": "SOURCE_OR_DOCUMENTATION",
+      "origin_relative": null,
+      "origin_sha256": null,
+      "adapted": true
+    },
+    {
+      "path": "README.md",
+      "bytes": 8049,
+      "sha256": "358ADEAAFAF8D50A92DCEF22B5409A9E7FFE65B4ECD4111523C0B1F73AAF082A",
       "role": "SOURCE_OR_DOCUMENTATION",
       "origin_relative": null,
       "origin_sha256": null,
@@ -188,8 +198,8 @@
     },
     {
       "path": "config/public_module_builds.json",
-      "bytes": 4819,
-      "sha256": "CCAD68B2BB71E04AEEEB3F75127A07E4CC85551E244C27340281E7D94CAC4392",
+      "bytes": 4987,
+      "sha256": "FF5F2D1B9D9C17672CDFED9DEB53E17A81B05061F79C567311701700B35BC3DE",
       "role": "PUBLIC_FORMULA_OR_POLICY_OR_BUILD_MAP",
       "origin_relative": null,
       "origin_sha256": null,
@@ -242,18 +252,9 @@
     },
     {
       "path": "docs/portable-test.md",
-      "bytes": 3830,
-      "sha256": "C69F185CC9693D68D9E0434898D7695020902E4B506E9EAA637AB8E46EC87CA0",
+      "bytes": 4826,
+      "sha256": "F893CCF6D1D04164EC637E2620260E2B6096C0145B2B97CFAB2D692DA35E1AEA",
       "role": "PUBLIC_SOURCE_OR_DOCUMENTATION",
-      "origin_relative": null,
-      "origin_sha256": null,
-      "adapted": true
-    },
-    {
-      "path": "README.md",
-      "bytes": 7201,
-      "sha256": "D72192E9CBCAEF895500B465231B2CAB231C2954694E0195303357A6C87870A3",
-      "role": "SOURCE_OR_DOCUMENTATION",
       "origin_relative": null,
       "origin_sha256": null,
       "adapted": true
@@ -799,24 +800,6 @@
       "adapted": true
     },
     {
-      "path": "reference/project-orchestration/scripts/assert_native_generation_bundle_semantics_v1.ps1",
-      "bytes": 3729,
-      "sha256": "A332FC14189A5F4683FD37E1672172223444B1F02AF9FD028AA0A79ACDB71C68",
-      "role": "NONDEFAULT_ORIGINAL_ORCHESTRATION_SOURCE",
-      "origin_relative": "scripts/assert_native_generation_bundle_semantics_v1.ps1",
-      "origin_sha256": "A332FC14189A5F4683FD37E1672172223444B1F02AF9FD028AA0A79ACDB71C68",
-      "adapted": false
-    },
-    {
-      "path": "reference/project-orchestration/scripts/assert_native_generation_bundle_semantics_v3.ps1",
-      "bytes": 2152,
-      "sha256": "A5889F7F073B22946A141579303A65689A38B74D1D68F02E68BF8E23E001BF9D",
-      "role": "NONDEFAULT_ORIGINAL_ORCHESTRATION_SOURCE",
-      "origin_relative": "scripts/assert_native_generation_bundle_semantics_v3.ps1",
-      "origin_sha256": "BC7530830EFD2E4460CB1C2C47DE262323FF26296CB76460EA69B6DBDD4ACEAA",
-      "adapted": true
-    },
-    {
       "path": "reference/project-orchestration/scripts/assert_no_blocked_workflow_references.ps1",
       "bytes": 8240,
       "sha256": "D8969857CC42DEBD92D08E232AF94A6430162AFAAB8D5BAEF197E45C74D7846A",
@@ -860,15 +843,6 @@
       "origin_relative": "scripts/assert_sheet_layout_baseboard_extract_scope_v1.ps1",
       "origin_sha256": "D35B6E90E3BB208E8DE840E00BEBAF684EEC63A3AD6DB6956205CF4D96A1E839",
       "adapted": true
-    },
-    {
-      "path": "reference/project-orchestration/scripts/assert_targeted_confirm_arc_dimension_positive_v40_semantics.ps1",
-      "bytes": 3370,
-      "sha256": "3268CBB4652E360FD29EB82D4F9AE54FB118A36E83BEE7AD44FE2BD4D31DCFBD",
-      "role": "NONDEFAULT_ORIGINAL_ORCHESTRATION_SOURCE",
-      "origin_relative": "scripts/assert_targeted_confirm_arc_dimension_positive_v40_semantics.ps1",
-      "origin_sha256": "3268CBB4652E360FD29EB82D4F9AE54FB118A36E83BEE7AD44FE2BD4D31DCFBD",
-      "adapted": false
     },
     {
       "path": "reference/project-orchestration/scripts/assert_tianzheng_one_shot_handoff.ps1",
@@ -1034,8 +1008,8 @@
     },
     {
       "path": "reference/project-orchestration/scripts/invoke_owned_tianzheng_whitelist_action.ps1",
-      "bytes": 177403,
-      "sha256": "929D8655C3A6BBE4CB00B7CDD1D3D2DE6426B1BC84A6C261C478EE770918D89B",
+      "bytes": 175813,
+      "sha256": "470D7BE283DA22BE1CD05BA1AAC107740F06DF02311A50DC3FE3A5DE4A09C1F9",
       "role": "NONDEFAULT_ORIGINAL_ORCHESTRATION_SOURCE",
       "origin_relative": "scripts/invoke_owned_tianzheng_whitelist_action.ps1",
       "origin_sha256": "5510FC148FF6FA5CB238B1FD22BD51D290FFE63FBB205AD70D14ACD72F74FB23",
@@ -1043,8 +1017,8 @@
     },
     {
       "path": "reference/project-orchestration/scripts/invoke_owned_tianzheng_whitelist_action_v5.ps1",
-      "bytes": 176258,
-      "sha256": "5FAB6A7CE569D83C48D46D4D046D7BD6DD3F45DBD542B87E888D41A19C2447E6",
+      "bytes": 174667,
+      "sha256": "0FCD1147A401214D31EE5C75F2CD70BBFF8D0D9B9539A4B7AEE105B691C1B12D",
       "role": "NONDEFAULT_ORIGINAL_ORCHESTRATION_SOURCE",
       "origin_relative": "scripts/invoke_owned_tianzheng_whitelist_action_v5.ps1",
       "origin_sha256": "1436EE5AD3BFCFB02D5AB8078935F91BA1E30C224B48C2AEF1323D32BEEBF9CA",
@@ -1267,6 +1241,24 @@
       "adapted": false
     },
     {
+      "path": "reports/cad_multi_window_interface_research/command_uia_inspection_v1/CommandNative.cs",
+      "bytes": 3115,
+      "sha256": "1444D6EC8A37F60D349762359AEF3AFA75D0FAC29A2801E7621388FDEB0B3E9F",
+      "role": "SOURCE_OR_DOCUMENTATION",
+      "origin_relative": "reports/cad_multi_window_interface_research/command_uia_inspection_v1/CommandNative.cs",
+      "origin_sha256": "1444D6EC8A37F60D349762359AEF3AFA75D0FAC29A2801E7621388FDEB0B3E9F",
+      "adapted": false
+    },
+    {
+      "path": "reports/cad_multi_window_interface_research/command_uia_inspection_v1/OwnHelperJobV2.cs",
+      "bytes": 12018,
+      "sha256": "ED4B2FEB1106B9C11CB62A5BC4FBD001503D4F24368F9D5E22E5E9B4D8D7A741",
+      "role": "SOURCE_OR_DOCUMENTATION",
+      "origin_relative": "reports/cad_multi_window_interface_research/command_uia_inspection_v1/OwnHelperJobV2.cs",
+      "origin_sha256": "89128CDDD071F4E48404AC69E2FFDC6F354DBFAA2D36C855EBDC645E284CB87E",
+      "adapted": true
+    },
+    {
       "path": "reports/cad_multi_window_interface_research/command_uia_inspection_v1/command_contract_v1.ps1",
       "bytes": 8454,
       "sha256": "22A90F06FE485396FC69DE583F5A79D58749351FA0BD909B6F4767CCF7CEE307",
@@ -1282,15 +1274,6 @@
       "role": "SOURCE_OR_DOCUMENTATION",
       "origin_relative": "reports/cad_multi_window_interface_research/command_uia_inspection_v1/command_worker_v1.ps1",
       "origin_sha256": "44778FE2DAA46CBE25F2B92D2C5D3C86E23E2C36C23FAB51182454A84528B956",
-      "adapted": false
-    },
-    {
-      "path": "reports/cad_multi_window_interface_research/command_uia_inspection_v1/CommandNative.cs",
-      "bytes": 3115,
-      "sha256": "1444D6EC8A37F60D349762359AEF3AFA75D0FAC29A2801E7621388FDEB0B3E9F",
-      "role": "SOURCE_OR_DOCUMENTATION",
-      "origin_relative": "reports/cad_multi_window_interface_research/command_uia_inspection_v1/CommandNative.cs",
-      "origin_sha256": "1444D6EC8A37F60D349762359AEF3AFA75D0FAC29A2801E7621388FDEB0B3E9F",
       "adapted": false
     },
     {
@@ -1328,15 +1311,6 @@
       "origin_relative": "reports/cad_multi_window_interface_research/command_uia_inspection_v1/native_anchor_v1.ps1",
       "origin_sha256": "81DC597C63D397DB1B424E48153036DE17ACA12357CF3D2F21FB2330C9FF28AE",
       "adapted": false
-    },
-    {
-      "path": "reports/cad_multi_window_interface_research/command_uia_inspection_v1/OwnHelperJobV2.cs",
-      "bytes": 12018,
-      "sha256": "ED4B2FEB1106B9C11CB62A5BC4FBD001503D4F24368F9D5E22E5E9B4D8D7A741",
-      "role": "SOURCE_OR_DOCUMENTATION",
-      "origin_relative": "reports/cad_multi_window_interface_research/command_uia_inspection_v1/OwnHelperJobV2.cs",
-      "origin_sha256": "89128CDDD071F4E48404AC69E2FFDC6F354DBFAA2D36C855EBDC645E284CB87E",
-      "adapted": true
     },
     {
       "path": "reports/cad_multi_window_interface_research/command_uia_inspection_v1/uia_adapter_v1.ps1",
@@ -1438,6 +1412,15 @@
       "adapted": false
     },
     {
+      "path": "scripts/Invoke-PortableCadTest.ps1",
+      "bytes": 15371,
+      "sha256": "8FE09D215E5D9188BEAC1C7B157830631B5B42BCC4DAAD9921B780EC4A9DD3FA",
+      "role": "PUBLIC_SOURCE_OR_DOCUMENTATION",
+      "origin_relative": null,
+      "origin_sha256": null,
+      "adapted": true
+    },
+    {
       "path": "scripts/analyze_quantized_grip_response_v1.py",
       "bytes": 7658,
       "sha256": "8E21A339B62AC00BD10FDA6D4AD14F3F694657ABA92B8BF8644BB22146ED4C4F",
@@ -1498,6 +1481,33 @@
       "role": "SOURCE_OR_DOCUMENTATION",
       "origin_relative": "scripts/assert_autolisp_lexical_balance_v1.ps1",
       "origin_sha256": "825AB4D2E7FB67D9BD45CFCFF9FA172DA8BAEEDBDAB49A512C99E6933BE9881E",
+      "adapted": false
+    },
+    {
+      "path": "scripts/assert_native_generation_bundle_semantics_v1.ps1",
+      "bytes": 3729,
+      "sha256": "A332FC14189A5F4683FD37E1672172223444B1F02AF9FD028AA0A79ACDB71C68",
+      "role": "NONDEFAULT_ORIGINAL_ORCHESTRATION_SOURCE",
+      "origin_relative": "scripts/assert_native_generation_bundle_semantics_v1.ps1",
+      "origin_sha256": "A332FC14189A5F4683FD37E1672172223444B1F02AF9FD028AA0A79ACDB71C68",
+      "adapted": false
+    },
+    {
+      "path": "scripts/assert_native_generation_bundle_semantics_v3.ps1",
+      "bytes": 2063,
+      "sha256": "BC7530830EFD2E4460CB1C2C47DE262323FF26296CB76460EA69B6DBDD4ACEAA",
+      "role": "NONDEFAULT_ORIGINAL_ORCHESTRATION_SOURCE",
+      "origin_relative": "scripts/assert_native_generation_bundle_semantics_v3.ps1",
+      "origin_sha256": "BC7530830EFD2E4460CB1C2C47DE262323FF26296CB76460EA69B6DBDD4ACEAA",
+      "adapted": false
+    },
+    {
+      "path": "scripts/assert_targeted_confirm_arc_dimension_positive_v40_semantics.ps1",
+      "bytes": 3370,
+      "sha256": "3268CBB4652E360FD29EB82D4F9AE54FB118A36E83BEE7AD44FE2BD4D31DCFBD",
+      "role": "NONDEFAULT_ORIGINAL_ORCHESTRATION_SOURCE",
+      "origin_relative": "scripts/assert_targeted_confirm_arc_dimension_positive_v40_semantics.ps1",
+      "origin_sha256": "3268CBB4652E360FD29EB82D4F9AE54FB118A36E83BEE7AD44FE2BD4D31DCFBD",
       "adapted": false
     },
     {
@@ -1646,12 +1656,12 @@
     },
     {
       "path": "scripts/build_bounded_lsp_load_command_v3.ps1",
-      "bytes": 2715,
-      "sha256": "4ABE1325D870BF4EDA641EDADBF9282A123E9869AF2BFED524496344FA5663F5",
+      "bytes": 2620,
+      "sha256": "514259581A9836D94B2F5EB83A95597473A9434E3EAD95D553AE870905D0D5B5",
       "role": "SOURCE_OR_DOCUMENTATION",
       "origin_relative": "scripts/build_bounded_lsp_load_command_v3.ps1",
       "origin_sha256": "4ABE1325D870BF4EDA641EDADBF9282A123E9869AF2BFED524496344FA5663F5",
-      "adapted": false
+      "adapted": true
     },
     {
       "path": "scripts/build_cad_document_preview_capture_v1.ps1",
@@ -2051,12 +2061,12 @@
     },
     {
       "path": "scripts/cad_rot_netload_manifest_exact_v2.ps1",
-      "bytes": 9813,
-      "sha256": "DD64A20A116D589A1F717E3B90401127344D8B6831107BBE2D2CA700E2BDA602",
+      "bytes": 9460,
+      "sha256": "047B9FA5273F2E59D80454E916A583A49D65455B495280A26CDEBDB8F22E3B32",
       "role": "SOURCE_OR_DOCUMENTATION",
       "origin_relative": "scripts/cad_rot_netload_manifest_exact_v2.ps1",
       "origin_sha256": "DD64A20A116D589A1F717E3B90401127344D8B6831107BBE2D2CA700E2BDA602",
-      "adapted": false
+      "adapted": true
     },
     {
       "path": "scripts/cad_rot_send_command_observed_v12.ps1",
@@ -2219,15 +2229,6 @@
       "origin_relative": "scripts/inventory_target_polyline_segments.lsp",
       "origin_sha256": "DA6C1F29319C117D5B17033A6A765FF6D9715ECF2FF7D01526D2F7B54C1BE636",
       "adapted": false
-    },
-    {
-      "path": "scripts/Invoke-PortableCadTest.ps1",
-      "bytes": 12770,
-      "sha256": "A8F464DFE411FA3F36D77D331A7DA301DA8B1DB50B27A6DA2C6D1E54BF882B17",
-      "role": "PUBLIC_SOURCE_OR_DOCUMENTATION",
-      "origin_relative": null,
-      "origin_sha256": null,
-      "adapted": true
     },
     {
       "path": "scripts/invoke_special_text_peer_normal_restore_observed_v4.ps1",
@@ -2878,15 +2879,6 @@
       "adapted": false
     },
     {
-      "path": "src/annotation_layout_policy.py",
-      "bytes": 9485,
-      "sha256": "ACAD44B686822F383BD6DCBBCCB339A419AD1DA06EB64866ABE7DDC1B87283E8",
-      "role": "PUBLIC_SOURCE_OR_DOCUMENTATION",
-      "origin_relative": null,
-      "origin_sha256": null,
-      "adapted": true
-    },
-    {
       "path": "src/CodexCadDocumentPreviewCaptureV1.cs",
       "bytes": 8037,
       "sha256": "2B2D316AC8C061157EFC4D502CDC5CC959B2D94CF5DD7CAE4FCF54997C438150",
@@ -3022,6 +3014,15 @@
       "adapted": true
     },
     {
+      "path": "src/annotation_layout_policy.py",
+      "bytes": 9485,
+      "sha256": "ACAD44B686822F383BD6DCBBCCB339A419AD1DA06EB64866ABE7DDC1B87283E8",
+      "role": "PUBLIC_SOURCE_OR_DOCUMENTATION",
+      "origin_relative": null,
+      "origin_sha256": null,
+      "adapted": true
+    },
+    {
       "path": "templates/exact_b_scope.json.template",
       "bytes": 1147,
       "sha256": "9388AE148C43C86B85958914DCFE76AD0C7BC1CD0E984702F4351D241722335D",
@@ -3076,6 +3077,15 @@
       "adapted": false
     },
     {
+      "path": "tests/test_packaged_dimension_builders.ps1",
+      "role": "PACKAGED_OFFLINE_REGRESSION",
+      "origin_relative": null,
+      "origin_sha256": null,
+      "adapted": true,
+      "bytes": 3347,
+      "sha256": "0BDCE83438A3B0FE548DFAED93262F1273798EA4A2A2FB4D3E4C8361F9E6A30B"
+    },
+    {
       "path": "tests/test_typed_dimension_quantified_common_band.py",
       "bytes": 3869,
       "sha256": "A93952AA7C26F370638986095AD2035C836EADC6384FB8F6E2B220993340D329",
@@ -3092,5 +3102,12 @@
     "geometry_policy": "src/annotation_layout_policy.py",
     "notes": "docs/native-annotation-job.md",
     "receiver_CAD_runtime": "UNVERIFIED_BY_PUBLICATION"
+  },
+  "component_build_map_version": "1.2.0",
+  "non_default_reference_builders": {
+    "targeted_v40": "scripts/build_targeted_confirm_arc_dimension_positive_v40.ps1",
+    "runtime_ordinary_v1": "scripts/build_full_scope_runtime_ordinary_v1.ps1",
+    "full_scope_candidate_v21": "scripts/build_full_scope_runtime_candidate_chain_v21.ps1",
+    "maturity": "REFERENCE_BUILD_ONLY_UNLESS_RECEIVER_HAS_A_VERIFIED_NATIVE_CONTRACT"
   }
 }

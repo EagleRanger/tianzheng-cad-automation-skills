@@ -1,0 +1,3 @@
+interface:
+  display_name: "绿化图例补充"
+  short_description: "把灌木和地被填充及图例插入普通 CAD，并保留原生编辑"

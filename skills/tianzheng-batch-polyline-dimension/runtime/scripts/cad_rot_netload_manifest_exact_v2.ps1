@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory = $true)][string]$DocumentName,
     [Parameter(Mandatory = $true)][string]$ManifestPath,
     [Parameter(Mandatory = $true)][int]$ProcessId,
@@ -118,8 +118,6 @@ $secureloadBefore=[int](Invoke-NetloadManifestV1Com 'GET_SECURELOAD_BEFORE' { $d
 Wait-NetloadManifestV1Idle 'NETLOAD_MANIFEST_V2_DOCUMENT_IDLE_TIMEOUT'
 $parts=New-Object System.Collections.Generic.List[string]
 $parts.Add('(progn')
-$parts.Add('(setq cx:manifest-secureload-before (getvar "SECURELOAD"))')
-$parts.Add('(setvar "SECURELOAD" 0)')
 foreach($module in $verified){$parts.Add('(command "_.NETLOAD" "'+$module.dll.Replace('\','/')+'")')}
 foreach($module in $verified){
     $probeForLisp=$module.probe.Replace('\','/').Replace('"','\"');$symbol=$module.expected_symbol
@@ -127,7 +125,6 @@ foreach($module in $verified){
     $parts.Add('(setq cx:manifest-probe-file (open "'+$probeForLisp+'" "w"))')
     $parts.Add('(if cx:manifest-probe-file (progn (write-line (if '+$test+' "FUNCTION_REGISTERED:'+ $symbol +'" "FUNCTION_MISSING:'+ $symbol +'") cx:manifest-probe-file) (close cx:manifest-probe-file)))')
 }
-$parts.Add('(setvar "SECURELOAD" cx:manifest-secureload-before)')
 $parts.Add('(princ))')
 $expression=$parts -join ' '
 $sendCount=0
@@ -138,8 +135,8 @@ try {
 } finally {
     $current=[int](Invoke-NetloadManifestV1Com 'GET_SECURELOAD_AFTER' { $document.GetVariable('SECURELOAD') })
     if($current-ne$secureloadBefore){
-        Invoke-NetloadManifestV1Com 'RESTORE_SECURELOAD' { $document.SendCommand('(setvar "SECURELOAD" '+$secureloadBefore+')'+"`n");$null }|Out-Null
-        Wait-NetloadManifestV1Idle 'NETLOAD_MANIFEST_V2_SECURELOAD_RESTORE_TIMEOUT'
+
+        throw 'NETLOAD_MANIFEST_V2_CAD_TRUST_CHANGED'
     }
 }
 $probeResults=New-Object System.Collections.Generic.List[object]

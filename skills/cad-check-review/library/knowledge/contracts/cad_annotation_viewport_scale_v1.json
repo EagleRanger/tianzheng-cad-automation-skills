@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "contract_id": "CAD-ANNOTATION-VIEWPORT-SCALE-V1",
+  "status": "verified_current_drawing_and_formula",
+  "updated_at": "2026-10-05",
+  "scope": "native Tianzheng model-space dimensions and radius annotations viewed through paper-space floating viewports",
+  "unit_basis": {
+    "model_unit": "metre",
+    "paper_unit": "millimetre",
+    "model_unit_mm": 1000.0,
+    "scope": "legacy verified metre-model annotation drawing; new drawings use confirmed U in unit_conversion"
+  },
+  "unit_conversion": {
+    "scope": "planar floating-viewport geometry into user-confirmed millimetre layout units",
+    "layout_unit_mm": 1.0,
+    "symbols": {
+      "C": "actual covering viewport CustomScale, layout mm per model coordinate unit",
+      "U": "confirmed physical mm per model coordinate unit",
+      "Lm": "distance in model coordinate units",
+      "Lp": "distance in layout mm",
+      "N": "engineering scale denominator after U is confirmed",
+      "layout_text_height_h": "desired layout text height in mm",
+      "model_text_height_H": "required model text height in model coordinate units"
+    },
+    "relations": {
+      "layout_length": "Lp = Lm * C",
+      "viewport_scale_from_engineering_scale": "C = U / N",
+      "engineering_denominator": "N = U / C",
+      "model_text_height": "H = h / C"
+    },
+    "confirmed_unit_cases": {
+      "metre": {"U": 1000.0, "denominator": "N = 1000 / C"},
+      "millimetre": {"U": 1.0, "denominator": "N = 1 / C"}
+    },
+    "unknown_U": "Lp = Lm * C remains valid; engineering denominator N is unavailable until physical model-unit convention is confirmed",
+    "unit_evidence": "INSUNITS is a drawing setting, not independent proof of physical units or absence of manually rescaled details",
+    "metre_case_evidence": "dimensional conversion plus preserved legacy drawing evidence; V283d did not perform a new metre-DWG measurement",
+    "printing": "outside this stage",
+    "native_annotation_parameter_equivalence": "V283d geometry experiment did not test Tianzheng Scale or TPScale against 1/C; retain only the legacy parameter evidence below"
+  },
+  "formula": {
+    "viewport_custom_scale": "C = layout_mm / model_coordinate_units",
+    "plot_denominator": "N = 1000 / C",
+    "tianzheng_annotation_scale": "S = 1 / C = N / 1000",
+    "model_text_height": "H = h / C = h * S",
+    "actual_paper_text_height": "h_actual = H * C = H / S",
+    "road_centerline_offset": "O_model = road_half_width + K * H",
+    "paper_clearance_preservation": "all aesthetic clearances outside real road width are expressed as multiples of H"
+  },
+  "selection_policy": {
+    "primary": "choose the floating viewport that actually covers the source or annotation bounds",
+    "forbidden": "do not infer target scale from global viewport frequency, active model-space zoom, DIMSCALE, CANNOSCALE, or an unrelated paper-space viewport",
+    "multi_scale": "one non-annotative model-space object cannot preserve one paper size in different viewport scales; select the design viewport or use separately controlled objects/layers/annotative support after validation"
+  },
+  "viewport_readback": {
+    "preferred": "native viewport view metrics when available",
+    "fallback": "read-only ACAD MVIEW XData",
+    "xdata_mapping": {
+      "values_4": "WCS target",
+      "values_5": "WCS view direction",
+      "values_6": "view twist radians",
+      "values_7": "DCS view height",
+      "values_8": "DCS view center X",
+      "values_9": "DCS view center Y"
+    },
+    "plan_center": "WCS model center = WCS target + rotated DCS view center"
+  },
+  "verified_current_drawing": {
+    "drawing": "runs/20260922_plaza_missing_curved_groups_v261/plaza_missing_curved_groups_working.dwg",
+    "annotation_count": 176,
+    "native_dimension_count": 93,
+    "native_radius_count": 83,
+    "current_tianzheng_scale": 0.6,
+    "current_model_text_height_m": 2.1,
+    "covered_viewport": {
+      "layout": "布局1",
+      "handle": "89120",
+      "display_locked": true,
+      "custom_scale": 5.0,
+      "plot_scale": "1:200",
+      "target_wcs": [40431619.035432294, 2875367.7723694965, -6.894340875746138],
+      "view_center_dcs": [-39.63837347619847, 51.09336346219731],
+      "model_center_wcs": [40431579.397058815, 2875418.8657329585],
+      "model_view_width_m": 96.99753894543639,
+      "model_view_height_m": 67.25468683944351,
+      "covered_annotation_count": 17,
+      "covered_dimension_count": 9,
+      "covered_radius_count": 8
+    },
+    "current_paper_text_height_mm": 10.5,
+    "target_paper_text_height_mm": 3.5,
+    "required_tianzheng_scale": 0.2,
+    "required_model_text_height_m": 0.7,
+    "current_to_required_linear_factor": 0.3333333333333333
+  },
+  "evidence": {
+    "annotation_and_layout_audit": "runs/20260922_annotation_viewport_scale_audit_v273/annotation_viewport_scale_context.json",
+    "annotation_and_layout_audit_sha256": "8375E69B437525E8DE86F0A2C6DD94E8C893D839DFA2DF1F5900742714F36DF5",
+    "viewport_xdata_audit": "runs/20260922_annotation_viewport_scale_audit_v278/annotation_viewport_scale_context.json",
+    "viewport_xdata_audit_sha256": "0A08B9E0B2586B0063ACEFC00AC29533A36D49EFAC22D950790EB6A796D48BE5",
+    "execution_return": "runs/20260922_annotation_viewport_scale_audit_v278/execution_return.json",
+    "execution_return_sha256": "27BAC2603045258EA77D4317615826B6F6DEAB089C62C06B19555713171EDEE0",
+    "standard_viewport_geometry": {
+      "verified_conversion": "runs/20261005_standard_viewport_scale_probe_v283d/reports/verified_conversion.json",
+      "verified_conversion_sha256": "EA25E5BA05E1AFD39BEE951F8D28703ECF30994DBC310A31AF265618371EA32D",
+      "native_point_pair_receipt": "runs/20261005_standard_viewport_scale_probe_v283d/reports/scale_probe_receipt.json",
+      "native_point_pair_receipt_sha256": "98C17E840978A8728ED536D7AA733BE5CF50E517DFC1407ED9F18348AF9702BC",
+      "preserved_prior_receipt": "runs/20261005_standard_viewport_scale_probe_v282/reports/scale_probe_receipt.json",
+      "preserved_prior_receipt_sha256": "6414AF9651AA9AAAACE91280C0CA8B35DF6C35B0A96183D54CA91208720FC2F1",
+      "source_sha256": "8C39E06A00BF680324CF99039F47A1DF1C64EB8DF5D745893A892734135F63E1",
+      "actual_point_pairs": 14,
+      "custom_scales": [0.2, 0.1, 0.06666666, 0.05, 0.02],
+      "method": "native WCS to viewport DCS to paper-space DCS; recompute both distances independently of multiplying by CustomScale",
+      "maximum_relative_error": 4.113376306236205e-13,
+      "model_entity_count_before_after": [1321, 1321],
+      "measured_viewports_unchanged": true,
+      "original_hash_unchanged": true,
+      "save_performed": false,
+      "scope": "planar geometry projection; physical-unit conventions and native annotation parameter equivalence are separate evidence"
+    },
+    "layout_mm_interface": "reports/cad_sheet_layout_interface_research/LAYOUT_MM_INTERFACE_V2_20261005.md"
+  },
+  "boundaries": [
+    "Only 17 current annotations are inside the verified locked 1:200 viewport; the other 159 cannot inherit 1:200 without another covering viewport or explicit design-scale decision.",
+    "The current drawing result verifies the formula and this viewport assignment, not cross-drawing generality.",
+    "No annotation, viewport, layout, save, close, or screenshot mutation was performed by the legacy scale audits.",
+    "V282/V283d used temporary viewport activation for native point transformation and preserved measured viewport parameters, model entity count and original hash; no drawing save was performed.",
+    "Legacy formula.plot_denominator and formula.tianzheng_annotation_scale retain their metre-model drawing scope; general geometry consumers use unit_conversion. This experiment does not establish a universal Tianzheng Scale/TPScale setting protocol."
+  ]
+}

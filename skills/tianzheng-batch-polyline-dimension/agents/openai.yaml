@@ -4,3 +4,4 @@ interface:
   default_prompt: "使用 $tianzheng-batch-polyline-dimension 对当前天正图纸执行批量多段线标注、二次排版和证据验收。"
 policy:
   allow_implicit_invocation: true
+

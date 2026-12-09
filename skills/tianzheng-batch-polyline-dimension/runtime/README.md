@@ -1,6 +1,8 @@
-# Tianzheng native dimension runtime sources — 1.2.0
+# Tianzheng native dimension runtime sources
 
-本地迁移测试包新增 [单图测试入口](docs/portable-test.md)：监督启动、当前机器的图纸/进程绑定、真实串行锁及一次性领取。它与下文原项目 Exact-B / V8 编排不同，不导入作者状态。
+总包版本为 `1.4.0-internal.1`，原生模块构建表版本为 `1.2.0`。`V12` 是单图测试 bundle 的实现版本，Exact-B `V4` 是原独立传输库的版本。完整批量命令成熟度为 `VALIDATION_CANDIDATE`。
+
+[单图测试入口](docs/portable-test.md)包含监督启动、当前机器的图纸及进程绑定、真实串行锁和一次性领取。装载所需 .NET 函数后，`Run` 武装测试并等待人工触发。原项目 Exact-B / V8 编排另需接收方真实治理输入。
 
 本目录补齐已有原生 ARC/LINE 标注、布局公式/规划、特殊文字恢复、原生读写、精确 owner 传输和构建源。不是任意 DWG 一键全自动成品，也不继承作者电脑的运行权限。
 
@@ -8,7 +10,7 @@
 
 ## 文件与真实执行入口
 
-`public-runtime-manifest.json` 是唯一公共文件清单，`files` 含相对路径和 SHA-256；`public-runtime-receipt.json` 是本次离线验证记录，不是 CAD 运行状态。`config/public_module_builds.json` 记录 8 个自有模块的真实源码与构建依赖，区分 `CommandMethod` 命令和 `LispFunction`。
+`public-runtime-manifest.json` 的 `files` 记录运行时文件相对路径及 SHA-256。`public-runtime-receipt.json` 记录本次离线检查。`config/public_module_builds.json` 记录 8 个自有模块的源码与构建依赖，区分 `CommandMethod` 与 `LispFunction`，并通过 `lisp_consumers.portable_single_drawing_v12` 绑定单图 V12 调用的 `CXNATIVEPLACEMENTAUDITV2` 和现有 `native_generation_target` 模块。
 
 | 能力 | 已附公开路径 | 接入边界 |
 | --- | --- | --- |
@@ -19,6 +21,7 @@
 | 原登记完整工作流 | `reference/project-orchestration/scripts/invoke_selected_typed_dimension_workflow.ps1` → 同区 `invoke_selected_typed_dimension_batch.ps1`、`invoke_selected_typed_dimension_layout_stage.ps1`，共享脚本按实际映射定位 | 保留完整已开发控制链，项目根与跨文件路径已映射；其原项目治理输入须对接接收方自己的合同，不能跳过 guard。不是开箱即用默认入口。 |
 | 原逐源部分收敛 controller | `reference/project-orchestration/scripts/invoke_selected_typed_dimension_polyline_controller.ps1` | 已通过子集冻结、仅失败子集处理；仍保留原 scope/owner/未保存与验收门。 |
 | 候选完整语义/布局组合 | `reference/project-orchestration/scripts/invoke_clean_full_generation_semantic_probe_v30.ps1`、`invoke_composed_layout_continuation_v33.ps1`、`invoke_post_ordinary_rescue_audit_visual_v35.ps1` 及各 trusted wrapper | 仅候选源码，不因文件齐全升级成熟度。 |
+| V25/V27/V40 及 full-scope 候选构建参考 | `scripts/build_targeted_confirm_arc_dimension_positive_v40.ps1`、`scripts/build_full_scope_runtime_ordinary_v1.ps1` 和同级 `assert_*_semantics.ps1` | 为历史算法复现与离线合成构建保留，属于非默认参考入口。V40 中 `CXNATIVEPLACEMENTMOVEGRIP0V1` 等 `LispFunction` 需由相应模块注册。实际 CAD 调用需有本次有效 scope、相应依赖和验收依据。 |
 
 `reference/project-orchestration` 是原项目编排/治理源，不是删掉执行层。其脚本能定位已附源码；原 Loop/current 状态和作者任务登记不克隆。接收 AI 应复用业务与控制代码，将原治理接口接到本地等价的真实 scope/hash/owner/回执合同；不得删门或把静态模板填成假 READY/PASS。原 10/28 两目标恢复 harness 依赖旧 run 的已验候选/恢复数据，没有作为新图通用准备器收录。10/29 已失败 B-document bridge V4 也不是默认路径。
 
@@ -47,10 +50,11 @@ python scripts/build_public_modules.py --sdk '<实际 AutoCAD SDK 目录>'
 
 ```text
 python -B tests/run_offline_tests.py
+pwsh -NoProfile -File ./tests/test_packaged_dimension_builders.ps1
 ```
 
-执行原有三项合成算法测试，共 20 个断言案例：ledger 10、公共带几何 6、语义 4。最后 4 项按原 pytest 风格函数提供同等新鲜 `tmp_path` 标准库适配，无需安装 pytest；不改测试断言或算法。不会启动 CAD、消费 READY 或读取作者 runs。真实 CAD 操作仍须由接收方明确授权并完成原生回读和相应验收。
+Python 套件执行原有 20 个断言案例，包括 ledger 10、公共带几何 6、语义 4。PowerShell 套件验证单图 V12 的声明函数与实际 bundle 一致，并用合成任务走 V25/V27/V40、full-scope 及打包入口。两套测试仅处理源码和离线样例，原生回读及相应验收留给接收方实机。
 
-## v1.2.0 补充源码
+## 构建表 1.2.0 收录的补充源码
 
 [数组式原生对象模块与布局策略](docs/native-annotation-job.md)作为已有源码的公开迁移整理附入；批量命令成熟度和各模块实机验证范围不因家族扩充而提升。

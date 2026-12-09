@@ -1,4 +1,4 @@
-// Narrow, task-specific private CAD session. Compile preparation only until the
+﻿// Narrow, task-specific private CAD session. Compile preparation only until the
 // prior owned session has been protected and has exited normally.
 using System;
 using System.IO;
@@ -56,13 +56,14 @@ public class CopyTransformJob {public string input,input_sha256,layout,frame_blo
   }
   static void ResolveTerrain(Document target){
   using(target.LockDocument()){
-   target.Database.ResolveXrefs(false,false);
+   // DocumentManager.Open already loads xrefs. Re-resolving a live document
+   // removed dependent layers in the verified 2026-11-13 water reopen case.
    object acad=Autodesk.AutoCAD.ApplicationServices.Application.AcadApplication;
    foreach(string name in new[]{"tch_utility.arx","tch_pipewire.arx","tch_pipebase.arx","tch_initstart.arx","tch_common.arx","tch3_kernal.arx"})acad.GetType().InvokeMember("LoadArx",System.Reflection.BindingFlags.InvokeMethod,null,acad,new object[]{Path.Combine(TianzhengSys(),name)});
    using(var tr=target.Database.TransactionManager.StartTransaction()){
     var bt=(BlockTable)tr.GetObject(target.Database.BlockTableId,OpenMode.ForRead);bool found=false;
     foreach(ObjectId id in bt){var b=(BlockTableRecord)tr.GetObject(id,OpenMode.ForRead);if(!b.IsFromExternalReference||b.XrefStatus!=XrefStatus.Resolved)continue;string full=Path.GetFullPath(Path.Combine(Path.GetDirectoryName(target.Name),b.PathName));if(Eq(full,terrain))found=true;}
-    if(!found)throw new InvalidOperationException("TERRAIN_NOT_RESOLVED:"+terrain);tr.Commit();
+    if(!found&&!gardenPaths.Contains(Path.GetFullPath(target.Name)))throw new InvalidOperationException("TERRAIN_NOT_RESOLVED:"+terrain);tr.Commit();
    }
   }
  }

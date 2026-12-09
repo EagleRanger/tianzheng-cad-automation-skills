@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 from .common import check
-from .review_contract import contract,validate_results
+from .review_contract import contract,validate_results,revision_matches
 
 
 def open_questions(flow):
@@ -21,7 +21,7 @@ def selection(checklist,flow,pending):
         held=set(k for q in waits for k in q.get('requirement_ids',[]))
         whole=any(q.get('whole_node') for q in waits)
         done=set();progress=node.get('partial_evidence',{})
-        if progress and progress.get('requirements_revision')==(contract(checklist,flow,node) or {}).get('revision'):
+        if progress and revision_matches(contract(checklist,flow,node),progress.get('requirements_revision')):
             covered=[r.get('id') for r in progress.get('requirement_results',[])]
             if set(covered)<=set(required):
                 try:
@@ -104,7 +104,7 @@ def checkpoint(checklist,state,node_id,role,evidence_path):
     pending={n['id'] for n in pending_nodes(checklist,flow)}
     check(not set(node['after'])&pending,'PREDECESSOR_NOT_DONE_OR_STALE')
     evidence=json.loads(Path(evidence_path).read_text(encoding='utf-8-sig'))
-    check(evidence.get('requirements_revision')==contract(checklist,flow,node)['revision'],'PARTIAL_REQUIREMENTS_CHANGED')
+    check(revision_matches(contract(checklist,flow,node),evidence.get('requirements_revision')),'PARTIAL_REQUIREMENTS_CHANGED')
     ids=[r.get('id') for r in evidence.get('requirement_results',[])]
     check(ids and len(ids)==len(set(ids)) and set(ids)<=set(node['requirement_ids']),'PARTIAL_IDS_INVALID')
     waits=[q for q in open_questions(flow) if q['node']==node_id]

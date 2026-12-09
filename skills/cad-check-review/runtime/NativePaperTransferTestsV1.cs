@@ -2,7 +2,7 @@ using System;using System.IO;using System.Linq;using System.Reflection;using Sys
 using Autodesk.AutoCAD.Runtime;using Autodesk.AutoCAD.DatabaseServices;using Autodesk.AutoCAD.Geometry;using Autodesk.AutoCAD.EditorInput;using Autodesk.AutoCAD.ApplicationServices;
 using App=Autodesk.AutoCAD.ApplicationServices.Application;
 public class NativePaperTransferTestsV1 {
- public class Config{public string source,source_sha256,output,receipt;}
+ public class Config{public string source,source_sha256,output,receipt,source_viewport;}
  static JavaScriptSerializer J=new JavaScriptSerializer{MaxJsonLength=50000000};
  static void Need(bool b,string s){if(!b)throw new InvalidOperationException(s);}
  static double[] P(Point3d p){return new[]{p.X,p.Y,p.Z};}
@@ -21,7 +21,7 @@ public class NativePaperTransferTestsV1 {
     var targetId=LayoutManager.Current.CreateLayout("MODULE_TRANSFER_TEST");
     using(var tr=db.TransactionManager.StartTransaction()){
      // One real native viewport from the protected source, without reading its drawing appearance.
-     var vp=(Viewport)tr.GetObject(db.GetObjectId(false,new Handle(0x4D83),0),OpenMode.ForRead);
+     var vp=(Viewport)tr.GetObject(db.GetObjectId(false,new Handle(Convert.ToInt64(c.source_viewport,16)),0),OpenMode.ForRead);
      var owner=(BlockTableRecord)tr.GetObject(vp.OwnerId,OpenMode.ForRead);var sl=(Layout)tr.GetObject(owner.LayoutId,OpenMode.ForRead);sourceLayout=sl.LayoutName;
      var source=(BlockTableRecord)tr.GetObject(sl.BlockTableRecordId,OpenMode.ForWrite);
      // Native viewport restore tested separately; ownership transfer is unsupported by AutoCAD.
@@ -38,7 +38,7 @@ public class NativePaperTransferTestsV1 {
     }
     LayoutManager.Current.CurrentLayout="MODULE_TRANSFER_TEST";
     stage="hatch_dependency_negative";var hatchOnly=moves.Where(i=>i.type=="AcDbHatch").ToArray();try{NativePaperPatchV1.Apply(db,hatchOnly,()=>{throw new System.Exception("SHOULD_NOT_WRITE");});}catch(InvalidOperationException e){negative=e.Message=="MOVE_ASSOCIATIVE_HATCH_WITH_BOUNDARIES";}Need(negative,"MISSING_HATCH_BOUNDARIES_NOT_REJECTED");
-    stage="restore_viewport";using(var src=new Database(false,true)){src.ReadDwgFile(c.source,FileOpenMode.OpenForReadAndAllShare,true,"");src.CloseInput(true);restoredViewport=NativeViewportRestoreV1.Apply(db,src,sourceLayout,"4D83","MODULE_TRANSFER_TEST",new[]{1700.0,-800.0});}
+    stage="restore_viewport";using(var src=new Database(false,true)){src.ReadDwgFile(c.source,FileOpenMode.OpenForReadAndAllShare,true,"");src.CloseInput(true);restoredViewport=NativeViewportRestoreV1.Apply(db,src,sourceLayout,c.source_viewport,"MODULE_TRANSFER_TEST",new[]{1700.0,-800.0},()=>{});}
     stage="transfer";changes=NativePaperPatchV1.Apply(db,moves.ToArray(),()=>{});
     stage="copy_frame";var cloneEdit=moves.Single(x=>x.handle==blockHandle);cloneEdit.layout="MODULE_TRANSFER_TEST";cloneEdit.target_layout=null;cloneEdit.action="copy";copyChanges=NativePaperPatchV1.Apply(db,new[]{cloneEdit},()=>{});
     var copied=J.Deserialize<NativePaperPatchV1.CopyResult>(J.Serialize(copyChanges)).copied.Select(x=>x.target).ToArray();var handles=moves.Select(x=>x.handle).Concat(copied).Concat(new[]{restoredViewport}).ToArray();expectedPaper=NativePaperPatchV1.SelectedSnapshot(db,handles);

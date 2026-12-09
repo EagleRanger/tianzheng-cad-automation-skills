@@ -34,12 +34,8 @@ class StepModuleTests(unittest.TestCase):
         result=client.describe()
         self.assertEqual(set(result["operation"]),set(result["parameters"]))
         for op,contract in result["operation"].items():
-            native="\n".join(Path(client.__file__).with_name(source.strip()).read_text(encoding="utf-8-sig") for source in contract.get("native_source","V736BaseSession.cs").split(" + "))
-            expected={"viewport_restore":"NativeViewportRestoreV1.Apply(","layout_delete":"DeleteLayout(db,job,","paper_leaders_copy":"public void LeadersRun(){Execute(true);}","layout_import":'doc.Editor.Command("_.-LAYOUT","_Template",job.source,job.source_layout)',"purge_unused":"Purge(db);"}.get(op)
-            if expected is None:
-                self.assertTrue(contract.get("native_handler"),op)
-                expected=contract["native_handler"]+"("
-            self.assertIn(expected,native)
+            native=Path(client.__file__).with_name(contract.get("native_source","V736BaseSession.cs")).read_text(encoding="utf-8-sig")
+            self.assertIn(contract["native_handler"]+"(",native)
             self.assertTrue(contract["scope"])
             self.assertTrue(contract["completion"])
         self.assertIn("allowlisting does not establish",result["operation"]["transfer"]["completion"])

@@ -2,6 +2,12 @@
   "schema_version": 1,
   "version": "1.2.0",
   "commercial_sdk_included": false,
+  "lisp_consumers": {
+    "portable_single_drawing_v12": {
+      "module_id": "native_generation_target",
+      "function": "CXNATIVEPLACEMENTAUDITV2"
+    }
+  },
   "modules": [
     {
       "id": "own_helper_job",

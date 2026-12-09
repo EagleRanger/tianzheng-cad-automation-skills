@@ -16,7 +16,9 @@ public class NativeSourceRegisterV1 {
  static void Write(string p,object v){using(var f=new FileStream(p,FileMode.CreateNew))using(var w=new StreamWriter(f,new System.Text.UTF8Encoding(false)))w.Write(J.Serialize(v));}
  static void CheckRegistration(Dictionary<string,string> entries,string path,string hash){string old;Need(!entries.TryGetValue(path,out old)||old==hash,"REGISTERED_SOURCE_CONFLICT");}
  static void SelfTest(){var d=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);d["a"]="one";CheckRegistration(d,"A","one");CheckRegistration(d,"b","two");bool rejected=false;try{CheckRegistration(d,"a","two");}catch(InvalidOperationException){rejected=true;}Need(rejected&&d.Count==1&&d["a"]=="one","METADATA_SELF_TEST");}
- [CommandMethod("HLCADSOURCEREGISTERV1",CommandFlags.Session)] public void Run(){
+ // gardenPaths is the legacy adapter field for drawings where the project terrain is optional.
+ // A standalone reference/detail is optional too; planting remains terrain-dependent.
+ [CommandMethod("HLCADSOURCEREGISTERV2",CommandFlags.Session)] public void Run(){
   var a=App.DocumentManager.MdiActiveDocument.Editor.GetString(new PromptStringOptions("\nSource registration: "){AllowSpaces=true});if(a.Status!=PromptStatus.OK)return;
   Job job=null;Type adapter=null;bool owned=false,added=false,addedGarden=false;Dictionary<string,string> approved=null;HashSet<string> gardens=null;string path=null;
   try{
@@ -34,9 +36,9 @@ public class NativeSourceRegisterV1 {
    approved=(Dictionary<string,string>)Get(adapter,"approved");gardens=(HashSet<string>)Get(adapter,"gardenPaths");CheckRegistration(approved,path,job.expected_sha256);
    Need(job.role!="planting"||!gardens.Contains(path),"SOURCE_ROLE_CONFLICT");
    adapter.GetField("busy",F).SetValue(null,true);owned=true;
-   if(!approved.ContainsKey(path)){approved.Add(path,job.expected_sha256);added=true;}if(job.role=="garden")addedGarden=gardens.Add(path);
+   if(!approved.ContainsKey(path)){approved.Add(path,job.expected_sha256);added=true;}if(job.role=="garden"||job.role=="reference")addedGarden=gardens.Add(path);
    Call(adapter,"CheckLive",job.input,job.input_sha256);Need(doc==App.DocumentManager.MdiActiveDocument&&Equals(dirty,App.GetSystemVariable("DBMOD")),"DOCUMENT_CHANGED");
-   Write(job.receipt,new{status="SOURCE_REGISTERED_NO_DRAWING_CHANGE",source_sha256=job.input_sha256,registered_path=path,registered_sha256=job.expected_sha256,role=job.role,pid=p.Id,document_unchanged=true,metadata_self_test="PASS",dwg_written=false});
+   Write(job.receipt,new{status="SOURCE_REGISTERED_NO_DRAWING_CHANGE",source_sha256=job.input_sha256,registered_path=path,registered_sha256=job.expected_sha256,role=job.role,project_terrain_required=job.role=="planting",pid=p.Id,document_unchanged=true,metadata_self_test="PASS",dwg_written=false});
   }catch(System.Exception e){if(added)approved.Remove(path);if(addedGarden)gardens.Remove(path);if(job!=null&&!File.Exists(job.receipt))Write(job.receipt,new{status="REJECTED_BEFORE_WRITE",source_sha256=job.input_sha256,error=e.ToString(),write_started=false,committed=false,replayed=false,emergency=(string)null});}
   finally{if(owned)adapter.GetField("busy",F).SetValue(null,false);}
  }

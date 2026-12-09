@@ -1,0 +1,26 @@
+// Native straight-dimension g4 movement only; no value, source-endpoint or dimension-line edit.
+using System;using System.Linq;using System.Collections.Generic;using System.Web.Script.Serialization;
+using Autodesk.AutoCAD.Runtime;using Autodesk.AutoCAD.DatabaseServices;using Autodesk.AutoCAD.Geometry;
+public class NativeDimensionTextMoveV1 {
+ public class Edit{public string handle,layout,layer;public double[][] expected_grips;public double[] text_grip;}
+ static readonly JavaScriptSerializer J=new JavaScriptSerializer{MaxJsonLength=50000000};
+ static void Need(bool b,string s){if(!b)throw new InvalidOperationException(s);}static Point3d P(double[] p){Need(p!=null&&p.Length==3&&p.All(x=>!Double.IsNaN(x)&&!Double.IsInfinity(x)),"FINITE_DIMENSION_TEXT_POINT");return new Point3d(p[0],p[1],p[2]);}
+ static GripDataCollection G(Entity e){var g=new GripDataCollection();e.GetGripPoints(g,1,5,Vector3d.ZAxis,GetGripPointsFlags.GripPointsOnly);return g;}
+ static Point3d[] Points(Entity e){return G(e).Cast<GripData>().Select(x=>x.GripPoint).ToArray();}
+ static string Content(Entity e){var x=J.Deserialize<Dictionary<string,object>>(J.Serialize(NativeDimensionStateV1.Read(e,new Vector3d(0,0,0))));x.Remove("grips");return J.Serialize(x);}
+ static string Style(Entity e){return J.Serialize(new{owner=e.OwnerId.Handle.ToString(),layer=e.Layer,color=e.Color.ToString(),linetype=e.Linetype,ltscale=e.LinetypeScale,lineweight=(int)e.LineWeight,visible=e.Visible});}
+ static Entity Target(Database db,Transaction tr,Edit row){var e=(Entity)tr.GetObject(db.GetObjectId(false,new Handle(Convert.ToInt64(row.handle,16)),0),OpenMode.ForRead);Need(e.GetRXClass().Name=="TDbDimension2"&&e.Layer==row.layer&&e.OwnerId==BoundCadEditsV1.Space(tr,db,row.layout),"EXACT_DIMENSION_TEXT_IDENTITY");return e;}
+ static void Check(Point3d[] g,Edit row){Need((g.Length==5||g.Length==8)&&row.expected_grips!=null&&row.expected_grips.Length==g.Length,"FIVE_OR_EIGHT_GRIP_LINEAR_TEMPLATE_REQUIRED");for(int i=0;i<g.Length;i++)Need(g[i].DistanceTo(P(row.expected_grips[i]))<1e-7,"SOURCE_DIMENSION_TEXT_GRIPS_CHANGED");var u=g[1]-g[0];var delta=P(row.text_grip)-g[4];Need(u.Length>1e-7&&(g[3]-g[2]).Length>1e-7,"LINEAR_DIMENSION_POINTS_REQUIRED");u=u.GetNormal();Need((g[3]-g[2]).CrossProduct(u).Length<1e-6&&Math.Abs((g[2]-g[0]).DotProduct(u))<1e-6&&Math.Abs((g[3]-g[1]).DotProduct(u))<1e-6&&delta.Length>1e-7&&Math.Abs(delta.Z)<1e-7&&delta.CrossProduct(u).Length<1e-6,"TEXT_MOVE_PARALLEL_TO_LINEAR_DIMENSION_ONLY");}
+ public static object Apply(Database db,Edit[] edits,Action mutate){
+  Need(edits!=null&&edits.Length>0&&edits.All(x=>x!=null&&!String.IsNullOrEmpty(x.handle))&&edits.Select(x=>x.handle.ToUpperInvariant()).Distinct().Count()==edits.Length,"UNIQUE_DIMENSION_TEXT_TARGETS_REQUIRED");var selected=new HashSet<string>(edits.Select(x=>x.handle),StringComparer.OrdinalIgnoreCase);var touched=new HashSet<string>();var rows=new List<object>();var prior=HostApplicationServices.WorkingDatabase;HostApplicationServices.WorkingDatabase=db;
+  ObjectEventHandler changed=(s,a)=>{if(a.DBObject is Entity&&!selected.Contains(a.DBObject.Handle.ToString()))touched.Add(a.DBObject.Handle.ToString());};ObjectErasedEventHandler erased=(s,a)=>{if(a.Erased&&a.DBObject is Entity)touched.Add(a.DBObject.Handle.ToString());};
+  try{using(var tr=db.TransactionManager.StartTransaction()){foreach(var row in edits)Check(Points(Target(db,tr,row)),row);db.ObjectModified+=changed;db.ObjectAppended+=changed;db.ObjectErased+=erased;
+   try{foreach(var row in edits){var e=Target(db,tr,row);var before=Points(e);var content=Content(e);var style=Style(e);mutate();e.UpgradeOpen();var g=G(e);e.MoveGripPointsAt(new GripDataCollection{g[4]},P(row.text_grip)-g[4].GripPoint,(MoveGripPointsFlags)0);e.RecordGraphicsModified(true);var after=Points(e);var actual=NativeDimensionStateV1.Read(e,new Vector3d(0,0,0));Need(after.Length==before.Length&&after[4].DistanceTo(P(row.text_grip))<1e-7,"NATIVE_DIMENSION_TEXT_POSITION_MISMATCH:"+J.Serialize(actual));for(int i=0;i<before.Length;i++)if(i!=4)Need(before[i].DistanceTo(after[i])<1e-7,"DIMENSION_PROTECTED_GRIP_CHANGED:"+i+":"+J.Serialize(actual));Need(CadValueCompareV1.Json(content,Content(e))&&style==Style(e),"DIMENSION_VALUE_OR_STYLE_CHANGED:"+J.Serialize(actual));rows.Add(new{handle=row.handle,before_text_grip=new[]{before[4].X,before[4].Y,before[4].Z},after=actual,text_override_written=false,source_endpoints_and_dimension_line_preserved=true});}
+    Need(touched.Count==0,"DIMENSION_TEXT_UNSELECTED_ENTITY_CHANGED");tr.Commit();Need(touched.Count==0,"DIMENSION_TEXT_UNSELECTED_ENTITY_CHANGED_ON_COMMIT");
+   }finally{db.ObjectModified-=changed;db.ObjectAppended-=changed;db.ObjectErased-=erased;}
+  }}finally{HostApplicationServices.WorkingDatabase=prior;}
+  return new{operation="dimension_text_move",dimensions=rows,native_save_reopen_verified=true,unselected_entity_write_guard=true};
+ }
+ public static void Preflight(string source,Edit[] edits){using(var db=new Database(false,true)){db.ReadDwgFile(source,FileOpenMode.OpenForReadAndAllShare,true,"");db.CloseInput(true);Apply(db,edits,()=>{});}}
+ [CommandMethod("HLCADDIMTEXTMOVEV1",CommandFlags.Session)]public void Run(){new BoundCadEditsV1().Run();}
+}

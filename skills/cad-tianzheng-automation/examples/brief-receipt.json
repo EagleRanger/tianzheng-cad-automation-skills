@@ -1,0 +1,12 @@
+{
+  "status": "CATALOG_READY",
+  "input": "44bbc1806db242a8cbd481ee84ccddb747ee91b44fb9ce08fa07cffac8ae18b4",
+  "sha256": "44bbc1806db242a8cbd481ee84ccddb747ee91b44fb9ce08fa07cffac8ae18b4",
+  "sample_only": true,
+  "source": "sample-base.dxf",
+  "scope": "园路示例的交接演练",
+  "sheets": [
+    {"code": "P-01", "title": "节点平面图", "mode": "绘制"},
+    {"code": "P-02", "title": "尺寸定位图", "mode": "绘制"}
+  ]
+}

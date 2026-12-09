@@ -1,0 +1,49 @@
+{
+  "sheets": [
+    {
+      "view": "P-02",
+      "families": [
+        "dimension"
+      ]
+    }
+  ],
+  "requested_roles": [
+    "radius"
+  ],
+  "features": [
+    {
+      "source": "A1",
+      "segment": 0,
+      "kind": "arc",
+      "views": [
+        "P-02"
+      ],
+      "plaza": "P",
+      "physical_role": "paving_plaza",
+      "outline": "main_outer"
+    }
+  ],
+  "density_evidence": {
+    "project_stage": "construction",
+    "drawing_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "geometry_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "native_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "plaza_reviews": [
+      {
+        "view": "P-02",
+        "plaza": "P",
+        "drawing_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "evidence": "合成示例：主尺寸可读，R尝试同侧延线后仍无位置",
+        "first_pass_reviewed": true,
+        "unplaceable_radii": [
+          [
+            "A1",
+            0
+          ]
+        ],
+        "radius_alternatives_checked": true,
+        "continuous_readable": true
+      }
+    ]
+  }
+}

@@ -23,7 +23,7 @@ public class BoundCadEditsV6 {
  public class TextEdit {public string handle,type,layer,before,after,name_style,scale_style,name_height,scale_height,text_style;public double? text_height,text_width_factor;public double[] position;}
  public class LayerEdit {public string name;public Flags before,after;}
  public class Pair {public Target source,target;public double[] world_offset;public double? custom_scale;}
- public class LayerPair {public string source,target;public short? color;public bool? frozen;}
+ public class LayerPair {public string source,target;public short? color;public bool? frozen;public byte? transparency_alpha;}
  public class Host {public int pid;public long created;public string image;}
  public class Job {
   public string input,input_sha256,output,receipt,source,source_sha256;

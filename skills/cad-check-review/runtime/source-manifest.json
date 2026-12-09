@@ -4,11 +4,12 @@
   "version": "0.6.6",
   "source_version_metadata": {
     "python": "0.6.6",
-    "components_original": "0.6.4"
+    "components_manifest": "0.6.6",
+    "baseline_release": "1.3.1"
   },
   "target_install_subdirectory": "skills/cad-check-review/runtime/",
   "target_machine_acceptance": "not performed",
-  "business_logic_changes": false,
+  "business_logic_changes": true,
   "excluded": [
     "drawings",
     "screenshots",
@@ -18,7 +19,11 @@
     "jobs",
     "queues",
     "project state",
-    "credentials"
+    "credentials",
+    "project-specific native reload and fixed-handle recovery",
+    "original native hook registration",
+    "AutoCAD 2018 receiver overlay",
+    "V11 external READY issuer"
   ],
   "files": {
     "BaseReplaceDiagnosticV3.cs": {
@@ -32,8 +37,8 @@
       "adapted": false
     },
     "BaseReplaceV3.cs": {
-      "sha256": "50d86120437ffcf263cf261924b4a079a031c887fed359ad9294f595943cfd5b",
-      "source_sha256": "50d86120437ffcf263cf261924b4a079a031c887fed359ad9294f595943cfd5b",
+      "sha256": "f769a11c3c8c76e3394b9ec9cfc2260f7134f205c577cd1013f884f5d75c584c",
+      "source_sha256": "f769a11c3c8c76e3394b9ec9cfc2260f7134f205c577cd1013f884f5d75c584c",
       "adapted": false
     },
     "BoundCadEditsTestsV1.cs": {
@@ -42,13 +47,13 @@
       "adapted": false
     },
     "BoundCadEditsV1.cs": {
-      "sha256": "07777cac023c0476ccced8a755d3f7719d43ed7fbecabbbe0126cb36ad3a616c",
-      "source_sha256": "07777cac023c0476ccced8a755d3f7719d43ed7fbecabbbe0126cb36ad3a616c",
+      "sha256": "670066aeec5c8a1ff6b3365813fde15feb2a5320ef159f11ef4430ea0c1fb3c8",
+      "source_sha256": "670066aeec5c8a1ff6b3365813fde15feb2a5320ef159f11ef4430ea0c1fb3c8",
       "adapted": false
     },
     "BoundCadEditsV6.cs": {
-      "sha256": "945b756ede4fbd8d40267b3abc8ef07608ef08eae2f2501ffad311415bf6620b",
-      "source_sha256": "945b756ede4fbd8d40267b3abc8ef07608ef08eae2f2501ffad311415bf6620b",
+      "sha256": "14659b1abbab6899b3a49a6927e14963a0d3201828f6acc4d92c890a515d8818",
+      "source_sha256": "14659b1abbab6899b3a49a6927e14963a0d3201828f6acc4d92c890a515d8818",
       "adapted": false
     },
     "BoundPreflightRecoveryV1.cs": {
@@ -57,18 +62,233 @@
       "adapted": false
     },
     "BoundViewportOpsV5.cs": {
-      "sha256": "abd71e553ef446dc0b38041b496e229ce3589ae1c6693b72bedb454ddd098356",
-      "source_sha256": "abd71e553ef446dc0b38041b496e229ce3589ae1c6693b72bedb454ddd098356",
+      "sha256": "72f57a3cade38070e41a1f086416dbb65b66bee3f0ff4c6e3159bac72e1b24cf",
+      "source_sha256": "72f57a3cade38070e41a1f086416dbb65b66bee3f0ff4c6e3159bac72e1b24cf",
       "adapted": false
     },
-    "CAD组件接入.md": {
-      "sha256": "57712edf5a51f026944042812c89368b20513350da933bc708c243ecaf2562c8",
-      "source_sha256": "d96411c10de2402732c897b61eb49017ffbf7e7a2baaf8131a473fcb3eb0fe9f",
+    "cad_components.py": {
+      "sha256": "5cdffb454fdbf42b4834b5142b0f4ebb3eff2ebb26ea35d0912a113b5e9e157b",
+      "source_sha256": "407466e8ced56ad2efe7615a934a60cc6919c38be70d76a60c8dabc4ec6dbb0f",
       "adapted": true
+    },
+    "cad_geometry_read.py": {
+      "sha256": "471f726a0de59ee8795f021e925d38d06e625f6927f2952a8cbfd50794eee6dc",
+      "source_sha256": "471f726a0de59ee8795f021e925d38d06e625f6927f2952a8cbfd50794eee6dc",
+      "adapted": false
+    },
+    "cad_hatch_split.py": {
+      "sha256": "dd1df0142898deb011da5a3bcb17b3e55bfcd315a651ae418106c17fa5ab3a10",
+      "source_sha256": "dd1df0142898deb011da5a3bcb17b3e55bfcd315a651ae418106c17fa5ab3a10",
+      "adapted": false
+    },
+    "cad_module_diagnostic.py": {
+      "sha256": "c9fa4db004fd91748ed3be67ec53d982863f278dd7a37804668d3d88876284d5",
+      "source_sha256": "c9fa4db004fd91748ed3be67ec53d982863f278dd7a37804668d3d88876284d5",
+      "adapted": false
+    },
+    "cad_runtime/__init__.py": {
+      "sha256": "c517f0f6d10c9e0a7adaa4dca67c8d0a8eac73d097dc97199efbfc24f1f3a539",
+      "source_sha256": "c517f0f6d10c9e0a7adaa4dca67c8d0a8eac73d097dc97199efbfc24f1f3a539",
+      "adapted": false
+    },
+    "cad_runtime/binding.py": {
+      "sha256": "c669525f8dc8d00d793f4a235becd7c07984dd8a3bd92e25e89560100553b8ea",
+      "source_sha256": "c669525f8dc8d00d793f4a235becd7c07984dd8a3bd92e25e89560100553b8ea",
+      "adapted": false
+    },
+    "cad_runtime/block_endpoint_move.py": {
+      "sha256": "dcb08db8e1207cd65c32b601801a53533054b7bbde649aab5aee4acf0301d40d",
+      "source_sha256": "dcb08db8e1207cd65c32b601801a53533054b7bbde649aab5aee4acf0301d40d",
+      "adapted": false
+    },
+    "cad_runtime/bound_edits.py": {
+      "sha256": "0405e6ea863f5a5d30cbba3857e052fafc4ce24b663eda584ed1c2dc923e05b3",
+      "source_sha256": "62ccff25a72f86799cf71ec893917f42e373c2acbc583f3e7106966ef1c5faea",
+      "adapted": true
+    },
+    "cad_runtime/common.py": {
+      "sha256": "364001a8631007eacddf03cc9d28eaf341594c0045e118754e6eeb0b83c383cb",
+      "source_sha256": "364001a8631007eacddf03cc9d28eaf341594c0045e118754e6eeb0b83c383cb",
+      "adapted": false
+    },
+    "cad_runtime/components.json": {
+      "sha256": "97cbc68855dceafb4aa9fe4651ba40e074ae61e83345e7dee998a71750188ce6",
+      "generated": true,
+      "adapted": true
+    },
+    "cad_runtime/dispatch_contract.py": {
+      "sha256": "332b48b1d32ec920d3bdcdcb116a82f0c9a2c71da299010f7b516c259d4a9b14",
+      "source_sha256": "6feb0bd1c4f3ecaeb63c3b11df3166b650b7f258093c0e751873e859d3a795a2",
+      "adapted": true
+    },
+    "cad_runtime/document_switch.py": {
+      "sha256": "a57d3f3e2904957d101e379aac81fff2ce6ff5afadf99edaf24efd4cb236ab79",
+      "source_sha256": "95835968c8021b5a906fcfc6d32ba87f7f5c87993f07a9b1d05650c08e4ca4ba",
+      "adapted": true
+    },
+    "cad_runtime/evidence.py": {
+      "sha256": "b2c6cf33b62f24213ce452c20f133c682855bda97f7246b3ea9e8f737f0af6fd",
+      "source_sha256": "b2c6cf33b62f24213ce452c20f133c682855bda97f7246b3ea9e8f737f0af6fd",
+      "adapted": false
+    },
+    "cad_runtime/frame_space_copy.py": {
+      "sha256": "36de60421ebe0ca02abac086baf5c2a2be185fcf2ba0e5e941cf2b735272a971",
+      "source_sha256": "36de60421ebe0ca02abac086baf5c2a2be185fcf2ba0e5e941cf2b735272a971",
+      "adapted": false
+    },
+    "cad_runtime/host.py": {
+      "sha256": "2ed47edf7e222c007e447486337f8d9915aad193e3ddcf554e4a4f3a8da416b3",
+      "source_sha256": "2ed47edf7e222c007e447486337f8d9915aad193e3ddcf554e4a4f3a8da416b3",
+      "adapted": false
+    },
+    "cad_runtime/layers.py": {
+      "sha256": "425e3b840fd45d5742520dbbe6f7f8dca07cde0026cb6d622e2700174189bd79",
+      "source_sha256": "425e3b840fd45d5742520dbbe6f7f8dca07cde0026cb6d622e2700174189bd79",
+      "adapted": false
+    },
+    "cad_runtime/lifecycle.py": {
+      "sha256": "d4523ae8d35e88f5f242d093d1d9e9507d1618673a6b87af9e0e14c5076b67d9",
+      "source_sha256": "d4523ae8d35e88f5f242d093d1d9e9507d1618673a6b87af9e0e14c5076b67d9",
+      "adapted": false
+    },
+    "cad_runtime/machine.py": {
+      "sha256": "683e6642cb426fbd7738acfd89522faa27beb02021a7a0430703892c14137714",
+      "source_sha256": "683e6642cb426fbd7738acfd89522faa27beb02021a7a0430703892c14137714",
+      "adapted": false
+    },
+    "cad_runtime/management_receipts.py": {
+      "sha256": "8e773807f0f8eced82572996c3702e943a712eb1dd5c34e3689dd693c51fa7d3",
+      "source_sha256": "3646c847103a5bdfe64cff4ff2c97aed8f0a587619c8c0edce07d844cca91ecd",
+      "adapted": true
+    },
+    "cad_runtime/model_block_move.py": {
+      "sha256": "0b81a01a485b7e5ce1a714ff8d3267161f5faa55a065224d70da4b79cd133037",
+      "source_sha256": "0b81a01a485b7e5ce1a714ff8d3267161f5faa55a065224d70da4b79cd133037",
+      "adapted": false
+    },
+    "cad_runtime/model_roots_copy.py": {
+      "sha256": "8beb0da1563b45f80e79a7c1c9c755a2b847d47e382f0fc0cf5711d60ba6578a",
+      "source_sha256": "8beb0da1563b45f80e79a7c1c9c755a2b847d47e382f0fc0cf5711d60ba6578a",
+      "adapted": false
+    },
+    "cad_runtime/model_roots_copy_scaled.py": {
+      "sha256": "1a2867286772da7b12da318e35104d50ba6f87c50dbaa34a4dccc23e3068eeda",
+      "source_sha256": "1a2867286772da7b12da318e35104d50ba6f87c50dbaa34a4dccc23e3068eeda",
+      "adapted": false
+    },
+    "cad_runtime/paper_index_create.py": {
+      "sha256": "ca39e3005fbfce8063245798fe343c6fdd61c8e0e25fbf3beecbb58ba32ce881",
+      "source_sha256": "ca39e3005fbfce8063245798fe343c6fdd61c8e0e25fbf3beecbb58ba32ce881",
+      "adapted": false
+    },
+    "cad_runtime/paper_patch.py": {
+      "sha256": "d9a2652d71d62bb4a500fbfbe1a3e909ad160ddf9f012cba00ea2b934571957f",
+      "source_sha256": "d9a2652d71d62bb4a500fbfbe1a3e909ad160ddf9f012cba00ea2b934571957f",
+      "adapted": false
+    },
+    "cad_runtime/paper_roots_copy.py": {
+      "sha256": "5a787405c0fbd4cf7cf3ee4c3324a1fc4a31100976af6cc8c299281183de81cf",
+      "source_sha256": "5a787405c0fbd4cf7cf3ee4c3324a1fc4a31100976af6cc8c299281183de81cf",
+      "adapted": false
+    },
+    "cad_runtime/planning.py": {
+      "sha256": "b1bad4d291c3c2285bf0a02f92d4a507bcbd84648e13a765e6bba9548aecba83",
+      "source_sha256": "b1bad4d291c3c2285bf0a02f92d4a507bcbd84648e13a765e6bba9548aecba83",
+      "adapted": false
+    },
+    "cad_runtime/project_flow.py": {
+      "sha256": "871cf0f31095ef224c266bc2b122206ed3e4ed10b5dd3624d3de94c266f3b2f1",
+      "source_sha256": "276d18056b622f96b1f86eb9966ec8de4545a7ddf9db2d66ffa2e3524a8c6d8c",
+      "adapted": true
+    },
+    "cad_runtime/protocol.py": {
+      "sha256": "b8a5cf328319eba8926cf6dc8be390e77cf0bf86984f148092acf6a592ec28b0",
+      "source_sha256": "c671c38c9297e8e04c2187a1433248c8966ecd5722ff668e0a64cac49e8f1d4b",
+      "adapted": true
+    },
+    "cad_runtime/receipts.py": {
+      "sha256": "4a37b3f53272a4530583f48fc106d28d20b87b4a3fdc5e82858dd7450dc4ea80",
+      "source_sha256": "f4339a272de5381057f8d288c6f3c26edc2277d453d9e71e654dcbde0ff2fcc2",
+      "adapted": true
+    },
+    "cad_runtime/reference_diagnostic_receipts.py": {
+      "sha256": "74f7378b4f0638c71e1efa940be5cc69aba1712fbce8877acc3f8ffa6462f350",
+      "source_sha256": "d353a22ca8ecf1b80d4b7bcee39c28dbf02744a0017b313c9d4f754b393f8c1f",
+      "adapted": true
+    },
+    "cad_runtime/review_contract.py": {
+      "sha256": "fa05523238e0a41a309ac44fab347966f47d6edfc9348024d7f6b6b1e09af233",
+      "source_sha256": "fa05523238e0a41a309ac44fab347966f47d6edfc9348024d7f6b6b1e09af233",
+      "adapted": false
+    },
+    "cad_runtime/scoped_waits.py": {
+      "sha256": "273d121b7fbc8ee521f10be298ea1a32e33826e0d8cfeb4c81abddb36742dcaf",
+      "source_sha256": "273d121b7fbc8ee521f10be298ea1a32e33826e0d8cfeb4c81abddb36742dcaf",
+      "adapted": false
+    },
+    "cad_runtime/session.py": {
+      "sha256": "2d58a049b9c9fca343b432351546214a263e67c2a92aa53d52c1ca7a2195ea7d",
+      "source_sha256": "2d58a049b9c9fca343b432351546214a263e67c2a92aa53d52c1ca7a2195ea7d",
+      "adapted": false
+    },
+    "cad_runtime/shared_block_text.py": {
+      "sha256": "d6f149292423da205868f2caf457e77b2bdc65f29c5eea60163920bc38d88f4a",
+      "source_sha256": "d6f149292423da205868f2caf457e77b2bdc65f29c5eea60163920bc38d88f4a",
+      "adapted": false
+    },
+    "cad_runtime/shared_dispatch_contract.py": {
+      "sha256": "b1794dbc7870f7f761082ce2ff9fbb68f1196bd7adba2c8b21778e30dedf3bae",
+      "source_sha256": "b1794dbc7870f7f761082ce2ff9fbb68f1196bd7adba2c8b21778e30dedf3bae",
+      "adapted": false
+    },
+    "cad_runtime/storage.py": {
+      "sha256": "1af8145d0e0080fc122bbd897489a00ced2deeba61d2dcf1018a4ee95fa6f0c6",
+      "source_sha256": "1af8145d0e0080fc122bbd897489a00ced2deeba61d2dcf1018a4ee95fa6f0c6",
+      "adapted": false
+    },
+    "cad_runtime/submission.py": {
+      "sha256": "2b2049cf649f64d41d85a38ee9b1ddca1240d61f8d52e89bd09242f3d183c533",
+      "source_sha256": "37a420b975ec6352e774e2782c8e93c82447a3d44158991583a7bb9a3375110b",
+      "adapted": true
+    },
+    "cad_runtime/table_expand.py": {
+      "sha256": "04da12fe424addc10d81734358da567249d5bea499c29201986ba0a06f9eeef1",
+      "source_sha256": "04da12fe424addc10d81734358da567249d5bea499c29201986ba0a06f9eeef1",
+      "adapted": false
+    },
+    "cad_runtime/table_rows_move.py": {
+      "sha256": "53aa6aae9cd9e98b191542808719f1405aaa2255973994bc9c685f11619ab79d",
+      "source_sha256": "53aa6aae9cd9e98b191542808719f1405aaa2255973994bc9c685f11619ab79d",
+      "adapted": false
+    },
+    "cad_runtime/workflow.py": {
+      "sha256": "342c44feac782b548779f52c74063b01855b9630b1b8b60846d8b6e9517f790e",
+      "source_sha256": "342c44feac782b548779f52c74063b01855b9630b1b8b60846d8b6e9517f790e",
+      "adapted": false
+    },
+    "cad_runtime/xref_recovery.py": {
+      "sha256": "8e916de6d9291b60adb9db394c00033c9cdef64ded90df5e6c17b5f593f44647",
+      "source_sha256": "8e916de6d9291b60adb9db394c00033c9cdef64ded90df5e6c17b5f593f44647",
+      "adapted": false
+    },
+    "cad_session_client.py": {
+      "sha256": "9e32e1ab2702f1d6420d5b7b60824cb35bd8c599fc2113cb806cd8d89c36a2f2",
+      "source_sha256": "9e32e1ab2702f1d6420d5b7b60824cb35bd8c599fc2113cb806cd8d89c36a2f2",
+      "adapted": false
     },
     "CadAdapterContractV1.cs": {
       "sha256": "426e2cbb631bf410ba5e488a426fc72aa2af861db218b7c3f418030d29959848",
       "source_sha256": "426e2cbb631bf410ba5e488a426fc72aa2af861db218b7c3f418030d29959848",
+      "adapted": false
+    },
+    "CadCloneLayerNamesV1.cs": {
+      "sha256": "1ce1482fa640c1afc8fe3da4875f91c13ec909527c2e3d3760873e6166ae5267",
+      "source_sha256": "1ce1482fa640c1afc8fe3da4875f91c13ec909527c2e3d3760873e6166ae5267",
+      "adapted": false
+    },
+    "CadReferenceRoleV1.cs": {
+      "sha256": "da3f889e4510050c989dd408ab5c463f5a6f3c276ac11685467afd04ebe2485e",
+      "source_sha256": "da3f889e4510050c989dd408ab5c463f5a6f3c276ac11685467afd04ebe2485e",
       "adapted": false
     },
     "CadValueCompareV1.cs": {
@@ -76,14 +296,54 @@
       "source_sha256": "bd28bc648c6438f585d68349955d270c3feefe8c5757e9e961b55d78ecfac1dd",
       "adapted": false
     },
+    "CAD组件接入.md": {
+      "sha256": "57712edf5a51f026944042812c89368b20513350da933bc708c243ecaf2562c8",
+      "source_sha256": "d96411c10de2402732c897b61eb49017ffbf7e7a2baaf8131a473fcb3eb0fe9f",
+      "adapted": true
+    },
+    "capture_private_session.ps1": {
+      "sha256": "3e182bda4e7e05bd0dde7d07839db9b6ea3b8262d61bef66c2235742556200f0",
+      "source_sha256": "3e182bda4e7e05bd0dde7d07839db9b6ea3b8262d61bef66c2235742556200f0",
+      "adapted": false
+    },
+    "close_owned_after_receipt_utf8.ps1": {
+      "sha256": "8b0bc19b1fc55c16d709e63d4dca59cb9e8d5635455ef2f2207c8dfba93ad735",
+      "source_sha256": "8b0bc19b1fc55c16d709e63d4dca59cb9e8d5635455ef2f2207c8dfba93ad735",
+      "adapted": false
+    },
+    "ComposingBearingRecoveryV1.cs": {
+      "sha256": "96029c32aa32483adb7d07d384d8df3ab6d9a6c235a1ba248a1fd45de552db7c",
+      "source_sha256": "96029c32aa32483adb7d07d384d8df3ab6d9a6c235a1ba248a1fd45de552db7c",
+      "adapted": false
+    },
+    "ComposingProtectedValueV1.cs": {
+      "sha256": "272033b2a39a4c57c2e8ee938ebad981bfb009266e8200cca07beb2f7f633bf2",
+      "source_sha256": "272033b2a39a4c57c2e8ee938ebad981bfb009266e8200cca07beb2f7f633bf2",
+      "adapted": false
+    },
+    "DeliveryOpenLifetimeV2.cs": {
+      "sha256": "d9ec3e6f9c3b629a8be2adbfd5e3b031e0c75cfede83fea8b907a893fda03915",
+      "source_sha256": "d9ec3e6f9c3b629a8be2adbfd5e3b031e0c75cfede83fea8b907a893fda03915",
+      "adapted": false
+    },
+    "diagnose_xref_attach.py": {
+      "sha256": "5c354a17480438976386804540ac91e9696643492f98c00f3b34895c58435585",
+      "source_sha256": "5c354a17480438976386804540ac91e9696643492f98c00f3b34895c58435585",
+      "adapted": false
+    },
     "EntityDisplayDispatchV29.cs": {
       "sha256": "c01b4801d0f76138bb3e6004aab8d76ce7e2140ba728facf5cccd76e5f30575b",
       "source_sha256": "c01b4801d0f76138bb3e6004aab8d76ce7e2140ba728facf5cccd76e5f30575b",
       "adapted": false
     },
+    "EntityDisplayDispatchV30.cs": {
+      "sha256": "e84c262025d7aa8a789f3b15bf86e3b4f5a79c524589176cdeff21caa8a20474",
+      "source_sha256": "e84c262025d7aa8a789f3b15bf86e3b4f5a79c524589176cdeff21caa8a20474",
+      "adapted": false
+    },
     "EntityDisplayOpsV1.cs": {
-      "sha256": "7c0073bbb861c672b74aaccd97e9e6e4e0b80bf5f3583b989b6c102214595ade",
-      "source_sha256": "7c0073bbb861c672b74aaccd97e9e6e4e0b80bf5f3583b989b6c102214595ade",
+      "sha256": "cff9843fdc9c5d8a8408e79854d18546a4f66f31974eff3a0d60fa5414376625",
+      "source_sha256": "cff9843fdc9c5d8a8408e79854d18546a4f66f31974eff3a0d60fa5414376625",
       "adapted": false
     },
     "EntityScaleTestsV1.cs": {
@@ -91,9 +351,19 @@
       "source_sha256": "e0b2f72e18e4e3ff3b9d9c07cb7b7ab1c830e543ca57b5edadd40a99d099ec4f",
       "adapted": false
     },
+    "finalize_document_switch.py": {
+      "sha256": "c4d8b073b217d67eacd4e0e1e50bd80eca1fb864245b6a19a23e3aa7bf68026e",
+      "source_sha256": "c4d8b073b217d67eacd4e0e1e50bd80eca1fb864245b6a19a23e3aa7bf68026e",
+      "adapted": false
+    },
     "GroundcoverSavedRecoveryV1.cs": {
       "sha256": "ff1d5abb1498a4e2d4f3fbb96400d0dae0197c888320ffcdc324835126b47678",
       "source_sha256": "ff1d5abb1498a4e2d4f3fbb96400d0dae0197c888320ffcdc324835126b47678",
+      "adapted": false
+    },
+    "handle_cad_startup.ps1": {
+      "sha256": "72bafdf1dfdcec639ef262d8d780018d046183fbf6dedb4ad4f02689b009d2d9",
+      "source_sha256": "72bafdf1dfdcec639ef262d8d780018d046183fbf6dedb4ad4f02689b009d2d9",
       "adapted": false
     },
     "HatchPatternPatchV1.cs": {
@@ -111,9 +381,34 @@
       "source_sha256": "0acfb1e834c4365056a107111a16d42d3916f79ec762bf00eaa1896d0c20b4a5",
       "adapted": false
     },
+    "inspect_cad_dialogs.ps1": {
+      "sha256": "5fd2699242fd4478953a6f1e77fa9dda707a73098254e0664ea263c117eb201f",
+      "source_sha256": "5fd2699242fd4478953a6f1e77fa9dda707a73098254e0664ea263c117eb201f",
+      "adapted": false
+    },
+    "invoke_bound_cad_module.ps1": {
+      "sha256": "994601d522064ef04483f0019b691be128eccbc1e562f36ab2d651fa8531ec02",
+      "source_sha256": "994601d522064ef04483f0019b691be128eccbc1e562f36ab2d651fa8531ec02",
+      "adapted": false
+    },
+    "NativeAnnotationLayoutV1.cs": {
+      "sha256": "e4d52d973ee8938c1dd46216be42bff4999f482944f7b7a565649c65e531a6c6",
+      "source_sha256": "e4d52d973ee8938c1dd46216be42bff4999f482944f7b7a565649c65e531a6c6",
+      "adapted": false
+    },
     "NativeAnnotationUpdateV1.cs": {
-      "sha256": "eb1490a1af7439005b81c481e40667dbeb0505b97e9bb3ba122c4fb6c49b5745",
-      "source_sha256": "eb1490a1af7439005b81c481e40667dbeb0505b97e9bb3ba122c4fb6c49b5745",
+      "sha256": "1192ab30dabcf4388297c4e5bff22f4e88ddc73bc1142279b43f6ad78f97d820",
+      "source_sha256": "1192ab30dabcf4388297c4e5bff22f4e88ddc73bc1142279b43f6ad78f97d820",
+      "adapted": false
+    },
+    "NativeBlockEndpointMoveV1.cs": {
+      "sha256": "9e0381689ee8360b50ca7cbcd31ee2f7435933b56d95b76cdababb72e50a548b",
+      "source_sha256": "9e0381689ee8360b50ca7cbcd31ee2f7435933b56d95b76cdababb72e50a548b",
+      "adapted": false
+    },
+    "NativeComposingTextV1.cs": {
+      "sha256": "dbd669df3421d7220a8f6084f511404625d48fad9b0baafa8ea16777cf2f2c33",
+      "source_sha256": "dbd669df3421d7220a8f6084f511404625d48fad9b0baafa8ea16777cf2f2c33",
       "adapted": false
     },
     "NativeCoordCreateV1.cs": {
@@ -136,14 +431,59 @@
       "source_sha256": "252f06d5cb7edca06e58842e92871cb9d06be219579020b78eeefc177373dc19",
       "adapted": false
     },
+    "NativeDeliveryVerifyV1.cs": {
+      "sha256": "a1ea215b64dfa9632a15dcceb6103cd569b4f800ce7f76ef042473afba0d8e91",
+      "source_sha256": "a1ea215b64dfa9632a15dcceb6103cd569b4f800ce7f76ef042473afba0d8e91",
+      "adapted": false
+    },
     "NativeDetailsReadV1.cs": {
-      "sha256": "ba4065b6e6e15527b310f273bafbbdf7acd96be77d8425aeeeb28349daf81531",
-      "source_sha256": "ba4065b6e6e15527b310f273bafbbdf7acd96be77d8425aeeeb28349daf81531",
+      "sha256": "f2f4aafb03107e711f3793756220cf3ef0fe84f3c588aedf2f4fd4bcc5fdcb2f",
+      "source_sha256": "f2f4aafb03107e711f3793756220cf3ef0fe84f3c588aedf2f4fd4bcc5fdcb2f",
+      "adapted": false
+    },
+    "NativeDimensionEndpointsV1.cs": {
+      "sha256": "ff1a9295d12c58c6f07cf264957216796aeaca3a75be38eeb403d0aadbe15849",
+      "source_sha256": "ff1a9295d12c58c6f07cf264957216796aeaca3a75be38eeb403d0aadbe15849",
+      "adapted": false
+    },
+    "NativeDimensionEndpointTestV2.cs": {
+      "sha256": "e137094222b22932651317f9cd6c5dca2d7092aa68e9bd632ba99b8fc6bb342e",
+      "source_sha256": "e137094222b22932651317f9cd6c5dca2d7092aa68e9bd632ba99b8fc6bb342e",
+      "adapted": false
+    },
+    "NativeDimensionRecoveryV1.cs": {
+      "sha256": "0b8f40ae98348b4686e51398cb3cb20d8459fbcda599373d73e81dde3441fba6",
+      "source_sha256": "0b8f40ae98348b4686e51398cb3cb20d8459fbcda599373d73e81dde3441fba6",
+      "adapted": false
+    },
+    "NativeDimensionStateV1.cs": {
+      "sha256": "63f082d905dac192812328072dbf1e288afe291b0a3b61699f5c791e487e6e50",
+      "source_sha256": "63f082d905dac192812328072dbf1e288afe291b0a3b61699f5c791e487e6e50",
+      "adapted": false
+    },
+    "NativeDimensionTextMoveV1.cs": {
+      "sha256": "716db4cc9735eebe0f5be7b263f6feb0e335c99f913af9d03d94a15ab567e096",
+      "source_sha256": "716db4cc9735eebe0f5be7b263f6feb0e335c99f913af9d03d94a15ab567e096",
       "adapted": false
     },
     "NativeDisplayStateReadV1.cs": {
       "sha256": "4a3ce3417f8f2a8b91f5731c00df6d8313f348970b0863051f6819ad9701a3d2",
       "source_sha256": "4a3ce3417f8f2a8b91f5731c00df6d8313f348970b0863051f6819ad9701a3d2",
+      "adapted": false
+    },
+    "NativeDocumentSwitchFinalizeV1.cs": {
+      "sha256": "de527ed29d571edad8a45e5ccc6b2854df3887d6b11652de91487ca9e41c3a9f",
+      "source_sha256": "de527ed29d571edad8a45e5ccc6b2854df3887d6b11652de91487ca9e41c3a9f",
+      "adapted": false
+    },
+    "NativeDocumentSwitchV1.cs": {
+      "sha256": "2178cb900ffb23bcc30677fb5f4fa57edaef4c82e49742f8901914b637dbfe59",
+      "source_sha256": "2178cb900ffb23bcc30677fb5f4fa57edaef4c82e49742f8901914b637dbfe59",
+      "adapted": false
+    },
+    "NativeFrameSpaceCopyV1.cs": {
+      "sha256": "6ee8a1aacffeaa0a302add08b3bea4d3327b6fb41e1b1b7b6b554ef9d671988f",
+      "source_sha256": "6ee8a1aacffeaa0a302add08b3bea4d3327b6fb41e1b1b7b6b554ef9d671988f",
       "adapted": false
     },
     "NativeGeometryReadV1.cs": {
@@ -152,13 +492,28 @@
       "adapted": false
     },
     "NativeGroundcoverCreateV1.cs": {
-      "sha256": "a6436f88474b5d24490361cdeb840d7e5d69631a983065ffb3fa944311bd27a2",
-      "source_sha256": "a6436f88474b5d24490361cdeb840d7e5d69631a983065ffb3fa944311bd27a2",
+      "sha256": "b41ed4f9423eaef114775da8831e68688e2b311abf01f795030aa926d812e69f",
+      "source_sha256": "b41ed4f9423eaef114775da8831e68688e2b311abf01f795030aa926d812e69f",
       "adapted": false
     },
     "NativeHatchSplitV1.cs": {
       "sha256": "221ea4f387ea7358a5e815772a9cc9cea9a291f4bc1cf3819aa2e534f018c966",
       "source_sha256": "221ea4f387ea7358a5e815772a9cc9cea9a291f4bc1cf3819aa2e534f018c966",
+      "adapted": false
+    },
+    "NativeHeldReferenceCloseV1.cs": {
+      "sha256": "7d79d5e9b3bc2b18b0fda59d4a04d88fc6452b88bc0be0745b8e817d0d1c6273",
+      "source_sha256": "7d79d5e9b3bc2b18b0fda59d4a04d88fc6452b88bc0be0745b8e817d0d1c6273",
+      "adapted": false
+    },
+    "NativeImageRepathV1.cs": {
+      "sha256": "b31037df537d5920eab390336cb56551864792ef582edc3f1e2afbceb0c98a23",
+      "source_sha256": "b31037df537d5920eab390336cb56551864792ef582edc3f1e2afbceb0c98a23",
+      "adapted": false
+    },
+    "NativeImportLayerDiagnosticV1.cs": {
+      "sha256": "d1e97f6697cb6b80422df88b4e19707b0a7a7272f680b9acb6a80952bc0c1d35",
+      "source_sha256": "d1e97f6697cb6b80422df88b4e19707b0a7a7272f680b9acb6a80952bc0c1d35",
       "adapted": false
     },
     "NativeLayoutDeleteV1.cs": {
@@ -167,8 +522,53 @@
       "adapted": false
     },
     "NativeLayoutOpsV1.cs": {
-      "sha256": "08cf25c962c9426c7b49fa317dbb978514dfad7966a3ed6902ac05462e26991d",
-      "source_sha256": "08cf25c962c9426c7b49fa317dbb978514dfad7966a3ed6902ac05462e26991d",
+      "sha256": "645e93c6c20bb915cdfb8e76d3be87ecac750243b9c6ac4e99b0c0e77fc6356f",
+      "source_sha256": "645e93c6c20bb915cdfb8e76d3be87ecac750243b9c6ac4e99b0c0e77fc6356f",
+      "adapted": false
+    },
+    "NativeLinearDimensionCreateV1.cs": {
+      "sha256": "d0e1fc865fb639c561bcfd54912638ac2b8b2b5cc0bac938863fc80d6c2d9d3e",
+      "source_sha256": "d0e1fc865fb639c561bcfd54912638ac2b8b2b5cc0bac938863fc80d6c2d9d3e",
+      "adapted": false
+    },
+    "NativeLinearDimensionDiagnosticV1.cs": {
+      "sha256": "356c1383142e179d75aeac64d0f587b337d09ddebf3dbf0e3eb7676634ef6d1f",
+      "source_sha256": "356c1383142e179d75aeac64d0f587b337d09ddebf3dbf0e3eb7676634ef6d1f",
+      "adapted": false
+    },
+    "NativeLinearDimensionPartialRecoveryV1.cs": {
+      "sha256": "1f7423d7cda891bcb224ca49fb4026d462869aa450407c921b00c80fb0893117",
+      "source_sha256": "1f7423d7cda891bcb224ca49fb4026d462869aa450407c921b00c80fb0893117",
+      "adapted": false
+    },
+    "NativeModelBlockMoveV1.cs": {
+      "sha256": "b327d40eedab2c11abf0f62e2106186c1d0c7ed96bda3ca1cd0e81108cbe3a62",
+      "source_sha256": "dbb1dffeb19a0d1235c87144295277456fcbfd7e7c1bedf6d047bc35b2f518d5",
+      "adapted": true
+    },
+    "NativeModelCopyV1.cs": {
+      "sha256": "a348c9ba55c535cf45ff9684d7e853d41bbf43fadf123768d5eaeacb062b4483",
+      "source_sha256": "a348c9ba55c535cf45ff9684d7e853d41bbf43fadf123768d5eaeacb062b4483",
+      "adapted": false
+    },
+    "NativeModelRootsCopyV1.cs": {
+      "sha256": "6d8488ba3bd3df0a75ad36e4d02e7cd4484e1ad82f72929d620313718ab97966",
+      "source_sha256": "6d8488ba3bd3df0a75ad36e4d02e7cd4484e1ad82f72929d620313718ab97966",
+      "adapted": false
+    },
+    "NativeModelRootsScaledCopyV1.cs": {
+      "sha256": "c2f85dcb2dafc7c0752e3cd0f6d3e971320f9b78f7db3be3b4824660806ee134",
+      "source_sha256": "c2f85dcb2dafc7c0752e3cd0f6d3e971320f9b78f7db3be3b4824660806ee134",
+      "adapted": false
+    },
+    "NativeNestedXrefDiagnosticV1.cs": {
+      "sha256": "746479aa45e936f8f9a919b437879586fbc51031199642a03577e1902d3480d5",
+      "source_sha256": "746479aa45e936f8f9a919b437879586fbc51031199642a03577e1902d3480d5",
+      "adapted": false
+    },
+    "NativePageMapV1.cs": {
+      "sha256": "bbecc2fb8a03aada9e17b493c5d3aca8473644acbe38bdc09b2db565e890ed81",
+      "source_sha256": "bbecc2fb8a03aada9e17b493c5d3aca8473644acbe38bdc09b2db565e890ed81",
       "adapted": false
     },
     "NativePaperIndexCreateV1.cs": {
@@ -182,33 +582,48 @@
       "adapted": false
     },
     "NativePaperPatchV1.cs": {
-      "sha256": "67a8821c368e0bc0c0b7c559c8921c4fe8ef2c097d6abe448042cc0d9d11af2d",
-      "source_sha256": "67a8821c368e0bc0c0b7c559c8921c4fe8ef2c097d6abe448042cc0d9d11af2d",
+      "sha256": "45ed54295d33493bccf474fa17e9158762d22bde563282d7077619c018409f24",
+      "source_sha256": "45ed54295d33493bccf474fa17e9158762d22bde563282d7077619c018409f24",
       "adapted": false
     },
     "NativePaperRootsCopyV1.cs": {
-      "sha256": "03f7fef859094917c7b14094335a9ede989e60e6dbbfada4fe22e1cf9eb49979",
-      "source_sha256": "03f7fef859094917c7b14094335a9ede989e60e6dbbfada4fe22e1cf9eb49979",
+      "sha256": "0bda75962e2baaf08db2b7ecd408cea816dff53fb0df9cdb080676b23394e5f1",
+      "source_sha256": "0bda75962e2baaf08db2b7ecd408cea816dff53fb0df9cdb080676b23394e5f1",
       "adapted": false
     },
     "NativePaperTransferTestsV1.cs": {
-      "sha256": "08a89bd37ac9eb8012e0fff958b12c4cb82ea1e27a6877bfbc5d58c5a3f39b54",
+      "sha256": "c5252d22a26038e6a49857b183f3e1d51a7c9363c9be8a411be0cf06cad58cf9",
       "source_sha256": "08a89bd37ac9eb8012e0fff958b12c4cb82ea1e27a6877bfbc5d58c5a3f39b54",
+      "adapted": true
+    },
+    "NativeProtectedTextV1.cs": {
+      "sha256": "e1b969c3a3808a58e67b3812bc36cdc244fff74748bfb28761c21b719787a24c",
+      "source_sha256": "e1b969c3a3808a58e67b3812bc36cdc244fff74748bfb28761c21b719787a24c",
+      "adapted": false
+    },
+    "NativeReferencedTextSearchV1.cs": {
+      "sha256": "6257f72df6f237151462ab6a03d1c9bdfa5f202a6140c58a35d9b772e8c3c3b3",
+      "source_sha256": "6257f72df6f237151462ab6a03d1c9bdfa5f202a6140c58a35d9b772e8c3c3b3",
+      "adapted": false
+    },
+    "NativeReferenceLayerDiagnosticV1.cs": {
+      "sha256": "85b8ebdc4fd9b6689cad90e1503c74fd754aa7efe4fdc05d5bd66afbfbf61ba2",
+      "source_sha256": "85b8ebdc4fd9b6689cad90e1503c74fd754aa7efe4fdc05d5bd66afbfbf61ba2",
+      "adapted": false
+    },
+    "NativeReferenceReadV1.cs": {
+      "sha256": "ce50c0267491418172a20120a964e9b12e7986142c12ba6fc66eb3a635e85b47",
+      "source_sha256": "ce50c0267491418172a20120a964e9b12e7986142c12ba6fc66eb3a635e85b47",
+      "adapted": false
+    },
+    "NativeSharedBlockTextV1.cs": {
+      "sha256": "1b843119bb6d12be9c110a44e809acddaa8e9f4d448e3fb410a5df8421a6b459",
+      "source_sha256": "1b843119bb6d12be9c110a44e809acddaa8e9f4d448e3fb410a5df8421a6b459",
       "adapted": false
     },
     "NativeSourceRegisterV1.cs": {
-      "sha256": "fe338a7c0f61f809292a40e0e81ed87231841def124b1e20395e81f2f7f47293",
-      "source_sha256": "fe338a7c0f61f809292a40e0e81ed87231841def124b1e20395e81f2f7f47293",
-      "adapted": false
-    },
-    "NativeTDbTextTestsV1.cs": {
-      "sha256": "2917ca2c16178b9da31eca9635518a00c8bbe0755fe09469098ea863f831c518",
-      "source_sha256": "2917ca2c16178b9da31eca9635518a00c8bbe0755fe09469098ea863f831c518",
-      "adapted": false
-    },
-    "NativeTDbTextV1.cs": {
-      "sha256": "572b05fcc635d1ec238d808eb6bad0b074b58c2540063fb5cae5e89fbd2ec7d0",
-      "source_sha256": "572b05fcc635d1ec238d808eb6bad0b074b58c2540063fb5cae5e89fbd2ec7d0",
+      "sha256": "24d79a9d360ff279480bb0bc020e99d74d2cc723e05b8380035e9bce7ec91a3f",
+      "source_sha256": "24d79a9d360ff279480bb0bc020e99d74d2cc723e05b8380035e9bce7ec91a3f",
       "adapted": false
     },
     "NativeTableExpandV1.cs": {
@@ -236,9 +651,19 @@
       "source_sha256": "c3df0a522fc8ee41616f76c330fc46afd3902ee21675daa03354bfe22a48ca60",
       "adapted": false
     },
+    "NativeTDbTextTestsV1.cs": {
+      "sha256": "2917ca2c16178b9da31eca9635518a00c8bbe0755fe09469098ea863f831c518",
+      "source_sha256": "2917ca2c16178b9da31eca9635518a00c8bbe0755fe09469098ea863f831c518",
+      "adapted": false
+    },
+    "NativeTDbTextV1.cs": {
+      "sha256": "572b05fcc635d1ec238d808eb6bad0b074b58c2540063fb5cae5e89fbd2ec7d0",
+      "source_sha256": "572b05fcc635d1ec238d808eb6bad0b074b58c2540063fb5cae5e89fbd2ec7d0",
+      "adapted": false
+    },
     "NativeTextFormatV1.cs": {
-      "sha256": "9915c0b741cae1fd475bbaaebacd6cc677ef4a0bef5a55f60c8b44f2776076da",
-      "source_sha256": "9915c0b741cae1fd475bbaaebacd6cc677ef4a0bef5a55f60c8b44f2776076da",
+      "sha256": "f2c16c7fba81171e72efb47f83f131796a20d806b0847ccc1a4a4e72fedd62a2",
+      "source_sha256": "f2c16c7fba81171e72efb47f83f131796a20d806b0847ccc1a4a4e72fedd62a2",
       "adapted": false
     },
     "NativeTextStylesV1.cs": {
@@ -251,14 +676,44 @@
       "source_sha256": "c09c0b300462018df4655e41906fee51158f01dc7fe57ae4e0e1079cbac08c8c",
       "adapted": false
     },
+    "NativeViewportRestoreV1.cs": {
+      "sha256": "01702a00aaa85924f659cc196957ed4b70c95c68687bbe35ba259e900acaf234",
+      "source_sha256": "01702a00aaa85924f659cc196957ed4b70c95c68687bbe35ba259e900acaf234",
+      "adapted": false
+    },
+    "NativeViewportSaveDiffV1.cs": {
+      "sha256": "cfde8ee895133fcddf8506f286503223830155dfc88405baa8e98cc1dd54e8fb",
+      "source_sha256": "cfde8ee895133fcddf8506f286503223830155dfc88405baa8e98cc1dd54e8fb",
+      "adapted": false
+    },
     "NativeViewV1.cs": {
       "sha256": "2c15a1cd097cf92a79018340c914bb1d0c123e6a5932e50110a7ed822f7f0228",
       "source_sha256": "2c15a1cd097cf92a79018340c914bb1d0c123e6a5932e50110a7ed822f7f0228",
       "adapted": false
     },
-    "NativeViewportRestoreV1.cs": {
-      "sha256": "6e60c071e9c603c2a48a7fe3443058e07524343dd147635a418fbe29e5604229",
-      "source_sha256": "6e60c071e9c603c2a48a7fe3443058e07524343dd147635a418fbe29e5604229",
+    "NativeXrefAttachDiagnosticV1.cs": {
+      "sha256": "45f770565ca95f00e170c4870552474d145481060279480257f1cd766ddb125f",
+      "source_sha256": "45f770565ca95f00e170c4870552474d145481060279480257f1cd766ddb125f",
+      "adapted": false
+    },
+    "NativeXrefAttachV1.cs": {
+      "sha256": "e7519859eb9ce7a2cd357c0a5dc912ceb537af06f35bff5844fd1faf4ca3c5b7",
+      "source_sha256": "e7519859eb9ce7a2cd357c0a5dc912ceb537af06f35bff5844fd1faf4ca3c5b7",
+      "adapted": false
+    },
+    "NativeXrefBindTestV1.cs": {
+      "sha256": "9fcead3b3caba0e725d03f6a31aea97ea277ebcf798e979dd84f2235ffff9ebd",
+      "source_sha256": "9fcead3b3caba0e725d03f6a31aea97ea277ebcf798e979dd84f2235ffff9ebd",
+      "adapted": false
+    },
+    "NativeXrefBindV1.cs": {
+      "sha256": "b620374e85e1c9b97b3a84a00d4ffc6937aa52a0e7839ece761f7ede09216c51",
+      "source_sha256": "b620374e85e1c9b97b3a84a00d4ffc6937aa52a0e7839ece761f7ede09216c51",
+      "adapted": false
+    },
+    "NativeXrefDiagnosticsV1.cs": {
+      "sha256": "414f76ae11717c6a93afa426eaf549ea99929d6e23c52951bc93ae917074f008",
+      "source_sha256": "414f76ae11717c6a93afa426eaf549ea99929d6e23c52951bc93ae917074f008",
       "adapted": false
     },
     "OffsetDispatchCheckV1.cs": {
@@ -291,6 +746,11 @@
       "source_sha256": "34655f4b242c29d9c03e4f24418e779ae058c7f57943e932e1a9c2077a6ca9b8",
       "adapted": false
     },
+    "PaperViewportWindowCompareV1.cs": {
+      "sha256": "4b02cb18808a103156c3cc133107c716c07eabb120d1b28d10cecf74263b3228",
+      "source_sha256": "4b02cb18808a103156c3cc133107c716c07eabb120d1b28d10cecf74263b3228",
+      "adapted": false
+    },
     "PlantLayerSplitV1.cs": {
       "sha256": "9bdbee3cbf78873d872d631eb320847fea9d72a2d01695e1bfb08c6dc9535460",
       "source_sha256": "9bdbee3cbf78873d872d631eb320847fea9d72a2d01695e1bfb08c6dc9535460",
@@ -312,8 +772,8 @@
       "adapted": false
     },
     "PresentationPatchV1.cs": {
-      "sha256": "20aa161bbba2928a59bac1ffa103b9612c15766c094fe0de4e863e7f1b00f30a",
-      "source_sha256": "20aa161bbba2928a59bac1ffa103b9612c15766c094fe0de4e863e7f1b00f30a",
+      "sha256": "bb8b408fa76f9d12b566388c6e3997ab8a21600dc6df7617ebc13d3c02d6245d",
+      "source_sha256": "bb8b408fa76f9d12b566388c6e3997ab8a21600dc6df7617ebc13d3c02d6245d",
       "adapted": false
     },
     "PresentationTestsV1.cs": {
@@ -321,225 +781,15 @@
       "source_sha256": "b5ac943d0468a969fdc3c1168f9cc6fa6e3c8d7c0d2c0df9a5e021ef86bd29c6",
       "adapted": false
     },
-    "RecoverPaperCheckpointV1.cs": {
-      "sha256": "7f5b9e80d3337a14d6001bdd9ab15e2687f584a5ed7b7a098ed71a64a306e816",
-      "source_sha256": "7f5b9e80d3337a14d6001bdd9ab15e2687f584a5ed7b7a098ed71a64a306e816",
-      "adapted": false
-    },
-    "SafeCadSessionLifecycleV42.cs": {
-      "sha256": "b2363fe934cd4f52160696e53d71ee5b1ef371e932084650abde9e50319f6bf9",
-      "source_sha256": "b2363fe934cd4f52160696e53d71ee5b1ef371e932084650abde9e50319f6bf9",
-      "adapted": false
-    },
-    "Session客户端说明.md": {
-      "sha256": "8fdda5ca018dbc2c850f735d7257c271d607af803b2f60ff7c9878f57e4673eb",
-      "source_sha256": "a7cdd5591c955c34f0eefb25052da103bef5900ed0b4235c29ac2ca0b8f6f9ce",
-      "adapted": true
-    },
-    "TextPatchDispatchV30.cs": {
-      "sha256": "fc99eef0e8940a1e381214428c66583db79e206fb4d2c01e2768229dd8f1cf01",
-      "source_sha256": "fc99eef0e8940a1e381214428c66583db79e206fb4d2c01e2768229dd8f1cf01",
-      "adapted": false
-    },
-    "V736BaseSession.cs": {
-      "sha256": "2ca81c4e510ff72b73fc0c33b1e559561fe7a0f1ba5adba7eef84a79db88834c",
-      "source_sha256": "2ca81c4e510ff72b73fc0c33b1e559561fe7a0f1ba5adba7eef84a79db88834c",
-      "adapted": false
-    },
-    "ViewportCameraDataV3.cs": {
-      "sha256": "4801bc629991ca6a26f5ec07e17cae44a6c09da95709a6d210dbe20d6146fc7b",
-      "source_sha256": "4801bc629991ca6a26f5ec07e17cae44a6c09da95709a6d210dbe20d6146fc7b",
-      "adapted": false
-    },
-    "ViewportDocumentV2.cs": {
-      "sha256": "c7a18e3f8507cbd638dd4abb1c8273f1bb08ed9849b4e94e0e85a118b7df9b46",
-      "source_sha256": "c7a18e3f8507cbd638dd4abb1c8273f1bb08ed9849b4e94e0e85a118b7df9b46",
-      "adapted": false
-    },
-    "ViewportFreezeDispatchV1.cs": {
-      "sha256": "c5c063f675001c79d470d12514f26289e19e15048eb128bd20723a2f8a074e97",
-      "source_sha256": "c5c063f675001c79d470d12514f26289e19e15048eb128bd20723a2f8a074e97",
-      "adapted": false
-    },
-    "cad_components.py": {
-      "sha256": "a0deffc91269656501a124a03a14b252e2d5a9883e14dccef530730ec188daa1",
-      "source_sha256": "6c8539a4355b22b2f8d9ce3e03c7a42a0b720e7190eb8b5bf9b453a5d2e096ee",
-      "adapted": true
-    },
-    "cad_geometry_read.py": {
-      "sha256": "471f726a0de59ee8795f021e925d38d06e625f6927f2952a8cbfd50794eee6dc",
-      "source_sha256": "471f726a0de59ee8795f021e925d38d06e625f6927f2952a8cbfd50794eee6dc",
-      "adapted": false
-    },
-    "cad_hatch_split.py": {
-      "sha256": "dd1df0142898deb011da5a3bcb17b3e55bfcd315a651ae418106c17fa5ab3a10",
-      "source_sha256": "dd1df0142898deb011da5a3bcb17b3e55bfcd315a651ae418106c17fa5ab3a10",
-      "adapted": false
-    },
-    "cad_module_diagnostic.py": {
-      "sha256": "c9fa4db004fd91748ed3be67ec53d982863f278dd7a37804668d3d88876284d5",
-      "source_sha256": "c9fa4db004fd91748ed3be67ec53d982863f278dd7a37804668d3d88876284d5",
-      "adapted": false
-    },
-    "cad_runtime/__init__.py": {
-      "sha256": "c517f0f6d10c9e0a7adaa4dca67c8d0a8eac73d097dc97199efbfc24f1f3a539",
-      "source_sha256": "c517f0f6d10c9e0a7adaa4dca67c8d0a8eac73d097dc97199efbfc24f1f3a539",
-      "adapted": false
-    },
-    "cad_runtime/binding.py": {
-      "sha256": "19c06970e276c532cbe5c72264dc588777bc82c9f4fa1e0c028021a4e66293d3",
-      "source_sha256": "19c06970e276c532cbe5c72264dc588777bc82c9f4fa1e0c028021a4e66293d3",
-      "adapted": false
-    },
-    "cad_runtime/bound_edits.py": {
-      "sha256": "8a8d98f3926655d27df7c5bc995db5605fe583b0eb7eab43c670d3f2cff4ebc3",
-      "source_sha256": "8a8d98f3926655d27df7c5bc995db5605fe583b0eb7eab43c670d3f2cff4ebc3",
-      "adapted": false
-    },
-    "cad_runtime/common.py": {
-      "sha256": "364001a8631007eacddf03cc9d28eaf341594c0045e118754e6eeb0b83c383cb",
-      "source_sha256": "364001a8631007eacddf03cc9d28eaf341594c0045e118754e6eeb0b83c383cb",
-      "adapted": false
-    },
-    "cad_runtime/components.json": {
-      "sha256": "8b055e36f00016468f29b4e80dc86ff7cfbd2d6f15422a7895871d927ea21f7d",
-      "source_sha256": "1030f2fdb76e43b8f9233259f3031f13cbfd65c195354c0f1cabfc16c02e9a7e",
-      "adapted": true
-    },
-    "cad_runtime/evidence.py": {
-      "sha256": "b2c6cf33b62f24213ce452c20f133c682855bda97f7246b3ea9e8f737f0af6fd",
-      "source_sha256": "b2c6cf33b62f24213ce452c20f133c682855bda97f7246b3ea9e8f737f0af6fd",
-      "adapted": false
-    },
-    "cad_runtime/host.py": {
-      "sha256": "2ed47edf7e222c007e447486337f8d9915aad193e3ddcf554e4a4f3a8da416b3",
-      "source_sha256": "2ed47edf7e222c007e447486337f8d9915aad193e3ddcf554e4a4f3a8da416b3",
-      "adapted": false
-    },
-    "cad_runtime/layers.py": {
-      "sha256": "425e3b840fd45d5742520dbbe6f7f8dca07cde0026cb6d622e2700174189bd79",
-      "source_sha256": "425e3b840fd45d5742520dbbe6f7f8dca07cde0026cb6d622e2700174189bd79",
-      "adapted": false
-    },
-    "cad_runtime/lifecycle.py": {
-      "sha256": "4bc7444b8e63ff5f9ddd87c8119d3cdeddf3339f6ee7bb941cedfa21193b8bb3",
-      "source_sha256": "4bc7444b8e63ff5f9ddd87c8119d3cdeddf3339f6ee7bb941cedfa21193b8bb3",
-      "adapted": false
-    },
-    "cad_runtime/machine.py": {
-      "sha256": "683e6642cb426fbd7738acfd89522faa27beb02021a7a0430703892c14137714",
-      "source_sha256": "683e6642cb426fbd7738acfd89522faa27beb02021a7a0430703892c14137714",
-      "adapted": false
-    },
-    "cad_runtime/paper_index_create.py": {
-      "sha256": "ca39e3005fbfce8063245798fe343c6fdd61c8e0e25fbf3beecbb58ba32ce881",
-      "source_sha256": "ca39e3005fbfce8063245798fe343c6fdd61c8e0e25fbf3beecbb58ba32ce881",
-      "adapted": false
-    },
-    "cad_runtime/paper_patch.py": {
-      "sha256": "d9a2652d71d62bb4a500fbfbe1a3e909ad160ddf9f012cba00ea2b934571957f",
-      "source_sha256": "d9a2652d71d62bb4a500fbfbe1a3e909ad160ddf9f012cba00ea2b934571957f",
-      "adapted": false
-    },
-    "cad_runtime/paper_roots_copy.py": {
-      "sha256": "5a787405c0fbd4cf7cf3ee4c3324a1fc4a31100976af6cc8c299281183de81cf",
-      "source_sha256": "5a787405c0fbd4cf7cf3ee4c3324a1fc4a31100976af6cc8c299281183de81cf",
-      "adapted": false
-    },
-    "cad_runtime/planning.py": {
-      "sha256": "0a1793128c4e70aa327ae43f008af37803e26e37da9d10fe50b9c63581eaed93",
-      "source_sha256": "0a1793128c4e70aa327ae43f008af37803e26e37da9d10fe50b9c63581eaed93",
-      "adapted": false
-    },
-    "cad_runtime/project_flow.py": {
-      "sha256": "27e559c9249f95f840e17e9c55d63a52f209a6d431444410999156399d47bf8f",
-      "source_sha256": "27e559c9249f95f840e17e9c55d63a52f209a6d431444410999156399d47bf8f",
-      "adapted": false
-    },
-    "cad_runtime/protocol.py": {
-      "sha256": "f7b014ac3ff3ebc2989e42b7ea16d6bffb0bde6bff833e0028da1e04522ac7e4",
-      "source_sha256": "f7b014ac3ff3ebc2989e42b7ea16d6bffb0bde6bff833e0028da1e04522ac7e4",
-      "adapted": false
-    },
-    "cad_runtime/receipts.py": {
-      "sha256": "d2cf6758dbaa43289709c4018e69b0fcba728a46128b31bc8f0a920dd5b19a7f",
-      "source_sha256": "d2cf6758dbaa43289709c4018e69b0fcba728a46128b31bc8f0a920dd5b19a7f",
-      "adapted": false
-    },
-    "cad_runtime/review_contract.py": {
-      "sha256": "9fcd4f41a62f892dc16af0f816e9ec7ee1cfa5cb4c0bed5f295d180930fb571c",
-      "source_sha256": "9fcd4f41a62f892dc16af0f816e9ec7ee1cfa5cb4c0bed5f295d180930fb571c",
-      "adapted": false
-    },
-    "cad_runtime/scoped_waits.py": {
-      "sha256": "f820191c4d802ce3e6d77c3a76f234d0c717102ca63ef62707dded7390f9ef4d",
-      "source_sha256": "f820191c4d802ce3e6d77c3a76f234d0c717102ca63ef62707dded7390f9ef4d",
-      "adapted": false
-    },
-    "cad_runtime/session.py": {
-      "sha256": "f336f88162178edea13ca260cfe9775a415544a46bcf82a4dd82261992a438ae",
-      "source_sha256": "f336f88162178edea13ca260cfe9775a415544a46bcf82a4dd82261992a438ae",
-      "adapted": false
-    },
-    "cad_runtime/storage.py": {
-      "sha256": "1af8145d0e0080fc122bbd897489a00ced2deeba61d2dcf1018a4ee95fa6f0c6",
-      "source_sha256": "1af8145d0e0080fc122bbd897489a00ced2deeba61d2dcf1018a4ee95fa6f0c6",
-      "adapted": false
-    },
-    "cad_runtime/submission.py": {
-      "sha256": "03d8a38eb064d988e6e31d2c02b2b6dec1768fec1fe655b73ee2e80e54b63889",
-      "source_sha256": "03d8a38eb064d988e6e31d2c02b2b6dec1768fec1fe655b73ee2e80e54b63889",
-      "adapted": false
-    },
-    "cad_runtime/table_expand.py": {
-      "sha256": "04da12fe424addc10d81734358da567249d5bea499c29201986ba0a06f9eeef1",
-      "source_sha256": "04da12fe424addc10d81734358da567249d5bea499c29201986ba0a06f9eeef1",
-      "adapted": false
-    },
-    "cad_runtime/table_rows_move.py": {
-      "sha256": "53aa6aae9cd9e98b191542808719f1405aaa2255973994bc9c685f11619ab79d",
-      "source_sha256": "53aa6aae9cd9e98b191542808719f1405aaa2255973994bc9c685f11619ab79d",
-      "adapted": false
-    },
-    "cad_runtime/workflow.py": {
-      "sha256": "cf01e79f83cffc41b4dae1943e1863751196bd7f034ec89ea9838a5844246bcd",
-      "source_sha256": "cf01e79f83cffc41b4dae1943e1863751196bd7f034ec89ea9838a5844246bcd",
-      "adapted": false
-    },
-    "cad_session_client.py": {
-      "sha256": "7221a40a5b5712116a7385178c88f19b4633eeb3993ac81504418c7cf95e5388",
-      "source_sha256": "7221a40a5b5712116a7385178c88f19b4633eeb3993ac81504418c7cf95e5388",
-      "adapted": false
-    },
-    "capture_private_session.ps1": {
-      "sha256": "3e182bda4e7e05bd0dde7d07839db9b6ea3b8262d61bef66c2235742556200f0",
-      "source_sha256": "3e182bda4e7e05bd0dde7d07839db9b6ea3b8262d61bef66c2235742556200f0",
-      "adapted": false
-    },
-    "close_owned_after_receipt_utf8.ps1": {
-      "sha256": "d73a118520fed98e9d89ca095c8037ef371ae7830408cb106f50dfecd6d98dd9",
-      "source_sha256": "d73a118520fed98e9d89ca095c8037ef371ae7830408cb106f50dfecd6d98dd9",
-      "adapted": false
-    },
-    "handle_cad_startup.ps1": {
-      "sha256": "72bafdf1dfdcec639ef262d8d780018d046183fbf6dedb4ad4f02689b009d2d9",
-      "source_sha256": "72bafdf1dfdcec639ef262d8d780018d046183fbf6dedb4ad4f02689b009d2d9",
-      "adapted": false
-    },
-    "inspect_cad_dialogs.ps1": {
-      "sha256": "5fd2699242fd4478953a6f1e77fa9dda707a73098254e0664ea263c117eb201f",
-      "source_sha256": "5fd2699242fd4478953a6f1e77fa9dda707a73098254e0664ea263c117eb201f",
-      "adapted": false
-    },
-    "invoke_bound_cad_module.ps1": {
-      "sha256": "994601d522064ef04483f0019b691be128eccbc1e562f36ab2d651fa8531ec02",
-      "source_sha256": "994601d522064ef04483f0019b691be128eccbc1e562f36ab2d651fa8531ec02",
-      "adapted": false
-    },
     "read_cad_layers.ps1": {
       "sha256": "83233969be91f3be142d135044524e55720b3c631ec382733489862945478cdf",
       "source_sha256": "83233969be91f3be142d135044524e55720b3c631ec382733489862945478cdf",
       "adapted": false
+    },
+    "README.md": {
+      "sha256": "81b170ba13037216bfb2782e0a3da39e18b7b6c6f66c8633a23a18b8b07519cf",
+      "generated": true,
+      "adapted": true
     },
     "recover_cad_checkpoint.py": {
       "sha256": "0aa10968d371cf51d93b27252639bc96aeff522da9aede9882878ec2e0bf292e",
@@ -561,6 +811,11 @@
       "source_sha256": "bfbce6168e81d361704c648d4433a6fc8a767bc1672df48b1ce28b12490faa67",
       "adapted": false
     },
+    "recover_cad_reference_switch.py": {
+      "sha256": "6981d01956c52ed29d605901ae939fa02bee81ab3532643d2d85eea374bfb5b8",
+      "source_sha256": "6981d01956c52ed29d605901ae939fa02bee81ab3532643d2d85eea374bfb5b8",
+      "adapted": false
+    },
     "recover_cad_saved_groundcover.py": {
       "sha256": "878eee8b8dcc2d5270429e90add71624589e7813207a72d9efd6a5cea7d83ed6",
       "source_sha256": "878eee8b8dcc2d5270429e90add71624589e7813207a72d9efd6a5cea7d83ed6",
@@ -571,20 +826,40 @@
       "source_sha256": "5cf7b18ca070db36bd645603ff7dc62d6feaefd03042f02f52dd1778e955ca18",
       "adapted": false
     },
+    "RecoverPaperCheckpointV1.cs": {
+      "sha256": "f3a28c8eb5f3676a4f5675ff1310e4e113fb5191891f9e7c6bc9d519c8472bcd",
+      "source_sha256": "f3a28c8eb5f3676a4f5675ff1310e4e113fb5191891f9e7c6bc9d519c8472bcd",
+      "adapted": false
+    },
+    "ReferenceSwitchRecoveryV1.cs": {
+      "sha256": "02ee2f4a7eacb87cffabd32a98a8660d545246c33dc3e7a6a86eee6ca8a4a1bd",
+      "source_sha256": "02ee2f4a7eacb87cffabd32a98a8660d545246c33dc3e7a6a86eee6ca8a4a1bd",
+      "adapted": false
+    },
     "run_private_cad_script.ps1": {
       "sha256": "8fd2031cacdb8cdb0d3dd8939eeb1c59798ef491ab7e75935e88ebdd7173d7ea",
       "source_sha256": "8fd2031cacdb8cdb0d3dd8939eeb1c59798ef491ab7e75935e88ebdd7173d7ea",
       "adapted": false
     },
+    "SafeCadSessionLifecycleV42.cs": {
+      "sha256": "b2363fe934cd4f52160696e53d71ee5b1ef371e932084650abde9e50319f6bf9",
+      "source_sha256": "b2363fe934cd4f52160696e53d71ee5b1ef371e932084650abde9e50319f6bf9",
+      "adapted": false
+    },
+    "Session客户端说明.md": {
+      "sha256": "8fdda5ca018dbc2c850f735d7257c271d607af803b2f60ff7c9878f57e4673eb",
+      "source_sha256": "a7cdd5591c955c34f0eefb25052da103bef5900ed0b4235c29ac2ca0b8f6f9ce",
+      "adapted": true
+    },
     "start_cad_module.ps1": {
-      "sha256": "ce683f51db26ad190a140614d7fcd2bad9006429e8b087290d939fdf667f447e",
-      "source_sha256": "ce683f51db26ad190a140614d7fcd2bad9006429e8b087290d939fdf667f447e",
+      "sha256": "193fe6fabf2d8e37988c7d676b9b391ed3e7da52a5e32f1954449e1dca4a31be",
+      "source_sha256": "193fe6fabf2d8e37988c7d676b9b391ed3e7da52a5e32f1954449e1dca4a31be",
       "adapted": false
     },
     "test_bound_cad_edits.py": {
-      "sha256": "cc656edebdce5c357cacd207134d40120b47c75e6a792c17525b47381796a80c",
-      "source_sha256": "cc656edebdce5c357cacd207134d40120b47c75e6a792c17525b47381796a80c",
-      "adapted": false
+      "sha256": "756ee0983e214e1412f32dd50fb02ef2c052cda6a52896e3b4a4f734d02443d0",
+      "source_sha256": "e22f9abd6880bbce1a68d4fa168ca93cc9c3f63e52aa7e121798cf27574dc1e0",
+      "adapted": true
     },
     "test_cad_components.py": {
       "sha256": "e7b006ef1dc91e4cf5a7a839793e38ab2d32f032445e160425162ca082d5330d",
@@ -602,19 +877,69 @@
       "adapted": false
     },
     "test_cad_module_steps.py": {
-      "sha256": "c0a56801eb5c066635b3f5153d27068ed6095335b6a3e6d86ed856e4d570e6e4",
+      "sha256": "ab1f39d76f64fdded2f2166d3a2d7d26991946183979ce9f47c6ebbdef122c93",
       "source_sha256": "ab1f39d76f64fdded2f2166d3a2d7d26991946183979ce9f47c6ebbdef122c93",
+      "adapted": false
+    },
+    "test_cad_release_fixture.py": {
+      "sha256": "fcabe786d7a66f6f35450c7112e7d6c5065b0738538f11e77a77dbcf3701aac2",
+      "generated": true,
       "adapted": true
     },
     "test_cad_session_client.py": {
-      "sha256": "174b22fceaefa442c304c12c14a998453ce216ddd01f23b16a02a6d7f34b7616",
-      "source_sha256": "174b22fceaefa442c304c12c14a998453ce216ddd01f23b16a02a6d7f34b7616",
+      "sha256": "6e56bc1b13c56be18d92d3f3ac03080f1a056c3cc314d7766cb228903c2d7c51",
+      "source_sha256": "fe09f7643f39c283c070097cd8e7c17743c48a67cc5b1212709a3dc111940656",
+      "adapted": true
+    },
+    "test_composing_bearing_recovery.py": {
+      "sha256": "250016a895150672772fa85b832807dada739ac636ffde9ff709a6809d08b7d5",
+      "source_sha256": "250016a895150672772fa85b832807dada739ac636ffde9ff709a6809d08b7d5",
+      "adapted": false
+    },
+    "test_composing_geometry.py": {
+      "sha256": "8bc7bc8062531e7c6e8394867df3552965378f36ca6e83fb5b274406576dae8e",
+      "source_sha256": "5d0072ee9c78a90059ceaee477f39a04519eb605237fac638ea60a8a48304cf5",
+      "adapted": true
+    },
+    "test_composing_text.py": {
+      "sha256": "c1a1aac01aa2d3dab560ae200b78c245196063ef5d801a0a48a828737cf93b91",
+      "source_sha256": "ea84653b90ef2dc2df8e2b55db62cb534d3c32c995d4bd2924bfc7640020f3d0",
+      "adapted": true
+    },
+    "test_composite_native_contracts.py": {
+      "sha256": "397884cc54b9bf0f0622eb90e2eb64d6f9cc71fe3d108227d12acba6b4a4da88",
+      "source_sha256": "397884cc54b9bf0f0622eb90e2eb64d6f9cc71fe3d108227d12acba6b4a4da88",
       "adapted": false
     },
     "test_correction_continuity.py": {
       "sha256": "e810416effeb54cec60d7e3abf0c38601ca041ba1d06c98bac32819d6c6a51da",
       "source_sha256": "e810416effeb54cec60d7e3abf0c38601ca041ba1d06c98bac32819d6c6a51da",
       "adapted": false
+    },
+    "test_delivery_lifetime.py": {
+      "sha256": "016e8116078e8c5fcb55b9d539d0ac6daf2b92169a00368cfc2ecd64d5df2f7e",
+      "source_sha256": "016e8116078e8c5fcb55b9d539d0ac6daf2b92169a00368cfc2ecd64d5df2f7e",
+      "adapted": false
+    },
+    "test_dimension_rollback.py": {
+      "sha256": "e7dbf66e6bac19e421d4786e518f612e62ddfb651325c519a983d7a519c72f93",
+      "source_sha256": "e7dbf66e6bac19e421d4786e518f612e62ddfb651325c519a983d7a519c72f93",
+      "adapted": false
+    },
+    "test_dispatch_timing.py": {
+      "sha256": "612a69d58b4b7504dab149a1726c9bd46a13c0cc5b812fc1628001f9c0d1a729",
+      "source_sha256": "9a477c846653260d56b483d4c7913f4ff4850171ecbdcf54f572b4eb6d8af2c2",
+      "adapted": true
+    },
+    "test_document_switch.py": {
+      "sha256": "396a8f5e1724dcdc8e90f3779c7c878265d24c2740af3f54615ce3bcdd4f3cf5",
+      "source_sha256": "dd0c8a54602030e83125ecef97d5479998d3f250f1d235978afd5e830ae2a8b2",
+      "adapted": true
+    },
+    "test_dual_line_display.py": {
+      "sha256": "8e31505a811ecdf4dc1d689eadcb008d090392c08e15d67dadc1dc21aa1bcb96",
+      "source_sha256": "fbea15fc853b9231f7f176e323adf73d4ff59734b287d0df1fc5b6afe0eb87a9",
+      "adapted": true
     },
     "test_elevation_rotation.py": {
       "sha256": "5a072183663e2314c0d106a08b223010fb5aa90a456fbc17eec2786991fc00f9",
@@ -624,6 +949,11 @@
     "test_finish_check.py": {
       "sha256": "f19aad1020fa1fb04dfed6f25fecae58a9cc1bb241cb3b4a8b3abd2a88e62f25",
       "source_sha256": "f19aad1020fa1fb04dfed6f25fecae58a9cc1bb241cb3b4a8b3abd2a88e62f25",
+      "adapted": false
+    },
+    "test_frame_space_copy.py": {
+      "sha256": "92d185a7886cd443c62a22107db942d8809020785e7fd007cf5c9b9fab62dc73",
+      "source_sha256": "92d185a7886cd443c62a22107db942d8809020785e7fd007cf5c9b9fab62dc73",
       "adapted": false
     },
     "test_groundcover_update.py": {
@@ -641,9 +971,39 @@
       "source_sha256": "376535a5d1a29aa965453cc0d92fd0fe2ea117e3d2843b9236f6210766c280d5",
       "adapted": false
     },
+    "test_linear_partial_recovery.py": {
+      "sha256": "1ab03a0208913ff2bc42bf8c6dd00189b3d597d31a946a422699a98db49a7008",
+      "source_sha256": "1ab03a0208913ff2bc42bf8c6dd00189b3d597d31a946a422699a98db49a7008",
+      "adapted": false
+    },
+    "test_management_receipts.py": {
+      "sha256": "f1ed063f314e5de8b3a5b13d727fd933d6ef6b6e54fd889fe35f7167303f673c",
+      "source_sha256": "f1ed063f314e5de8b3a5b13d727fd933d6ef6b6e54fd889fe35f7167303f673c",
+      "adapted": false
+    },
+    "test_model_import.py": {
+      "sha256": "c8cee942a7d2ca56b716ba598836dccf83ace5d060101c04d322e267ccd74a55",
+      "source_sha256": "4210bb559aaa8a439b73f06262d8955e4efa547077f9a27bac8479f714b4f44a",
+      "adapted": true
+    },
+    "test_model_roots_copy.py": {
+      "sha256": "744ba994148b81c5b606b17dce0c5f38d25873e4350dbeafd2f3d20f0f575d1b",
+      "source_sha256": "744ba994148b81c5b606b17dce0c5f38d25873e4350dbeafd2f3d20f0f575d1b",
+      "adapted": false
+    },
+    "test_model_roots_copy_scaled.py": {
+      "sha256": "ba65304c5619a386e9551b1680f9f60cdc165a19ca2da17e83d770fcc2e755ad",
+      "source_sha256": "ba65304c5619a386e9551b1680f9f60cdc165a19ca2da17e83d770fcc2e755ad",
+      "adapted": false
+    },
     "test_native_transfer_contracts.py": {
       "sha256": "fa3bd60cca1b9add88651f72e7f0c5a168a9996756f906f9806416d093967f76",
       "source_sha256": "fa3bd60cca1b9add88651f72e7f0c5a168a9996756f906f9806416d093967f76",
+      "adapted": false
+    },
+    "test_page_map_read_failure.py": {
+      "sha256": "24050478d724b584b432ec1e8dd22d814f78d36de933b4d69dd59c69a2019c2e",
+      "source_sha256": "24050478d724b584b432ec1e8dd22d814f78d36de933b4d69dd59c69a2019c2e",
       "adapted": false
     },
     "test_paper_index_create.py": {
@@ -657,9 +1017,9 @@
       "adapted": false
     },
     "test_paper_roots_copy.py": {
-      "sha256": "b6f5f1e0d3f7444c26c645eefea949cb54ee2435511b7070e721f55e0b29e2ad",
+      "sha256": "8d2f9a075590fac198bc4a917450e6aea6e8a0c54de561c2f6b9ca9bdfd1f9ab",
       "source_sha256": "b6f5f1e0d3f7444c26c645eefea949cb54ee2435511b7070e721f55e0b29e2ad",
-      "adapted": false
+      "adapted": true
     },
     "test_polyline_geometry.py": {
       "sha256": "9aac70b267b2c804e8fa619844568de58e2e2505b51b7bfa27b1f2f07560457e",
@@ -667,13 +1027,23 @@
       "adapted": false
     },
     "test_project_flow.py": {
-      "sha256": "1e7869e99b03a94c233d6bd4b22fa262ead0ab279c8309824b5c8ed1f76606bd",
-      "source_sha256": "1e7869e99b03a94c233d6bd4b22fa262ead0ab279c8309824b5c8ed1f76606bd",
+      "sha256": "a2628af9991484af902cc9eedefa3898fa0cd1784660d21ac8528d6b594c3274",
+      "source_sha256": "a2628af9991484af902cc9eedefa3898fa0cd1784660d21ac8528d6b594c3274",
       "adapted": false
     },
     "test_read_hold_recovery.py": {
       "sha256": "66e24d01dcf6529cecf2864acae8dee27fd14ef1702bbbf149276c40d0340eb8",
       "source_sha256": "66e24d01dcf6529cecf2864acae8dee27fd14ef1702bbbf149276c40d0340eb8",
+      "adapted": false
+    },
+    "test_reference_switch_recovery.py": {
+      "sha256": "ffd305743ff43c58b1ea7fd33f4e56eb34d07898ed68f1e951eb5e0347b8dbe4",
+      "source_sha256": "ffd305743ff43c58b1ea7fd33f4e56eb34d07898ed68f1e951eb5e0347b8dbe4",
+      "adapted": false
+    },
+    "test_requirement_revision_scope.py": {
+      "sha256": "f72bea4ef5f158675fa18b0d92d2df23d1a7eac89cbf0a4bc082bda661858d15",
+      "source_sha256": "f72bea4ef5f158675fa18b0d92d2df23d1a7eac89cbf0a4bc082bda661858d15",
       "adapted": false
     },
     "test_review_contract_20261108.py": {
@@ -682,8 +1052,13 @@
       "adapted": false
     },
     "test_review_coverage.py": {
-      "sha256": "d5ed9556b264d97717f69d5edbdb3f4dfc95044bf30bde900fedd24bfb5468ff",
-      "source_sha256": "d5ed9556b264d97717f69d5edbdb3f4dfc95044bf30bde900fedd24bfb5468ff",
+      "sha256": "88fcab183657be9a2d21ab0157b6b7a4fe765ce4c4e4d75ea8ed1d6400186196",
+      "source_sha256": "88fcab183657be9a2d21ab0157b6b7a4fe765ce4c4e4d75ea8ed1d6400186196",
+      "adapted": false
+    },
+    "test_saved_viewport_layers.py": {
+      "sha256": "eeb733e4d7ab7870b4798b6512666724d1f83b64a73e87fb61db764cc7cecede",
+      "source_sha256": "eeb733e4d7ab7870b4798b6512666724d1f83b64a73e87fb61db764cc7cecede",
       "adapted": false
     },
     "test_scoped_waits.py": {
@@ -702,9 +1077,9 @@
       "adapted": false
     },
     "test_table_patch.py": {
-      "sha256": "0d795548a77e47beb02700f351276bc5aa5f8dbc15c3e1facd25e90e42e1b08b",
+      "sha256": "fc66b5432a02f79ba7b5295106014c35e0661ba91f2d8cc28fd223b304253725",
       "source_sha256": "0d795548a77e47beb02700f351276bc5aa5f8dbc15c3e1facd25e90e42e1b08b",
-      "adapted": false
+      "adapted": true
     },
     "test_table_rows_move.py": {
       "sha256": "cb2476820a80660a53375d27b98891ebadff37654e946ea30c09e55ddb8b2093",
@@ -716,9 +1091,49 @@
       "source_sha256": "ebc04a33f7902f3e107b48fde576a861000e13a201bd1612d8a23891c32773b5",
       "adapted": false
     },
+    "test_viewport_alpha.py": {
+      "sha256": "4149e6d836080d395a5fa1f5bd47a27e79758ece6744fce3521eb0ec8732db50",
+      "source_sha256": "92d23005c55f98dd519effd6bd08b4423bdfee714fb54bc4bd1fcfdf1106125a",
+      "adapted": true
+    },
     "test_viewport_camera_move.py": {
       "sha256": "5dd893d84e5d6dceb6635e28ffbe3d03cc00feba6fb6814f5ad5a9f94530b850",
       "source_sha256": "5dd893d84e5d6dceb6635e28ffbe3d03cc00feba6fb6814f5ad5a9f94530b850",
+      "adapted": false
+    },
+    "test_viewport_restore_recovery.py": {
+      "sha256": "29264ad7ed6161d46114c2674ae146557ab4b04d881aaad945aaf532bfa7c1aa",
+      "source_sha256": "29264ad7ed6161d46114c2674ae146557ab4b04d881aaad945aaf532bfa7c1aa",
+      "adapted": false
+    },
+    "test_viewport_save_precision.py": {
+      "sha256": "3b34ff4070b99aa6477df43d8663560139c5dc8b1d33091c4a0fde50b972bff4",
+      "source_sha256": "3b34ff4070b99aa6477df43d8663560139c5dc8b1d33091c4a0fde50b972bff4",
+      "adapted": false
+    },
+    "test_xref_attach_recovery.py": {
+      "sha256": "d3cc1cfab56d8c0f364b93a092be19e72da538601278ba372cd3ffe35d60caac",
+      "source_sha256": "d3cc1cfab56d8c0f364b93a092be19e72da538601278ba372cd3ffe35d60caac",
+      "adapted": false
+    },
+    "test_xref_instantiate.py": {
+      "sha256": "dd56985bffa07a5a02f6d6183bd63868d23ee35a12f477c22ee932bf051607bc",
+      "source_sha256": "b3fc38a01bd310a1325c49d7719db7073d338311c39b9ffe638b5594d6023959",
+      "adapted": true
+    },
+    "test_xref_recovery_receipt.py": {
+      "sha256": "edaf3ec4d608786767da1278112a1fd06e19f6855b9ae0135e9c4264ea508b1a",
+      "source_sha256": "edaf3ec4d608786767da1278112a1fd06e19f6855b9ae0135e9c4264ea508b1a",
+      "adapted": false
+    },
+    "TextPatchDispatchV30.cs": {
+      "sha256": "dc9a16f76584fdd06d647c04240aab3ed1d449c492ea38b34679d82725e1fc94",
+      "source_sha256": "dc9a16f76584fdd06d647c04240aab3ed1d449c492ea38b34679d82725e1fc94",
+      "adapted": false
+    },
+    "V736BaseSession.cs": {
+      "sha256": "b63d63a6c2661921857b8619751957400118e912659ebc39a257f632b66781ab",
+      "source_sha256": "b63d63a6c2661921857b8619751957400118e912659ebc39a257f632b66781ab",
       "adapted": false
     },
     "vendor/cad_capture_compat.ps1": {
@@ -726,10 +1141,52 @@
       "source_sha256": "1fca56b1188491f8af035ab54124fff49540a7c1d193f31e0a15e4d815c7b06d",
       "adapted": true
     },
-    "README.md": {
-      "sha256": "78844045d25213de116fca021222374faa2a82929b2258ce05cc7fb5a172e6c8",
-      "generated": true,
-      "adapted": true
+    "verify_saved_viewport_layers.py": {
+      "sha256": "5a0f86e9295dc120ec608589ec6c78c7e928a0bdde7aa31d36a106f991d33cb8",
+      "source_sha256": "5a0f86e9295dc120ec608589ec6c78c7e928a0bdde7aa31d36a106f991d33cb8",
+      "adapted": false
+    },
+    "ViewportAlphaEntryV1.cs": {
+      "sha256": "fe8903f09ca6c4700280212459aa50d34cfa357fc32d6a7b9bbf5f62a5932bd9",
+      "source_sha256": "fe8903f09ca6c4700280212459aa50d34cfa357fc32d6a7b9bbf5f62a5932bd9",
+      "adapted": false
+    },
+    "ViewportCameraDataV3.cs": {
+      "sha256": "4801bc629991ca6a26f5ec07e17cae44a6c09da95709a6d210dbe20d6146fc7b",
+      "source_sha256": "4801bc629991ca6a26f5ec07e17cae44a6c09da95709a6d210dbe20d6146fc7b",
+      "adapted": false
+    },
+    "ViewportDocumentV2.cs": {
+      "sha256": "24680e5658944dc264bb07df353cf0904e31f31311c39c16673579747fca3e41",
+      "source_sha256": "24680e5658944dc264bb07df353cf0904e31f31311c39c16673579747fca3e41",
+      "adapted": false
+    },
+    "ViewportFreezeDispatchV1.cs": {
+      "sha256": "c5c063f675001c79d470d12514f26289e19e15048eb128bd20723a2f8a074e97",
+      "source_sha256": "c5c063f675001c79d470d12514f26289e19e15048eb128bd20723a2f8a074e97",
+      "adapted": false
+    },
+    "ViewportRestoreRecoveryV1.cs": {
+      "sha256": "cc10fdf5d83514e98b31782b1a9458e05bb70fcd8550e56c6efc161fe85a44a9",
+      "source_sha256": "cc10fdf5d83514e98b31782b1a9458e05bb70fcd8550e56c6efc161fe85a44a9",
+      "adapted": false
     }
-  }
+  },
+  "companion_scripts": {
+    "../scripts/cad_dispatch_contract.py": {
+      "sha256": "a63ac9d6c61f829dd3a11955dc5667dfdd4b4b6335ba568898e89d909b052fc2",
+      "role": "portable CLI adapter"
+    },
+    "../scripts/test_cad_dispatch_contract.py": {
+      "sha256": "582f5097c2cacc214e15ff9c4cba685dd5fb30138c474a25d91552a91467bd93",
+      "source_sha256": "582f5097c2cacc214e15ff9c4cba685dd5fb30138c474a25d91552a91467bd93"
+    }
+  },
+  "source_snapshot": "2026-11-20-internal-candidate",
+  "verification_boundaries": [
+    "AutoCAD/Tianzheng 原生实机、目标机释放登记和真实图面未验证",
+    "打包源码与目标机器上的CAD 2018派生适配分开",
+    "旧版本精确失败保护和不可重放约束保持",
+    "首次启动参数核对不打开CAD或DWG"
+  ]
 }

@@ -1,0 +1,30 @@
+{
+  "task_id": "sample-design",
+  "nodes": [
+    "园路示例"
+  ],
+  "goal": "预演两张初设图的工序顺序",
+  "scope": "示例路段，仅演示计划",
+  "source_ref": "随包 sample-base.dxf",
+  "base_artifact": "sample-base.dxf",
+  "base_version": "44bbc1806db242a8cbd481ee84ccddb747ee91b44fb9ce08fa07cffac8ae18b4",
+  "design_stage": "初设",
+  "start": "已定CAD",
+  "dimension_mode": "全量",
+  "sheets": [
+    {
+      "code": "P-01",
+      "title": "节点平面图",
+      "family": "node",
+      "mode": "绘制",
+      "model": "示例母图"
+    },
+    {
+      "code": "P-02",
+      "title": "尺寸定位图",
+      "family": "dimensions",
+      "mode": "绘制",
+      "model": "示例母图"
+    }
+  ]
+}

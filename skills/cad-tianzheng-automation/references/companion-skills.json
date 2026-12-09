@@ -1,0 +1,25 @@
+[
+  {
+    "skill": "codex-chat-handoff",
+    "purpose": "跨对话原单登记、收件、领取、开工、退修和完成证据。接收方自行配置真实传输与私有账本。",
+    "url": "https://github.com/EagleRanger/codex-project-reasoning-loop/blob/handoff-v1.0.0/codex-chat-handoff/SKILL.md",
+    "version": "1.0.0",
+    "tag": "handoff-v1.0.0",
+    "commit": "a33581f7d9c5548ea8c6f6f8e49ab90dc10b569a",
+    "release_url": "https://github.com/EagleRanger/codex-project-reasoning-loop/releases/tag/handoff-v1.0.0",
+    "download": "https://github.com/EagleRanger/codex-project-reasoning-loop/releases/download/handoff-v1.0.0/codex-chat-handoff-v1.0.0.zip",
+    "sha256": "658ed140c529c150eeb76f217737d4f53df72199c8e106592bab83a10bac0cca",
+    "setup": "下载并核 SHA-256，解压并复制 codex-chat-handoff/ 到自己的 Skill 目录；运行 node --test scripts/handoff.test.cjs。配置本人项目私有账本和角色绑定。",
+    "verified": "公开 Release 与主分支、标签、源码逐文件和匿名 ZIP SHA-256 一致；干净解包的 5 组 CLI 测试通过（含双进程领取互斥）。"
+  },
+  {
+    "skill": "project-reasoning-loop",
+    "purpose": "需要完整治理时，维护每个项目的目标、决策、可核经验和接续点。",
+    "url": "https://github.com/EagleRanger/codex-project-reasoning-loop/blob/v1.4.0/project-reasoning-loop/SKILL.md",
+    "version": "v1.4.0",
+    "commit": "b7e5ae8ed6d2489bd88034e35c5eb841834ee8d6",
+    "release_url": "https://github.com/EagleRanger/codex-project-reasoning-loop/releases/tag/v1.4.0",
+    "setup": "从该标签取 project-reasoning-loop/ 到接收方技能目录，按该项目使用 start-project --record 工作清单.md --with-loop。",
+    "verified": "已核公开标签提交、Skill 入口和支持 --root 的通用初始化器。"
+  }
+]

@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory = $true)][int]$ProcessId,
     [Parameter(Mandatory = $true)][ValidateSet('AUDIT_OWNED_STATE','AUDIT_OWNED_VIEW','AUDIT_OBJECT_VISIBILITY','CLOSE_EXTERNAL_REFERENCE','QSAVE_OWNED','SAVE_COPY_OWNED','REGEN','SET_UCS_WORLD','SET_PLAN_WORLD','RESTORE_ALL_LAYERS','UNISOLATE_OBJECTS','ZOOM_EXTENTS','ZOOM_WINDOW','ZOOM_WINDOW_COM','RESET_VIEWPORT_TARGET','START_ADJUST_COMMAND','PRESELECT_TARGET_HANDLE','SELECT_TARGET_HANDLE','RECOVER_BATCH_VIEW','FINISH_PROMPT','FINISH_POINT','CANCEL_ACTIVE','ROUTE_INVENTORY','TARGET_ARC_GEOMETRY_INVENTORY','TARGET_SEGMENT_GEOMETRY_INVENTORY','EARTHWORK_ELEVATION_INVENTORY','NET_EARTHWORK_LOAD','NET_EARTHWORK_INVENTORY','NET_EARTHWORK_BATCH_INVENTORY','NET_EARTHWORK_RESTORE','POLYLINE_STYLE_INVENTORY','EXPORT_TEST_SUBSET_WBLOCK','NET_REFERENCE_POLYLINE_INVENTORY','TDIMARC_V10_FIVE','TDIMARC_FULL_BATCH','TDIMARC_FULL_BATCH_SOURCE_SERIAL','TDIM_TYPED_SEGMENT_BATCH','TDIM_TYPED_SEGMENT_SERIAL_BATCH','TDIMARC_SOURCE_REPAIR','TDIMARC_TARGETED_REPLACEMENT','CXHDBZ_PRESELECTED_BATCH','TMIRDIM_ONE','TMIRDIM_BATCH','TMIRDIM_NATIVE_ANY_ONE','TMOVE_VECTOR_ONE','ADJUST_PROMPT_PROBE','ADJUST_GROUP_PROBE','AUDIT_NATIVE_DIM_BBOXES','PROBE_NATIVE_DIM_EXPLODE','AUDIT_NATIVE_DIM_TEXT_BBOXES','AUDIT_MODELSPACE_TAIL','CLEANUP_PROBE_STANDARD_DIMS','NET_NATIVE_ANNO_INVENTORY','NET_NATIVE_ANNO_TEXT_AUDIT','NET_NATIVE_GRIP_INVENTORY','NET_GRIP_AUDIT','NET_GRIP_MOVE','NET_GRIP_TARGET_PROBE','NET_GRIP_BATCH_MOVE','NET_GENERIC_GRIP_BATCH_MOVE','NET_NATIVE_DIM_DUAL_GRIP_MOVE','NET_NATIVE_DIM_GRIP0_ENDPOINT_RESTORE','NET_NATIVE_DIM_ENDPOINT_REPAIR','NET_NATIVE_DIM_GRIP_RESPONSE_PROBE','NET_NATIVE_CLONE_TRANSLATE')][string]$Action,
     [Parameter(Mandatory = $true)][string]$OwnerStatePath,
@@ -749,7 +749,7 @@ elseif ($Action -ceq 'NET_NATIVE_ANNO_INVENTORY') {
         # Keep plugin loading and the report command on the exact owned
         # document's AutoCAD queue.  WM_CHAR/PostText is not reliable when the
         # owned Tianzheng window is visible but not foreground.
-        Send-OwnedComCommand -CommandText ('(setvar "SECURELOAD" 0)' + "`r")
+        
         Start-Sleep -Milliseconds 400
         $pluginForLisp = $trustedGripPlugin.Replace('\', '/')
         Send-OwnedComCommand -CommandText ('(command "_.NETLOAD" "' + $pluginForLisp + '")' + "`r")
@@ -759,7 +759,7 @@ elseif ($Action -ceq 'NET_NATIVE_ANNO_INVENTORY') {
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Get-Date) -lt $deadline -and -not (Test-Path -LiteralPath $resolvedReport -PathType Leaf)) { Start-Sleep -Milliseconds 100 }
     if (-not (Test-Path -LiteralPath $resolvedReport -PathType Leaf)) { throw 'NET_NATIVE_ANNO_REPORT_TIMEOUT' }
-    Send-OwnedComCommand -CommandText ('(setvar "SECURELOAD" 1)' + "`r")
+    
     $result = [pscustomobject]@{
         status = 'PASS'; action = $Action; process_id = $ProcessId; report = $resolvedReport
         elapsed_ms = [int]((Get-Date) - $started).TotalMilliseconds
@@ -775,7 +775,7 @@ elseif ($Action -ceq 'NET_NATIVE_ANNO_TEXT_AUDIT') {
     if (-not (Test-Path -LiteralPath $reportParent -PathType Container)) { New-Item -ItemType Directory -Path $reportParent -Force | Out-Null }
     Remove-Item -LiteralPath $resolvedReport,($resolvedReport + '.error.txt') -Force -ErrorAction SilentlyContinue
     if (-not $SkipPluginLoad) {
-        Send-OwnedComCommand -CommandText ('(setvar "SECURELOAD" 0)' + "`r")
+        
         Start-Sleep -Milliseconds 400
         $pluginForLisp = $trustedGripPlugin.Replace('\', '/')
         Send-OwnedComCommand -CommandText ('(command "_.NETLOAD" "' + $pluginForLisp + '")' + "`r")
@@ -788,7 +788,7 @@ elseif ($Action -ceq 'NET_NATIVE_ANNO_TEXT_AUDIT') {
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Get-Date) -lt $deadline -and -not (Test-Path -LiteralPath $resolvedReport -PathType Leaf)) { Start-Sleep -Milliseconds 100 }
     if (-not (Test-Path -LiteralPath $resolvedReport -PathType Leaf)) { throw 'NET_NATIVE_ANNO_TEXT_REPORT_TIMEOUT' }
-    Send-OwnedComCommand -CommandText ('(setvar "SECURELOAD" 1)' + "`r")
+    
     $result = [pscustomobject]@{ status='PASS'; action=$Action; process_id=$ProcessId; report=$resolvedReport; elapsed_ms=[int]((Get-Date)-$started).TotalMilliseconds }
 }
 elseif ($Action -ceq 'NET_NATIVE_GRIP_INVENTORY') {
@@ -801,7 +801,7 @@ elseif ($Action -ceq 'NET_NATIVE_GRIP_INVENTORY') {
     if (-not (Test-Path -LiteralPath $reportParent -PathType Container)) { New-Item -ItemType Directory -Path $reportParent -Force | Out-Null }
     Remove-Item -LiteralPath $resolvedReport,($resolvedReport + '.error.txt') -Force -ErrorAction SilentlyContinue
     if (-not $SkipPluginLoad) {
-        Send-OwnedComCommand -CommandText ('(setvar "SECURELOAD" 0)' + "`r")
+        
         Start-Sleep -Milliseconds 400
         $pluginForLisp = $trustedGripPlugin.Replace('\', '/')
         Send-OwnedComCommand -CommandText ('(command "_.NETLOAD" "' + $pluginForLisp + '")' + "`r")
@@ -811,7 +811,7 @@ elseif ($Action -ceq 'NET_NATIVE_GRIP_INVENTORY') {
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Get-Date) -lt $deadline -and -not (Test-Path -LiteralPath $resolvedReport -PathType Leaf)) { Start-Sleep -Milliseconds 100 }
     if (-not (Test-Path -LiteralPath $resolvedReport -PathType Leaf)) { throw 'NET_NATIVE_GRIP_REPORT_TIMEOUT' }
-    Send-OwnedComCommand -CommandText ('(setvar "SECURELOAD" 1)' + "`r")
+    
     $result = [pscustomobject]@{ status='PASS'; action=$Action; process_id=$ProcessId; report=$resolvedReport; elapsed_ms=[int]((Get-Date)-$started).TotalMilliseconds }
 }
 elseif ($Action -ceq 'NET_REFERENCE_POLYLINE_INVENTORY') {
@@ -824,7 +824,7 @@ elseif ($Action -ceq 'NET_REFERENCE_POLYLINE_INVENTORY') {
     if (-not (Test-Path -LiteralPath $reportParent -PathType Container)) { New-Item -ItemType Directory -Path $reportParent -Force | Out-Null }
     Remove-Item -LiteralPath $resolvedReport,($resolvedReport + '.error.txt') -Force -ErrorAction SilentlyContinue
     if (-not $SkipPluginLoad) {
-        Send-OwnedComCommand -CommandText ('(setvar "SECURELOAD" 0)' + "`r")
+        
         Start-Sleep -Milliseconds 400
         $pluginForLisp = $trustedReferenceInventoryPlugin.Replace('\','/')
         Send-OwnedComCommand -CommandText ('(command "_.NETLOAD" "' + $pluginForLisp + '")' + "`r")
@@ -838,11 +838,11 @@ elseif ($Action -ceq 'NET_REFERENCE_POLYLINE_INVENTORY') {
            -not (Test-Path -LiteralPath $errorReport -PathType Leaf)) { Start-Sleep -Milliseconds 100 }
     if (Test-Path -LiteralPath $errorReport -PathType Leaf) {
         $pluginError = (Get-Content -LiteralPath $errorReport -Raw -Encoding UTF8).Trim()
-        Send-OwnedComCommand -CommandText ('(setvar "SECURELOAD" 1)' + "`r")
+        
         throw ('NET_REFERENCE_POLYLINE_PLUGIN_ERROR=' + $pluginError)
     }
     if (-not (Test-Path -LiteralPath $resolvedReport -PathType Leaf)) { throw 'NET_REFERENCE_POLYLINE_REPORT_TIMEOUT' }
-    Send-OwnedComCommand -CommandText ('(setvar "SECURELOAD" 1)' + "`r")
+    
     $result = [pscustomobject]@{ status='PASS'; action=$Action; process_id=$ProcessId; report=$resolvedReport; elapsed_ms=[int]((Get-Date)-$started).TotalMilliseconds }
 }
 elseif ($Action -ceq 'NET_GRIP_TARGET_PROBE') {
@@ -860,7 +860,7 @@ elseif ($Action -ceq 'NET_GRIP_TARGET_PROBE') {
     if (-not (Test-Path -LiteralPath $reportParent -PathType Container)) { New-Item -ItemType Directory -Path $reportParent -Force | Out-Null }
     if (Test-Path -LiteralPath $resolvedReport -PathType Leaf) { Remove-Item -LiteralPath $resolvedReport -Force }
     if (-not $SkipPluginLoad) {
-        [OwnedTzWhitelistBridge]::PostText($mdi, '(setvar "SECURELOAD" 0)' + "`r")
+        
         Start-Sleep -Milliseconds 400
         $pluginForLisp = $trustedGripTargetProbePlugin.Replace('\', '/')
         [OwnedTzWhitelistBridge]::PostText($mdi, '(command "_.NETLOAD" "' + $pluginForLisp + '")' + "`r")
@@ -871,7 +871,7 @@ elseif ($Action -ceq 'NET_GRIP_TARGET_PROBE') {
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Get-Date) -lt $deadline -and -not (Test-Path -LiteralPath $resolvedReport -PathType Leaf)) { Start-Sleep -Milliseconds 100 }
     if (-not (Test-Path -LiteralPath $resolvedReport -PathType Leaf)) { throw 'NET_GRIP_TARGET_REPORT_TIMEOUT' }
-    [OwnedTzWhitelistBridge]::PostText($mdi, '(setvar "SECURELOAD" 1)' + "`r")
+    
     Start-Sleep -Milliseconds 300
     $reportText = Get-Content -LiteralPath $resolvedReport -Raw -Encoding UTF8
     $result = [pscustomobject]@{
@@ -896,7 +896,7 @@ elseif ($Action -ceq 'NET_GRIP_AUDIT' -or $Action -ceq 'NET_GRIP_MOVE') {
     if (Test-Path -LiteralPath $resolvedReport -PathType Leaf) { Remove-Item -LiteralPath $resolvedReport -Force }
 
     if (-not $SkipPluginLoad) {
-        [OwnedTzWhitelistBridge]::PostText($mdi, '(setvar "SECURELOAD" 0)' + "`r")
+        
         Start-Sleep -Milliseconds 400
         $pluginForLisp = $trustedGripPlugin.Replace('\', '/')
         [OwnedTzWhitelistBridge]::PostText($mdi, '(command "_.NETLOAD" "' + $pluginForLisp + '")' + "`r")
@@ -916,7 +916,7 @@ elseif ($Action -ceq 'NET_GRIP_AUDIT' -or $Action -ceq 'NET_GRIP_MOVE') {
         Start-Sleep -Milliseconds 100
     }
     if (-not (Test-Path -LiteralPath $resolvedReport -PathType Leaf)) { throw 'NET_GRIP_REPORT_TIMEOUT' }
-    [OwnedTzWhitelistBridge]::PostText($mdi, '(setvar "SECURELOAD" 1)' + "`r")
+    
     Start-Sleep -Milliseconds 300
     $reportText = Get-Content -LiteralPath $resolvedReport -Raw -Encoding UTF8
     $result = [pscustomobject]@{
@@ -953,7 +953,7 @@ elseif ($Action -ceq 'NET_GRIP_BATCH_MOVE') {
     Remove-Item -LiteralPath $stagedReport,$stagedDetails -Force -ErrorAction SilentlyContinue
 
     if (-not $SkipPluginLoad) {
-        [OwnedTzWhitelistBridge]::PostText($mdi, '(setvar "SECURELOAD" 0)' + "`r")
+        
         Start-Sleep -Milliseconds 400
         $pluginForLisp = $trustedGripPlugin.Replace('\', '/')
         [OwnedTzWhitelistBridge]::PostText($mdi, '(command "_.NETLOAD" "' + $pluginForLisp + '")' + "`r")
@@ -966,7 +966,7 @@ elseif ($Action -ceq 'NET_GRIP_BATCH_MOVE') {
         Start-Sleep -Milliseconds 100
     }
     if (-not (Test-Path -LiteralPath $stagedReport -PathType Leaf)) { throw 'NET_GRIP_BATCH_REPORT_TIMEOUT' }
-    [OwnedTzWhitelistBridge]::PostText($mdi, '(setvar "SECURELOAD" 1)' + "`r")
+    
     Start-Sleep -Milliseconds 300
     Copy-Item -LiteralPath $stagedReport -Destination $resolvedReport -Force
     Copy-Item -LiteralPath $stagedDetails -Destination $detailReport -Force
@@ -1000,7 +1000,7 @@ elseif ($Action -ceq 'NET_GENERIC_GRIP_BATCH_MOVE') {
     Copy-Item -LiteralPath $resolvedPlan -Destination $stagedPlan -Force
     Remove-Item -LiteralPath $stagedReport,$resolvedReport -Force -ErrorAction SilentlyContinue
     if (-not $SkipPluginLoad) {
-        Send-OwnedComCommand -CommandText ('(setvar "SECURELOAD" 0)' + "`r")
+        
         Start-Sleep -Milliseconds 400
         $pluginForLisp = $trustedGripPlugin.Replace('\', '/')
         Send-OwnedComCommand -CommandText ('(command "_.NETLOAD" "' + $pluginForLisp + '")' + "`r")
@@ -1025,7 +1025,7 @@ elseif ($Action -ceq 'NET_NATIVE_DIM_GRIP0_ENDPOINT_RESTORE') {
     $stageDirectory='C:\tmp\tianzheng_whitelist'; New-Item -ItemType Directory -Path $stageDirectory -Force|Out-Null
     $stagedPlan=Join-Path $stageDirectory 'native_dim_grip0_endpoint_restore_plan.tsv'; $stagedReport='C:\tmp\cx_native_dim_grip0_endpoint_restore_report.tsv'
     Copy-Item -LiteralPath $resolvedPlan -Destination $stagedPlan -Force; Remove-Item -LiteralPath $stagedReport,$resolvedReport -Force -ErrorAction SilentlyContinue
-    Send-OwnedComCommand -CommandText ('(setvar "SECURELOAD" 0)' + "`r"); Start-Sleep -Milliseconds 400
+    
     $pluginForLisp=$trustedGrip0EndpointRestorePlugin.Replace('\','/'); Send-OwnedComCommand -CommandText ('(command "_.NETLOAD" "'+$pluginForLisp+'")'+"`r"); Start-Sleep -Milliseconds 1200
     Send-OwnedComCommand -CommandText ("CXNATIVEDIMGRIP0ENDPOINTRESTORE`r"+$stagedPlan+"`r"+$stagedReport+"`r")
     $deadline=(Get-Date).AddSeconds($TimeoutSeconds); while((Get-Date)-lt $deadline -and -not(Test-Path -LiteralPath $stagedReport -PathType Leaf)){Start-Sleep -Milliseconds 100}
@@ -1045,7 +1045,7 @@ elseif ($Action -ceq 'NET_NATIVE_DIM_DUAL_GRIP_MOVE') {
     $stageDirectory='C:\tmp\tianzheng_whitelist'; New-Item -ItemType Directory -Path $stageDirectory -Force|Out-Null
     $stagedPlan=Join-Path $stageDirectory 'native_dim_dual_grip_plan.tsv'; $stagedReport='C:\tmp\cx_native_dim_dual_grip_report.tsv'
     Copy-Item -LiteralPath $resolvedPlan -Destination $stagedPlan -Force; Remove-Item -LiteralPath $stagedReport,$resolvedReport -Force -ErrorAction SilentlyContinue
-    Send-OwnedComCommand -CommandText ('(setvar "SECURELOAD" 0)' + "`r"); Start-Sleep -Milliseconds 400
+    
     $pluginForLisp=$trustedDualGripPlugin.Replace('\','/'); Send-OwnedComCommand -CommandText ('(command "_.NETLOAD" "'+$pluginForLisp+'")'+"`r"); Start-Sleep -Milliseconds 1200
     Send-OwnedComCommand -CommandText ("CXNATIVEDIMDUALGRIPMOVE`r"+$stagedPlan+"`r"+$stagedReport+"`r")
     $deadline=(Get-Date).AddSeconds($TimeoutSeconds); while((Get-Date)-lt $deadline -and -not(Test-Path -LiteralPath $stagedReport -PathType Leaf)){Start-Sleep -Milliseconds 100}
@@ -1071,7 +1071,7 @@ elseif ($Action -ceq 'NET_NATIVE_DIM_ENDPOINT_REPAIR') {
     Copy-Item -LiteralPath $resolvedPlan -Destination $stagedPlan -Force
     Remove-Item -LiteralPath $stagedReport,$resolvedReport -Force -ErrorAction SilentlyContinue
     if (-not $SkipPluginLoad) {
-        Send-OwnedComCommand -CommandText ('(setvar "SECURELOAD" 0)' + "`r")
+        
         Start-Sleep -Milliseconds 400
         $pluginForLisp = $trustedEndpointRepairPlugin.Replace('\', '/')
         Send-OwnedComCommand -CommandText ('(command "_.NETLOAD" "' + $pluginForLisp + '")' + "`r")
@@ -1097,7 +1097,7 @@ elseif ($Action -ceq 'NET_NATIVE_DIM_GRIP_RESPONSE_PROBE') {
     $stagedPlan=Join-Path $stageDirectory 'native_dim_grip_response_plan.tsv'; $stagedReport='C:\tmp\cx_native_dim_grip_response_report.tsv'
     Copy-Item -LiteralPath $resolvedPlan -Destination $stagedPlan -Force; Remove-Item -LiteralPath $stagedReport,$resolvedReport -Force -ErrorAction SilentlyContinue
     if(-not $SkipPluginLoad){
-        Send-OwnedComCommand -CommandText ('(setvar "SECURELOAD" 0)' + "`r"); Start-Sleep -Milliseconds 400
+        
         $pluginForLisp=$trustedEndpointRepairPlugin.Replace('\','/'); Send-OwnedComCommand -CommandText ('(command "_.NETLOAD" "'+$pluginForLisp+'")'+"`r"); Start-Sleep -Milliseconds 1200
     }
     Send-OwnedComCommand -CommandText ("CXNATIVEDIMGRIPRESPONSEPROBE`r"+$stagedPlan+"`r"+$stagedReport+"`r")
@@ -1117,7 +1117,7 @@ elseif ($Action -ceq 'NET_NATIVE_CLONE_TRANSLATE') {
     $stageDirectory='C:\tmp\tianzheng_whitelist'; New-Item -ItemType Directory -Path $stageDirectory -Force|Out-Null
     $stagedPlan=Join-Path $stageDirectory 'native_clone_translate_plan.tsv'; $stagedReport='C:\tmp\cx_native_clone_translate.tsv'
     Copy-Item -LiteralPath $resolvedPlan -Destination $stagedPlan -Force; Remove-Item -LiteralPath $stagedReport,$resolvedReport -Force -ErrorAction SilentlyContinue
-    if(-not $SkipPluginLoad){[OwnedTzWhitelistBridge]::PostText($mdi,'(setvar "SECURELOAD" 0)' + "`r");Start-Sleep -Milliseconds 400;$pluginForLisp=$trustedGripPlugin.Replace('\','/');[OwnedTzWhitelistBridge]::PostText($mdi,'(command "_.NETLOAD" "'+$pluginForLisp+'")'+"`r");Start-Sleep -Milliseconds 1200}
+    if(-not $SkipPluginLoad){$pluginForLisp=$trustedGripPlugin.Replace('\','/');[OwnedTzWhitelistBridge]::PostText($mdi,'(command "_.NETLOAD" "'+$pluginForLisp+'")'+"`r");Start-Sleep -Milliseconds 1200}
     [OwnedTzWhitelistBridge]::PostText($mdi,"CXNATIVECLONETRANSLATE`r"+$stagedPlan+"`r"+$stagedReport+"`r")
     $deadline=(Get-Date).AddSeconds($TimeoutSeconds);while((Get-Date)-lt $deadline -and -not(Test-Path -LiteralPath $stagedReport -PathType Leaf)){Start-Sleep -Milliseconds 100}
     if(-not(Test-Path -LiteralPath $stagedReport -PathType Leaf)){throw 'NET_NATIVE_CLONE_TIMEOUT'}

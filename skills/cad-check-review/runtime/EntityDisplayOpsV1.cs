@@ -5,7 +5,21 @@ public static class EntityDisplayOpsV1 {
  static readonly JavaScriptSerializer J=new JavaScriptSerializer{MaxJsonLength=20000000};
  static void Need(bool yes,string error){if(!yes)throw new InvalidOperationException(error);}
  static double[] V(Vector3d p){return new[]{p.X,p.Y,p.Z};}static double[] P(Point3d p){return new[]{p.X,p.Y,p.Z};}
+ static bool NativeCoord(Entity e){return e.GetRXClass().Name=="TDbSymbCoord";}
+ // Reuse the native coordinate reader: retain values, every grip and rendered
+ // text/leader geometry. A bounding box is not proof that a coordinate survived.
+ static string CoordGeometry(Entity e){
+  var props=new SortedDictionary<string,object>();var co=e.AcadObject;
+  foreach(var key in new[]{"XValue","YValue","Scale","LayoutRotation","TextStyle","TextHeight"})props[key]=co.GetType().InvokeMember(key,System.Reflection.BindingFlags.GetProperty,null,co,null);
+  var grips=new GripDataCollection();e.GetGripPoints(grips,1,5,Vector3d.ZAxis,GetGripPointsFlags.GripPointsOnly);Need(grips.Count==3,"THREE_NATIVE_COORD_GRIPS_REQUIRED");
+  var parts=new DBObjectCollection();var rows=new List<object>();
+  try{e.Explode(parts);foreach(DBObject p in parts){var child=p as Entity;Need(child!=null,"COORD_DISPLAY_NON_ENTITY_PIECE");rows.Add(NativeDetailsReadV2.Piece(child,0));}}
+  finally{foreach(DBObject p in parts)p.Dispose();}
+  var rendered=J.Serialize(rows);Need(rows.Count>0&&!rendered.Contains("UNEXPANDED")&&!rendered.Contains("UNKNOWN"),"COORD_DISPLAY_SNAPSHOT_INCOMPLETE");
+  return J.Serialize(new{kind="native_coord",properties=props,grips=grips.Cast<GripData>().Select(g=>P(g.GripPoint)).ToArray(),pieces=rows});
+ }
  public static string Geometry(Entity e){
+  if(NativeCoord(e))return CoordGeometry(e);
   var br=e as BlockReference;if(br!=null){Need(!br.IsDynamicBlock,"DISPLAY_DYNAMIC_CHILD_UNSUPPORTED");using(var tr=br.Database.TransactionManager.StartOpenCloseTransaction())return J.Serialize(new{kind="block_reference",definition=br.BlockTableRecord.Handle.ToString(),matrix=br.BlockTransform.ToArray(),attributes=br.AttributeCollection.Cast<ObjectId>().Select(id=>{var t=(AttributeReference)tr.GetObject(id,OpenMode.ForRead);return new{handle=t.Handle.ToString(),text=t.TextString,position=P(t.Position),height=t.Height,width=t.WidthFactor,rotation=t.Rotation,style=t.TextStyleId.Handle.ToString()};}).ToArray()});}
   var p=e as Polyline;if(p!=null){var rows=new List<object>();for(int i=0;i<p.NumberOfVertices;i++)rows.Add(new{point=P(p.GetPoint3dAt(i)),bulge=p.GetBulgeAt(i),start_width=p.GetStartWidthAt(i),end_width=p.GetEndWidthAt(i)});return J.Serialize(new{kind="polyline",vertices=rows,closed=p.Closed,elevation=p.Elevation,normal=V(p.Normal),thickness=p.Thickness,plinegen=p.Plinegen});}
   var a=e as Arc;if(a!=null)return J.Serialize(new{kind="arc",center=P(a.Center),normal=V(a.Normal),radius=a.Radius,start=a.StartAngle,end=a.EndAngle,thickness=a.Thickness});
@@ -23,7 +37,7 @@ public static class EntityDisplayOpsV1 {
   Need(refs.All(e=>!e.IsDynamicBlock&&(d.space=="paper"?((BlockTableRecord)tr.GetObject(e.OwnerId,OpenMode.ForRead)).IsLayout&&e.OwnerId!=SymbolUtilityServices.GetBlockModelSpaceId(db):e.OwnerId==SymbolUtilityServices.GetBlockModelSpaceId(db))),"DISPLAY_DEFINITION_REFERENCE_SPACE_OR_DYNAMIC");return b;
  }
  static object StableEntity(Entity e,bool omitDisplay,bool omitScale=false){
-  object shape=null;if(e is Polyline||e is Line||e is Arc||e is Hatch)shape=Geometry(e);else if(e is BlockReference)shape=Geometry(e);else if(e is MText){var t=(MText)e;shape=new{text=t.Contents,location=P(t.Location),height=t.TextHeight,width=t.Width,rotation=t.Rotation,style=t.TextStyleId.Handle.ToString()};}else if(e is DBText){var t=(DBText)e;shape=new{text=t.TextString,position=P(t.Position),height=t.Height,width=t.WidthFactor,rotation=t.Rotation,style=t.TextStyleId.Handle.ToString()};}else shape=BoundCadEditsV6.Bounds(e);
+  object shape=null;if(NativeCoord(e)||e is Polyline||e is Line||e is Arc||e is Hatch)shape=Geometry(e);else if(e is BlockReference)shape=Geometry(e);else if(e is MText){var t=(MText)e;shape=new{text=t.Contents,location=P(t.Location),height=t.TextHeight,width=t.Width,rotation=t.Rotation,style=t.TextStyleId.Handle.ToString()};}else if(e is DBText){var t=(DBText)e;shape=new{text=t.TextString,position=P(t.Position),height=t.Height,width=t.WidthFactor,rotation=t.Rotation,style=t.TextStyleId.Handle.ToString()};}else shape=BoundCadEditsV6.Bounds(e);
   return new{handle=e.Handle.ToString(),type=e.GetRXClass().Name,owner=e.OwnerId.Handle.ToString(),shape=shape,
    layer=omitDisplay?null:e.Layer,color=omitDisplay?null:e.Color.ToString(),linetype=e.Linetype,scale=omitScale?(double?)null:e.LinetypeScale,lineweight=e.LineWeight,visible=e.Visible,transparency=e.Transparency.ToString()};
  }
@@ -47,6 +61,7 @@ public static class EntityDisplayOpsV1 {
    var owners=definitions.ToDictionary(d=>d.handle,d=>Definition(tr,db,d).ObjectId,StringComparer.OrdinalIgnoreCase);
    var rows=job.entities.Select(x=>{Need(String.IsNullOrEmpty(x.definition)||owners.ContainsKey(x.definition),"DISPLAY_DEFINITION_NOT_DECLARED");return BoundCadEditsV6.Checked(tr,db,x.target,String.IsNullOrEmpty(x.definition)?owner:owners[x.definition]);}).ToArray();var before=rows.Select(Geometry).ToArray();
    for(int i=0;i<rows.Length;i++)Need(rows[i].ColorIndex==job.entities[i].before_color&&job.entities[i].color>=0&&job.entities[i].color<=256&&!String.IsNullOrWhiteSpace(job.entities[i].target_layer),"DISPLAY_PRECONDITION_CHANGED");
+   for(int i=0;i<rows.Length;i++)if(NativeCoord(rows[i])){var edit=job.entities[i];Need(String.IsNullOrEmpty(edit.definition)&&edit.color==edit.before_color&&!edit.linetype_scale.HasValue&&!edit.before_linetype_scale.HasValue,"COORD_DISPLAY_LAYER_ONLY");}
    for(int i=0;i<rows.Length;i++){var edit=job.entities[i];Need(edit.before_linetype_scale.HasValue==edit.linetype_scale.HasValue,"LINETYPE_SCALE_BEFORE_AFTER_REQUIRED");if(edit.linetype_scale.HasValue)Need(edit.linetype_scale.Value>0&&!Double.IsInfinity(edit.linetype_scale.Value)&&!Double.IsNaN(edit.linetype_scale.Value)&&edit.before_linetype_scale.Value>0&&!Double.IsInfinity(edit.before_linetype_scale.Value)&&!Double.IsNaN(edit.before_linetype_scale.Value)&&Math.Abs(rows[i].LinetypeScale-edit.before_linetype_scale.Value)<1e-10,"LINETYPE_SCALE_PRECONDITION_OR_VALUE");}
    var protectedRows=rows.Select((e,i)=>J.Serialize(StableEntity(e,true,job.entities[i].linetype_scale.HasValue))).ToArray();var beforeScales=rows.Select(e=>e.LinetypeScale).ToArray();
    var newLayers=job.new_layers??new BoundCadEditsV6.NewLayer[0];Need(newLayers.Select(x=>x.name).Distinct(StringComparer.OrdinalIgnoreCase).Count()==newLayers.Length,"DUPLICATE_NEW_LAYER");
@@ -56,7 +71,7 @@ public static class EntityDisplayOpsV1 {
    if(newLayers.Length>0)table.UpgradeOpen();foreach(var l in newLayers){var layer=new LayerTableRecord{Name=l.name,Color=Autodesk.AutoCAD.Colors.Color.FromColorIndex(Autodesk.AutoCAD.Colors.ColorMethod.ByAci,l.color)};table.Add(layer);tr.AddNewlyCreatedDBObject(layer,true);}
    for(int i=0;i<rows.Length;i++){
     var row=rows[i];var layer=(LayerTableRecord)tr.GetObject(table[job.entities[i].target_layer],OpenMode.ForRead);Need(!layer.IsDependent&&!layer.IsLocked,"DISPLAY_TARGET_LAYER_DEPENDENT_OR_LOCKED");
-    row.UpgradeOpen();row.LayerId=layer.ObjectId;row.ColorIndex=job.entities[i].color;if(job.entities[i].linetype_scale.HasValue)row.LinetypeScale=job.entities[i].linetype_scale.Value;Need(J.Serialize(StableEntity(row,true,job.entities[i].linetype_scale.HasValue))==protectedRows[i],"GEOMETRY_OR_PROTECTED_PROPERTY_CHANGED_BY_DISPLAY_EDIT");Need(Math.Abs(row.LinetypeScale-(job.entities[i].linetype_scale??beforeScales[i]))<1e-10,"LINETYPE_SCALE_WRITE_MISMATCH");
+    var retainedColor=row.Color.ToString();row.UpgradeOpen();row.LayerId=layer.ObjectId;if(!NativeCoord(row))row.ColorIndex=job.entities[i].color;else Need(row.Color.ToString()==retainedColor,"COORD_COLOR_CHANGED");if(job.entities[i].linetype_scale.HasValue)row.LinetypeScale=job.entities[i].linetype_scale.Value;Need(J.Serialize(StableEntity(row,true,job.entities[i].linetype_scale.HasValue))==protectedRows[i],"GEOMETRY_OR_PROTECTED_PROPERTY_CHANGED_BY_DISPLAY_EDIT");Need(Math.Abs(row.LinetypeScale-(job.entities[i].linetype_scale??beforeScales[i]))<1e-10,"LINETYPE_SCALE_WRITE_MISMATCH");
    }
    Need(DefinitionSnapshot(db,job,true)==protectedBefore,"DISPLAY_UNSELECTED_CHILD_OR_INSTANCE_CHANGED");
    var result=rows.Select((e,i)=>new{handle=e.Handle.ToString(),definition=job.entities[i].definition,geometry=before[i],before_layer=job.entities[i].target.layer,before_color=job.entities[i].before_color,layer=e.Layer,color=e.ColorIndex,before_linetype_scale=beforeScales[i],linetype_scale=e.LinetypeScale}).ToArray();tr.Commit();return new{entities=result,new_layers=newLayers,geometry_unchanged=true,definition_instances_and_other_children_unchanged=true};

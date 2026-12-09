@@ -1,6 +1,6 @@
 ﻿param([Parameter(Mandatory=$true)][string]$Job,[Parameter(Mandatory=$true)][string]$ExpectedJobSha256,
  [Parameter(Mandatory=$true)][string]$Dll,[Parameter(Mandatory=$true)][string]$EnvironmentFile,
- [Parameter(Mandatory=$true)][string]$ProjectState)
+ [Parameter(Mandatory=$true)][string]$ProjectState,[switch]$ValidateOnly)
 $ErrorActionPreference='Stop'
 # Hidden NoProfile launchers must not depend on a caller's module-autoload cache.
 Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -ErrorAction Stop
@@ -16,7 +16,7 @@ foreach($key in @('acad_exe','tianzheng_sys','trusted_dll_dir','powershell_exe',
 }
 if(-not (Test-Path -LiteralPath $ProjectState)){throw 'PROJECT_STATE_REQUIRED'}
 $project=Get-Content -LiteralPath $ProjectState -Raw -Encoding UTF8|ConvertFrom-Json
-if($project.session_client.host){
+if(-not $ValidateOnly -and $project.session_client.host){
  $existing=Get-Process -Id ([int]$project.session_client.host.pid) -ErrorAction SilentlyContinue
  if($existing -and $existing.StartTime.ToFileTimeUtc() -eq [long]$project.session_client.host.created){throw 'PROJECT_HOST_ALREADY_RUNNING: resume it instead of starting another host'}
 }
@@ -24,6 +24,32 @@ $buildProof=[IO.Path]::ChangeExtension([IO.Path]::GetFullPath($Dll),'.build.json
 if(-not (Test-Path -LiteralPath $buildProof)){throw 'MODULE_BUILD_RECEIPT_REQUIRED'}
 $built=Get-Content -LiteralPath $buildProof -Raw -Encoding UTF8|ConvertFrom-Json
 if($built.status -ne 'COMPILED_NOT_LOADED' -or $built.backend -ne $machine.backend -or (Get-FileHash -LiteralPath $Dll -Algorithm SHA256).Hash.ToLower() -ne $built.sha256){throw 'MODULE_BUILD_IDENTITY_MISMATCH'}
+if($built.module -ne 'session'){throw 'SESSION_MODULE_REQUIRED'}
+if($built.sha256 -eq '3091610b24cf06d00834005d301e5b0590355dbe703a8ea42f3e2b9fa06c2159'){throw 'LEGACY_SESSION_CONTRACT_UNSUPPORTED: FONTMAP cannot be omitted with this historical DLL'}
+$moduleBytes=[IO.File]::ReadAllBytes($Dll)
+if(-not [BitConverter]::ToString($moduleBytes).Contains([BitConverter]::ToString([Text.Encoding]::Unicode.GetBytes('HL736BASE'))) -and -not [Text.Encoding]::ASCII.GetString($moduleBytes).Contains('HL736BASE')){throw 'SESSION_ENTRY_MISSING'}
+$jobPath=(Resolve-Path -LiteralPath $Job).Path
+$jobHash=(Get-FileHash -LiteralPath $jobPath -Algorithm SHA256).Hash.ToLower()
+if($jobHash -ne $ExpectedJobSha256.ToLower()){throw 'JOB_HASH_MISMATCH'}
+$v=Get-Content -LiteralPath $jobPath -Raw -Encoding UTF8|ConvertFrom-Json
+$sessionRoot=Split-Path -Parent $jobPath
+if($v.status -ne 'READY'){throw 'BASE_JOB_NOT_READY'}
+if($null -ne $v.initial_role -and $v.initial_role -notin @('garden','planting')){throw 'INITIAL_ROLE_INVALID'}
+foreach($inputKey in @('garden','planting','terrain')){
+ if([string]::IsNullOrWhiteSpace([string]$v.$inputKey) -or [string]$v.($inputKey+'_sha256') -notmatch '^[a-fA-F0-9]{64}$'){throw "SESSION_INPUT_CONTRACT_INVALID:$inputKey"}
+ $inputPath=[IO.Path]::GetFullPath([string]$v.$inputKey)
+ if(-not [string]::Equals([IO.Path]::GetDirectoryName($inputPath),$sessionRoot,[StringComparison]::OrdinalIgnoreCase)){throw "SESSION_INPUT_OUTSIDE_JOB_DIRECTORY:$inputKey"}
+}
+foreach($primaryKey in @('garden','planting')){
+ if([string]::Equals([IO.Path]::GetFullPath([string]$v.terrain),[IO.Path]::GetFullPath([string]$v.$primaryKey),[StringComparison]::OrdinalIgnoreCase)){throw 'TERRAIN_ALIASES_PRIMARY_DRAWING'}
+}
+# Offline contract inspection does not hash/open live DWGs, load a DLL, register a
+# session, create a desktop or change the existing process. Real startup retains
+# its input hashes and mutable host checks below.
+if($ValidateOnly){
+ @{status='STARTUP_CONTRACT_VALIDATED_NOT_STARTED';entry='HL736BASE';module=$built.module;selected_dll_sha256=$built.sha256;build_proof=$buildProof;job=$jobPath;job_sha256=$jobHash;initial_role=$(if($v.initial_role){$v.initial_role}else{'garden'});environment=$environmentPath;project_state=[IO.Path]::GetFullPath($ProjectState);dwg_contents_verified=$false;cad_started=$false}|ConvertTo-Json -Depth 4
+ return
+}
 $health=& $machine.python_exe -X utf8 (Join-Path $PSScriptRoot 'cad_components.py') doctor --environment $environmentPath
 if($LASTEXITCODE -ne 0){throw ('DEPENDENCY_CHECK_FAILED '+($health -join ' '))}
 $env:HL_TIANZHENG_SYS=$machine.tianzheng_sys
@@ -47,19 +73,8 @@ public static class PrivateV736Base {
  public static uint Pid(IntPtr h){uint p;GetWindowThreadProcessId(h,out p);return p;}
 }
 '@
-$r=Split-Path -Parent $PSScriptRoot;$jobPath=(Resolve-Path -LiteralPath $Job).Path;$jobHash=(Get-FileHash -LiteralPath $jobPath -Algorithm SHA256).Hash.ToLower();if($jobHash -ne $ExpectedJobSha256.ToLower()){throw 'JOB_HASH_MISMATCH'};$v=Get-Content -LiteralPath $jobPath -Raw -Encoding UTF8|ConvertFrom-Json
-# Match V736BaseSession.CheckPath before starting CAD; otherwise BOOT fails before any receipt exists.
-$sessionRoot=Split-Path -Parent $jobPath
-foreach($inputKey in @('garden','planting','terrain')){
- $inputPath=[IO.Path]::GetFullPath([string]$v.$inputKey)
- if(-not [string]::Equals([IO.Path]::GetDirectoryName($inputPath),$sessionRoot,[StringComparison]::OrdinalIgnoreCase)){throw "SESSION_INPUT_OUTSIDE_JOB_DIRECTORY:$inputKey"}
-}
-# The terrain slot is an external dependency, never the primary drawing copied into all three slots.
-foreach($primaryKey in @('garden','planting')){
- if([string]::Equals([IO.Path]::GetFullPath([string]$v.terrain),[IO.Path]::GetFullPath([string]$v.$primaryKey),[StringComparison]::OrdinalIgnoreCase)){
-  throw 'TERRAIN_ALIASES_PRIMARY_DRAWING: bind the actual terrain dependency; a primary DWG is not xref verification'
- }
-}
+$r=Split-Path -Parent $PSScriptRoot
+# Static job fields were checked above; real startup additionally verifies bytes.
 if($v.status -ne 'READY' -or (Get-FileHash -LiteralPath $v.garden -Algorithm SHA256).Hash.ToLower() -ne $v.garden_sha256 -or (Get-FileHash -LiteralPath $v.planting -Algorithm SHA256).Hash.ToLower() -ne $v.planting_sha256 -or (Get-FileHash -LiteralPath $v.terrain -Algorithm SHA256).Hash.ToLower() -ne $v.terrain_sha256){throw 'CANDIDATE_OR_DEPENDENCY_IDENTITY_MISMATCH'}
 $desktopName='HLBase736_'+$jobHash.Substring(0,12);$folder=Join-Path $env:TEMP $desktopName;if(Test-Path -LiteralPath $folder){throw 'PRIVATE_RUN_EXISTS'};New-Item -ItemType Directory -Path $folder|Out-Null
 $sourceDll=$Dll
@@ -86,7 +101,7 @@ $ok=[PrivateV736Base]::CreateProcess($exe,$command,[IntPtr]::Zero,[IntPtr]::Zero
 if(!$ok){throw ('CREATE_PROCESS_FAILED '+[Runtime.InteropServices.Marshal]::GetLastWin32Error())}
 $initialRole=if($v.initial_role -eq 'planting'){'planting'}else{'garden'}
 $initialHashKey=$initialRole+'_sha256'
-$after=[PrivateV736Base]::Pid([PrivateV736Base]::GetForegroundWindow());$launch=@{environment=$environmentPath;status='PRIVATE_DESKTOP_PROCESS_STARTED';pid=$pi.pid;foreground_before=$fg;foreground_after=$after;stdout=$stdout;stderr=$stderr;candidate=$v.$initialRole;candidate_sha256=$v.$initialHashKey;at=[DateTimeOffset]::Now.ToString('o')}
+$after=[PrivateV736Base]::Pid([PrivateV736Base]::GetForegroundWindow());$launch=@{environment=$environmentPath;status='PRIVATE_DESKTOP_PROCESS_STARTED';pid=$pi.pid;foreground_before=$fg;foreground_after=$after;stdout=$stdout;stderr=$stderr;candidate=$v.$initialRole;candidate_sha256=$v.$initialHashKey;session_entry='HL736BASE';session_build_proof=$buildProof;selected_dll_sha256=$built.sha256;at=[DateTimeOffset]::Now.ToString('o')}
 $launch|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $folder 'launch.json') -Encoding UTF8;$launch|ConvertTo-Json
 # Register this actual PID/DLL/job in the existing technical state, before waiting for native READY.
 # No CAD request is submitted here. A new model reads the same pointer through 接续读取.py.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "天正 CAD 制图自动化工作流套件"
+  short_description: "按工程阶段与图种调用原生制图、样式深化、审美和同版交付流程"
+  default_prompt: "使用 $cad-tianzheng-automation，从当前保存版本和这次要求定位工序，沿用同角色原生母样，处理实际受影响的对象及图幅。"

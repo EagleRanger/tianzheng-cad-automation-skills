@@ -1,8 +1,8 @@
 import json, os, tempfile, unittest
 from pathlib import Path
 from unittest.mock import patch
-from cad_runtime.project_flow import START, END, read_flow, current, reopen, finish_check
-from cad_runtime.review_contract import contract, validate_results
+from cad_runtime.project_flow import START, END, read_flow, current, compact_current, packet, reopen, finish_check
+from cad_runtime.review_contract import contract, compact_contract, validate_results
 
 
 class ReviewCoverageTests(unittest.TestCase):
@@ -36,6 +36,49 @@ class ReviewCoverageTests(unittest.TestCase):
     def test_new_unbound_original_cannot_report_done(self):
         self.source=self.source.replace('## end','### R03｜new\n- [ ] missing\n## end');self.write()
         with self.assertRaisesRegex(ValueError,'UNBOUND_HUMAN_REQUIREMENTS'):current(self.md)
+
+    def test_compact_next_preserves_pending_scope_without_history(self):
+        value=current(self.md);brief=compact_current(value)
+        self.assertNotIn('nodes',brief)
+        self.assertEqual([n['id'] for n in value['next']],[n['id'] for n in brief['next']])
+        self.assertEqual(value['pending_count'],brief['pending_count'])
+        self.assertEqual(value['requirements']['revision'],brief['requirements']['revision'])
+        self.assertNotIn('acceptance_text',brief['requirements'])
+        self.assertIn('--node work',brief['requirements']['read_command'])
+
+    def test_handoff_points_to_complete_original_instead_of_copying_it(self):
+        before=self.md.read_bytes()
+        value=packet(self.md,self.state,'图面送审','执行',{'issue':'review work','node':'review',
+            'candidate':'same.dwg','sha256':'same','scope':'R01','evidence':['proof.json']})
+        body=json.loads(value['prompt']);ref=body['共享MD需求与验收']
+        self.assertEqual(['R01'],ref['required_ids']);self.assertIn('--node review',ref['read_command'])
+        self.assertNotIn('acceptance_text',ref);self.assertEqual(before,self.md.read_bytes())
+
+    def test_optional_display_suggestion_is_not_a_repair_or_delivery_blocker(self):
+        before=self.md.read_bytes()
+        value=packet(self.md,self.state,'返修差异','校审',{
+            'issue':'还可增加园建透明度','suggestion_only':True})
+        self.assertFalse(value['send']);self.assertFalse(value['blocks_delivery'])
+        self.assertIsNone(value['tool']);self.assertNotIn('threadId',value)
+        self.assertEqual(before,self.md.read_bytes())
+
+    def test_unbound_repair_cannot_be_sent(self):
+        with self.assertRaisesRegex(ValueError,'REPAIR_CRITERION_REQUIRED'):
+            packet(self.md,self.state,'返修差异','校审',{'issue':'园建继续淡显','node':'review'})
+
+    def test_other_scope_criterion_cannot_authorize_repair(self):
+        with self.assertRaisesRegex(ValueError,'REPAIR_CRITERION_REQUIRED'):
+            packet(self.md,self.state,'返修差异','校审',{
+                'issue':'更改布局','node':'review','observed':{'R02.1':'布局可再换色'}})
+
+    def test_existing_defect_directly_returns_to_writer_with_original_basis(self):
+        before=self.md.read_bytes()
+        value=packet(self.md,self.state,'返修差异','校审',{
+            'issue':'文字未站在引线上','node':'review','observed':{'R01.1':'文字终端未对齐'}})
+        body=json.loads(value['prompt'])
+        self.assertEqual(value['threadId'],'writer')
+        self.assertEqual(body['原条验收依据'],{'R01.1':'文字末端对齐'})
+        self.assertEqual(before,self.md.read_bytes())
 
     def test_results_do_not_invalidate_requirements(self):
         flow=read_flow(self.md)[-1];before=contract(self.md,flow,flow['nodes'][0])['revision']

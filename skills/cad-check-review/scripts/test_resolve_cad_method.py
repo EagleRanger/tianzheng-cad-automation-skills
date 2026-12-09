@@ -40,6 +40,21 @@ class CadMethodResolverTests(unittest.TestCase):
             self.assertFalse(resolved["runtime_authorization"])
             self.assertFalse(resolved["current_drawing_accepted"])
 
+    def test_ambiguous_corner_follows_visual_review_and_dimension(self):
+        matches = match_modules(self.index, "我截图里的这个拐角挤在一起了")
+        self.assertEqual(matches[0]["module"], "visual_review")
+        self.assertIn("dimension", [r["module"] for r in matches])
+        for module in ("visual_review", "dimension"):
+            sources = resolve_module(self.index, module)["sources"]
+            self.assertTrue(any("crowded-corner" in r["sections"] and r["exists"] for r in sources))
+
+    def test_foreground_user_other_drawing_resolves_runtime_only(self):
+        matches = match_modules(self.index, "我开着图，你后台改另一张图")
+        self.assertEqual([r["module"] for r in matches], ["runtime"])
+        result = resolve_module(self.index, "runtime")
+        self.assertFalse(result["runtime_authorization"])
+        self.assertTrue(any("用户在别的图纸工作时" in r["sections"] for r in result["sources"]))
+
     def test_no_match_is_not_guessed(self):
         self.assertEqual(match_modules(self.index, "unregistered_object_foobar"), [])
 

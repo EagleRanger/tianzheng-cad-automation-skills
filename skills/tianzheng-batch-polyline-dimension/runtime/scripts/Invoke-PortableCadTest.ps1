@@ -39,6 +39,16 @@ function AssertPackage {
         Import-Module -Name $p -ErrorAction Stop
     }
 }
+function GetPortableNativeDependency {
+    $map = ReadJson (Join-Path $root 'config/public_module_builds.json')
+    $binding = $map.lisp_consumers.portable_single_drawing_v12
+    $modules = @($map.modules | Where-Object { $_.id -ceq $binding.module_id })
+    if ($modules.Count -ne 1 -or $binding.function -cnotmatch '^CX[A-Z0-9_]+$' -or
+        $binding.function -cnotin $modules[0].lisp_functions) {
+        throw 'PORTABLE_NATIVE_DEPENDENCY_BUILD_MAP_MISMATCH'
+    }
+    [pscustomobject]@{ lisp_function=$binding.function; module_relative_path=$modules[0].output }
+}
 function AssertOrdinaryItem($p) {
     $i = Get-Item -LiteralPath $p
     if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "LINK_NOT_ALLOWED:$p" }
@@ -47,7 +57,8 @@ function AssertOrdinaryItem($p) {
 
 if ($Stage -eq 'Check') {
     AssertPackage
-    [pscustomobject]@{ status='PASS'; stage='offline_package_and_import'; cad_started=$false; runtime_validated=$false }
+    [pscustomobject]@{ status='PASS'; stage='offline_package_and_import'; cad_started=$false;
+        runtime_validated=$false; native_dependency=(GetPortableNativeDependency) }
     return
 }
 if ($Stage -eq 'Prepare') {
@@ -72,18 +83,24 @@ if ($Stage -eq 'Prepare') {
     $bundle = Join-Path $run 'native-bundle.lsp'
     $built = & (Join-Path $PSScriptRoot 'build_continuous_selection_bundle_v12.ps1') -OutputPath $bundle -Group $Group -Offset $Offset
     if ($built.status -cne 'PASS') { throw 'NATIVE_BUNDLE_BUILD_FAILED' }
+    $nativeDependency = GetPortableNativeDependency
     $entry = Join-Path $run 'start-native-test.lsp'
     $handleForm = ($handles | ForEach-Object { '"' + $_ + '"' }) -join ' '
     $dwgForm = LispString $copy
     $readyForm = LispString (Join-Path $run 'ready.flag')
     $claimedForm = LispString (Join-Path $run 'started.flag')
+    $dependencyMissingForm = LispString (Join-Path $run 'native-dependency-missing.flag')
     $bundleForm = LispString $bundle
     $detailsForm = LispString (Join-Path $run 'details.tsv')
     $summaryForm = LispString (Join-Path $run 'summary.tsv')
     $offsetForm = $Offset.ToString('R',[Globalization.CultureInfo]::InvariantCulture)
-    # Loads business code only after the exact document, clean baseline, and
-    # one-use local READY marker match. The user runs this load in CAD.
+    # The managed function returns ARGUMENT_COUNT before opening the document
+    # database. Check registration before consuming the one-use marker.
     $lisp = @"
+(defun cx:portable-audit-registered-p (/ result)
+  (setq result (vl-catch-all-apply '$($nativeDependency.lisp_function) '()))
+  (and (not (vl-catch-all-error-p result)) (listp result)
+       (equal (cadr result) "ARGUMENT_COUNT")))
 (defun cx:portable-test (/ ss h e valid drawing tasks)
   (setq drawing (strcase (vl-string-translate "\\" "/" (strcat (getvar "DWGPREFIX") (getvar "DWGNAME"))))
         ss (ssadd) valid T)
@@ -96,6 +113,11 @@ if ($Stage -eq 'Prepare') {
     ((/= drawing (strcase $dwgForm)) (prompt "\nPORTABLE_TEST_WRONG_DOCUMENT"))
     ((/= (getvar "DBMOD") 0) (prompt "\nPORTABLE_TEST_DIRTY_BASELINE"))
     ((or (not valid) (/= (sslength ss) $($handles.Count))) (prompt "\nPORTABLE_TEST_SCOPE_MISMATCH"))
+    ((not (findfile $readyForm)) (prompt "\nPORTABLE_TEST_NOT_ARMED_OR_ALREADY_STARTED"))
+    ((not (cx:portable-audit-registered-p))
+      (if (vl-file-rename $readyForm $dependencyMissingForm)
+        (prompt "\nPORTABLE_TEST_NATIVE_DEPENDENCY_MISSING: $($nativeDependency.lisp_function)")
+        (prompt "\nPORTABLE_TEST_NOT_ARMED_OR_ALREADY_STARTED")))
     ((not (vl-file-rename $readyForm $claimedForm)) (prompt "\nPORTABLE_TEST_NOT_ARMED_OR_ALREADY_STARTED"))
     (T
       (load $bundleForm)
@@ -120,7 +142,8 @@ if ($Stage -eq 'Prepare') {
         copy=$copy; source_handles=$handles; group=$Group; offset=$offsetForm; entry_sha256=(FileHash $entry);
         bundle_sha256=(FileHash $bundle); runtime_manifest_sha256=(FileHash (Join-Path $root 'public-runtime-manifest.json')) }
     JsonFile (Join-Path $run 'scope.json') $scope
-    [pscustomobject]@{ status='PREPARED_NOT_READY'; run=$run; drawing=$copy; scope_sha256=(FileHash (Join-Path $run 'scope.json')); next='Open' }
+    [pscustomobject]@{ status='PREPARED_NOT_READY'; run=$run; drawing=$copy; scope_sha256=(FileHash (Join-Path $run 'scope.json'));
+        next='Open'; native_dependency=$nativeDependency }
     return
 }
 
@@ -140,12 +163,18 @@ $summary = Join-Path $run 'summary.tsv'
 $details = Join-Path $run 'details.tsv'
 $started = Join-Path $run 'started.flag'
 $ready = Join-Path $run 'ready.flag'
+$dependencyMissing = Join-Path $run 'native-dependency-missing.flag'
 $claim = Join-Path $run 'claim.json'
 $settlement = Join-Path $run 'test-receipt.json'
 $ownerPath = Join-Path $run 'owner_state.json'
 if ($Stage -eq 'Review') {
+    $armed = (Test-Path -LiteralPath $ready) -and (Test-Path -LiteralPath $claim)
     [pscustomobject]@{
-        status=if (Test-Path -LiteralPath $settlement) {(ReadJson $settlement).status} elseif(Test-Path -LiteralPath $started){'STARTED_OUTCOME_UNVERIFIED'}else{'NOT_OBSERVED'}
+        status=if (Test-Path -LiteralPath $settlement) {(ReadJson $settlement).status}
+            elseif(Test-Path -LiteralPath $started){'STARTED_OUTCOME_UNVERIFIED'}
+            elseif(Test-Path -LiteralPath $dependencyMissing){'NATIVE_DEPENDENCY_MISSING_BEFORE_START'}
+            elseif($armed){'ARMED_AWAITING_TRIGGER'}else{'NOT_OBSERVED'}
+        trigger_deadline_utc=if($armed){(ReadJson $claim).trigger_deadline_utc}
         native_summary=if(Test-Path -LiteralPath $summary){Get-Content -LiteralPath $summary}
         native_details=if(Test-Path -LiteralPath $details){$details}
         original_unchanged=((FileHash $scope.source) -ceq $scope.source_sha256)
@@ -183,6 +212,7 @@ if ($Stage -eq 'Open') {
 if (-not $ConfirmWriteToTestCopy) { throw 'EXPLICIT_TEST_COPY_WRITE_CONFIRMATION_REQUIRED' }
 $bound = ReadJson (Join-Path $run 'owner-binding.json')
 $owner = ReadJson $ownerPath
+$nativeDependency = GetPortableNativeDependency
 Import-Module (Join-Path $PSScriptRoot 'common/CadOperationGuard.psm1')
 $lease = Enter-CadOperationGuard -ProjectRoot $root -OperationId $scope.id -AllowExistingAcad
 try {
@@ -192,27 +222,35 @@ try {
     if ($all.Count -ne 1 -or $all[0].Id -ne $p.Id -or $p.Path -cne $bound.image -or
         $p.StartTime.ToUniversalTime().ToString('o') -cne $bound.started_utc -or
         -not (Test-TianzhengOwnerWindowLive -Path $ownerPath)) { throw 'OWNER_PID_IMAGE_START_OR_WINDOW_CHANGED' }
-    foreach($p0 in @($summary,$details,$ready,$started,$claim,$settlement)){if(Test-Path -LiteralPath $p0){throw 'RUN_ALREADY_USED_PREPARE_NEW_COPY'}}
-    JsonFile $claim @{ scope_sha256=$scopeHash; owner_sha256=$bound.owner_sha256; cad_pid=$bound.pid; controller_pid=$PID;
-        claim_utc=[DateTime]::UtcNow.ToString('o'); save=$false }
-    NewFile $ready $scopeHash
-    Write-Host ('仅在测试副本的 CAD 命令行运行一次: (load ' + (LispString $entry) + ')')
+    foreach($p0 in @($summary,$details,$ready,$started,$claim,$settlement,$dependencyMissing)){if(Test-Path -LiteralPath $p0){throw 'RUN_ALREADY_USED_PREPARE_NEW_COPY'}}
+    $deadline = [DateTime]::UtcNow.AddSeconds($WaitSeconds).ToString('o')
     $clock = [Diagnostics.Stopwatch]::StartNew()
+    JsonFile $claim @{ scope_sha256=$scopeHash; owner_sha256=$bound.owner_sha256; cad_pid=$bound.pid; controller_pid=$PID;
+        claim_utc=[DateTime]::UtcNow.ToString('o'); trigger_deadline_utc=$deadline; status='ARMED_AWAITING_TRIGGER'; save=$false }
+    NewFile $ready $scopeHash
+    Write-Host "ARMED_AWAITING_TRIGGER 正在等待人工触发，尚未向 CAD 发送命令。截止（UTC）$deadline"
+    Write-Host "此测试窗口须已注册 $($nativeDependency.lisp_function)，模块 $($nativeDependency.module_relative_path)。"
+    Write-Host ('仅在测试副本的 CAD 命令行运行一次: (load ' + (LispString $entry) + ')')
     while ($clock.Elapsed.TotalSeconds -lt $WaitSeconds) {
         if ((Test-Path -LiteralPath $started) -and (Test-Path -LiteralPath $summary) -and (Test-Path -LiteralPath $details)) { break }
+        if (Test-Path -LiteralPath $dependencyMissing) { break }
         if ($p.HasExited) { break }
         Start-Sleep -Milliseconds 300
     }
-    # Atomically retire any unconsumed marker. A CAD-side claim and expiry
-    # race cannot both rename the same input. Never replay either outcome.
+    # Claim, native preflight failure, and expiry all rename the same marker.
     if (Test-Path -LiteralPath $ready) {
         try { [IO.File]::Move($ready,(Join-Path $run 'expired.flag')) }
-        catch [IO.IOException] { if (-not (Test-Path -LiteralPath $started)) { throw } }
+        catch [IO.IOException] {
+            if (-not (Test-Path -LiteralPath $started) -and -not (Test-Path -LiteralPath $dependencyMissing)) { throw }
+        }
     }
     $observed = (Test-Path -LiteralPath $started) -and (Test-Path -LiteralPath $summary) -and (Test-Path -LiteralPath $details)
-    $status = if($observed){'NATIVE_REPORT_AVAILABLE_REVIEW_REQUIRED'}elseif(Test-Path -LiteralPath $started){'STARTED_OUTCOME_UNVERIFIED_DO_NOT_RETRY'}else{'NOT_STARTED'}
+    $status = if($observed){'NATIVE_REPORT_AVAILABLE_REVIEW_REQUIRED'}
+        elseif(Test-Path -LiteralPath $started){'STARTED_OUTCOME_UNVERIFIED_DO_NOT_RETRY'}
+        elseif(Test-Path -LiteralPath $dependencyMissing){'NATIVE_DEPENDENCY_MISSING_BEFORE_START'}else{'NOT_STARTED'}
     $result = @{ status=$status; drawing=$copy; original_unchanged=((FileHash $scope.source) -ceq $scope.source_sha256);
-        saved_copy_unchanged=((FileHash $copy) -ceq $scope.source_sha256); auto_save=$false; visual_acceptance=$false }
+        saved_copy_unchanged=((FileHash $copy) -ceq $scope.source_sha256); auto_save=$false; visual_acceptance=$false;
+        native_dependency=$nativeDependency; trigger_deadline_utc=$deadline }
     JsonFile $settlement $result
     [pscustomobject]$result
 }
@@ -220,7 +258,9 @@ finally {
     try {
         if (Test-Path -LiteralPath $ready) {
             try { [IO.File]::Move($ready,(Join-Path $run 'expired.flag')) }
-            catch [IO.IOException] { if (-not (Test-Path -LiteralPath $started)) { throw } }
+            catch [IO.IOException] {
+                if (-not (Test-Path -LiteralPath $started) -and -not (Test-Path -LiteralPath $dependencyMissing)) { throw }
+            }
         }
     } finally { Exit-CadOperationGuard -Guard $lease }
 }

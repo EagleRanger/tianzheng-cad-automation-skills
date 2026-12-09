@@ -1,7 +1,26 @@
 {
-  "version": "1.3.1",
-  "status": "SOURCE_INTEGRITY_ONLY",
-  "file_count": 335,
+  "version": "1.4.0-internal.1",
+  "component_build_map_version": "1.2.0",
+  "status": "PASS_OFFLINE_SOURCE_BUILD_ONLY",
+  "file_count": 336,
+  "source_manifest_sha256": "ED5CB2E8083A03E836EAAB46BFDC4BCABAF7C496B0842ABA7CAF2374C1E8F0B0",
+  "checks": {
+    "inspect_capability": "PASS",
+    "powershell_files_parsed": 173,
+    "literal_builder_dependencies_checked": 84,
+    "algorithm_cases_passed": 20,
+    "synthetic_builder_regression": [
+      "portable_v12",
+      "targeted_v40_including_v25_and_v27",
+      "full_scope_v21_with_ordinary_v1"
+    ],
+    "portable_prepare_review_and_authorization_gates": "PASS_OFFLINE_SYNTHETIC_ONLY",
+    "managed_build": {
+      "references": "AutoCAD 2021",
+      "modules_built": 8,
+      "native_registration_verified": false
+    }
+  },
   "cad_calls": 0,
   "target_machine_validation": "REQUIRED"
 }

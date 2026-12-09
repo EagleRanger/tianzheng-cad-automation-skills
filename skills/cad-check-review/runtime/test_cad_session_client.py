@@ -12,6 +12,10 @@ from cad_runtime import receipts as receipts_module, session as session_module, 
 
 class SessionTests(unittest.TestCase):
     def setUp(self):
+        # Fixtures never inherit the running Codex chat's native thread identity.
+        native_env = patch.dict(os.environ, {'CODEX_THREAD_ID': ''})
+        native_env.start()
+        self.addCleanup(native_env.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.folder = Path(self.temp.name)
@@ -34,7 +38,7 @@ class SessionTests(unittest.TestCase):
     def probe(self, pid): return self.host
     def submit(self, request_id="op1", params=None, dry=False):
         from cad_runtime import bound_edits
-        def fake_publish(binding,envelope,job_path,checkpoint):
+        def fake_publish(binding,envelope,job_path,checkpoint,release=None):
             self.put(self.folder/'request_native_archive.json',envelope)
             return {'transport':'bound_native_extension'}
         with patch.object(submission_module,'BRIDGE_KINDS',submission_module.BRIDGE_KINDS-{'inspect'}),patch.object(bound_edits,'verified_release',return_value={}),patch.object(bound_edits,'publish',side_effect=fake_publish):
@@ -110,9 +114,45 @@ class SessionTests(unittest.TestCase):
         result = self.submit()
         envelope = c.read(self.folder / "request.json")
         self.assertEqual(envelope["job_sha256"], c.digest(envelope["job_path"]))
-        self.assertEqual(prepared["request"], envelope)
+        self.assertNotIn("timeline", prepared["request"])
+        self.assertNotIn("issued_utc", prepared["request"])
+        self.assertIsNotNone(envelope["timeline"]["issued_utc"])
+        self.assertEqual(prepared["request"], {k:v for k,v in envelope.items() if k != "timeline"})
         self.assertEqual(result["state"], "SUBMITTED")
         self.assertNotIn(b"__HASH__", (self.folder / "request.json").read_bytes())
+
+    def test_one_snapshot_and_one_host_probe_per_submission(self):
+        with patch.object(submission_module,'snapshot',wraps=session_module.snapshot) as snapshot, patch.object(self,'probe',side_effect=lambda pid:self.host) as probe:
+            self.assertEqual(self.submit()['state'],'SUBMITTED')
+        self.assertEqual(snapshot.call_count,1);self.assertEqual(probe.call_count,1)
+
+    def test_native_change_after_preparation_still_blocks_publication(self):
+        real_new=submission_module.atomic_new
+        for event in ('checkpoint','failure','queued'):
+            with self.subTest(event=event):
+                self.put(self.folder/'session_status.json',self.native)
+                for name in ('session_failure.json','request.json'):
+                    (self.folder/name).unlink(missing_ok=True)
+                def changing_new(path,value):
+                    result=real_new(path,value)
+                    if str(path).endswith('.job.json'):
+                        if event=='checkpoint':self.put(self.folder/'session_status.json',{**self.native,'live_document':'other.dwg'})
+                        elif event=='failure':self.put(self.folder/'session_failure.json',{'status':'HOLD'})
+                        else:self.put(self.folder/'request.json',{'external_request':True})
+                    return result
+                with patch.object(submission_module,'atomic_new',side_effect=changing_new):
+                    with self.assertRaisesRegex(c.ClientError,'SESSION_CHANGED_BEFORE_PUBLISH'):
+                        self.submit('changed_'+event)
+                if event=='queued':self.assertEqual(c.read(self.folder/'request.json'),{'external_request':True})
+                else:self.assertFalse((self.folder/'request.json').exists())
+
+    def test_bridge_reuses_this_submissions_verified_release(self):
+        from cad_runtime import bound_edits
+        release={'fixture':'verified identity'}
+        with patch.object(bound_edits,'verified_release',return_value=release) as verify, patch.object(bound_edits,'publish',return_value={}) as publish:
+            self.assertEqual(c.submit(self.binding,'inspect',self.params,'bridge_once',False,self.probe)['state'],'SUBMITTED')
+        self.assertEqual(verify.call_count,1)
+        self.assertIs(publish.call_args.kwargs['release'],release)
 
     def test_accepted_no_receipt_overrides_stale_ready(self):
         self.submit(); self.accepted()
@@ -214,6 +254,42 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(results.count("SUBMITTED"), 1)
         self.assertEqual(c.read(self.folder / "request.json")["job_sha256"], c.digest(c.read(self.folder / "request.json")["job_path"]))
 
+    def _startup_selection_fixture(self, expected_hash=None):
+        from cad_runtime import binding as binding_module
+        job_hash = c.digest(self.base)
+        launch_dir = self.folder / ('HLBase736_' + job_hash[:12])
+        launch_dir.mkdir()
+        loaded = self.folder / ('HLNativeV736_' + job_hash[:12] + '.dll')
+        loaded.write_bytes(b'fixture selected session')
+        launch = launch_dir / 'launch.json'
+        self.put(launch, {
+            'status': 'PRIVATE_DESKTOP_PROCESS_STARTED', 'pid': 123,
+            'candidate': str(self.drawing), 'candidate_sha256': c.digest(self.drawing),
+            'session_entry': 'HL736BASE', 'session_build_proof': 'fixture.build.json',
+            'selected_dll_sha256': expected_hash or c.digest(loaded),
+        })
+        state = self.folder / 'project_state.json'
+        self.put(state, {})
+        return binding_module, launch, loaded, state
+
+    def test_selected_component_must_equal_actual_loaded_binary_before_pointer_write(self):
+        module, launch, loaded, state = self._startup_selection_fixture('0' * 64)
+        with patch.object(module, 'process_identity', return_value=self.host):
+            with self.assertRaisesRegex(c.ClientError, 'SELECTED_LOADED_DLL_MISMATCH'):
+                module.bind(self.base, launch, loaded, state)
+        self.assertEqual(c.read(state), {})
+
+    def test_selected_component_readback_preserves_real_native_failure(self):
+        module, launch, loaded, state = self._startup_selection_fixture()
+        with patch.object(module, 'process_identity', return_value=self.host):
+            binding = module.bind(self.base, launch, loaded, state)
+        self.assertTrue(binding['startup_selection']['loaded_matches_selection'])
+        self.put(self.folder / 'session_failure.json', {'status': 'HOLD', 'error': 'fixture'})
+        snap = c.snapshot(binding, self.probe)
+        self.assertFalse(snap['can_submit'])
+        self.assertFalse(snap.get('native_ready', False))
+        self.assertEqual(snap['startup_selection'], binding['startup_selection'])
+
     def test_host_starting_cannot_be_treated_as_ready(self):
         (self.folder / "session_status.json").unlink()
         snap = c.snapshot(self.binding, self.probe)
@@ -275,7 +351,14 @@ class SessionTests(unittest.TestCase):
         self.assertFalse(c.snapshot(self.binding, self.probe)["can_submit"])
 
     def test_early_switch_receipt_is_not_ready_until_native_state_updated(self):
-        c.submit(self.binding, "switch", {"next_path": str(self.drawing)}, "op1", probe=self.probe)
+        # Historical ordinary-switch receipts keep their original settlement rule.
+        original_builder = planning_module.build_job
+        def legacy_builder(*args, **kwargs):
+            job = original_builder(*args, **kwargs)
+            job.pop("switch_contract", None)
+            return job
+        with patch.object(submission_module, "BRIDGE_KINDS", submission_module.BRIDGE_KINDS-{"switch"}), patch.object(submission_module, "build_job", side_effect=legacy_builder):
+            c.submit(self.binding, "switch", {"next_path": str(self.drawing)}, "op1", probe=self.probe)
         self.accepted()
         saved = self.folder / "op1.dwg"; saved.write_bytes(b"protected fixture")
         receipt = self.folder / "op1.receipt.json"
@@ -289,7 +372,8 @@ class SessionTests(unittest.TestCase):
 
     @unittest.skipUnless(os.name == 'nt', 'Windows path identity')
     def test_windows_allowlisted_source_is_case_insensitive(self):
-        out = c.submit(self.binding, "switch", {"next_path": str(self.drawing).upper()}, "op1", dry_run=True, probe=self.probe)
+        with patch('cad_runtime.bound_edits.verified_release', return_value={}):
+            out = c.submit(self.binding, "switch", {"next_path": str(self.drawing).upper()}, "op1", dry_run=True, probe=self.probe)
         self.assertEqual(out["state"], "VALIDATED_NOT_SUBMITTED")
 
 if __name__ == "__main__": unittest.main(verbosity=2)

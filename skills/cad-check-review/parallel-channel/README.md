@@ -1,14 +1,16 @@
-# 双后台通道源码接入包（非默认执行）
+# V11 双来源固定 LINE 通道（非默认执行）
 
-本包提供已实测通道的成熟源码，不是一键部署器，也不是默认 CAD 执行入口。发布仅覆盖源码移植与离线验证，接收机尚未实机验收。
+总包 `1.4.0-internal.1` 收录协议 `V11` 的双来源通道试验源码。可离线编译与验证协议。实际部署此试验须在接收方接入真实 READY 签发器及唯一领取接口，本包未提供这两项外部实现。V11 接收机实测待做。
 
-已有实机证据限定为 **2 个真实来源、2 个独立私有桌面 CAD 宿主**，各自在独立同源副本执行固定 `KNOWN_WRITE_BATCH`：1024 条原生 LINE、唯一检查点保存、独立原生数据库重读、原来源提交和读回，以及实际写事务区间的正交叠。不是任意工程命令并行、不是 3 个以上实例，也不建立尺寸/图面验收结论。
+已有实机证据限定为 **2 个真实来源、2 个独立私有桌面 CAD 2021 宿主**，各自在独立同源副本执行固定 `KNOWN_WRITE_BATCH`。每路写入 1024 条原生 LINE，分别保存唯一检查点、独立重读原生数据库，由原来源提交并读回。两路实际写事务有正交叠。
+
+修改已有天正标注走 [V736 会话组件](../runtime/README.md)。2026-11-18 的 AutoCAD 2018 接收机报告记录了接收方已适配的 V736 `native_annotation_update` 生产派发，涉及五个实改用例和两个写前拒绝。新建圆心角与图面待验。小范围新建 ARC/LINE 的本地试验入口是[单图 V12](../../tianzheng-batch-polyline-dimension/runtime/docs/portable-test.md)，由人工在隔离 CAD 命令行触发。以上操作分别使用自己的宿主、权限和证据。
 
 ## 入口与控制链
 
-保留 `public-source` 下的项目相对结构；可以整体作为接收项目的独立源码根。不得逐个文件扁平化。`reports/cad_multi_window_interface_research/independent_project_jobs_v3/` 是下文简称 `V11`。
+保留本目录 `parallel-channel/` 中的项目相对结构，整个目录为独立源码根。下文 `V11` 指 `reports/cad_multi_window_interface_research/independent_project_jobs_v3/`。
 
-`build_channel_draft_v11.ps1` → 新 run 的隔离副本、scope、manifest、boot、**DRAFT**；接收方既有受控发布/执行信封负责真正 READY 与唯一 claim（本包不签发、不伪造、不跳过）。
+`build_channel_draft_v11.ps1` 生成新 run 的隔离副本、scope、manifest、boot 与 **DRAFT**。具备真实外部发行和唯一领取链的接收方，才可将该 DRAFT 交其受控发布及执行入口继续验证。
 
 实际准入沿 `assert_cad_canonical_open_consistency.ps1` → canonical 组件哈希/源码语义和 `test_tianzheng_startup_fastpath.ps1` → `assert_cad_command_research_routing_v1.ps1` → 选定 V3 validator → `channel_contract_v11.ps1` 的 scope/manifest 校验。实际 V3 分支依赖的普通启动源码、平台选择器、生命周期、预算、静稳检查与白名单全部随包；未选择的其它业务路由不展开、不授权。
 

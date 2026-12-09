@@ -46,7 +46,7 @@ public static class BoundViewportOpsV5 {
       var from=sl.GetViewportOverrides(a.ObjectId);var into=tl.GetViewportOverrides(b.ObjectId);into.RemoveOverrides();
       if(layer.color.HasValue){Need(layer.color.Value>=0&&layer.color.Value<=256,"INVALID_VIEWPORT_COLOR");into.Color=Autodesk.AutoCAD.Colors.Color.FromColorIndex(Autodesk.AutoCAD.Colors.ColorMethod.ByAci,layer.color.Value);}else if(from.IsColorOverridden)into.Color=from.Color;
       if(from.IsLineWeightOverridden)into.LineWeight=from.LineWeight;
-      if(from.IsTransparencyOverridden)into.Transparency=from.Transparency;
+      if(layer.transparency_alpha.HasValue)into.Transparency=new Autodesk.AutoCAD.Colors.Transparency(layer.transparency_alpha.Value);else if(from.IsTransparencyOverridden)into.Transparency=from.Transparency;
       if(from.IsLinetypeOverridden){
        var map=new IdMapping();source.WblockCloneObjects(new ObjectIdCollection(new[]{from.LinetypeObjectId}),dest.LinetypeTableId,map,DuplicateRecordCloning.MangleName,false);Need(map.Contains(from.LinetypeObjectId),"OVERRIDE_LINETYPE_CLONE_MISSING");into.LinetypeObjectId=map[from.LinetypeObjectId].Value;
       }

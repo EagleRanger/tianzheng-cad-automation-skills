@@ -64,10 +64,15 @@ public class NativeDetailsReadV2 {
    var grips=new GripDataCollection();e.GetGripPoints(grips,1,5,Vector3d.ZAxis,GetGripPointsFlags.GripPointsOnly);
    var props=new Dictionary<string,object>();var missing=new List<string>();object co=e.AcadObject;
    foreach(string key in new[]{"XValue","YValue","Text","TextString","Scale","LayoutRotation","TextStyle","TextHeight","UpText","DownText","Height"})try{props[key]=co.GetType().InvokeMember(key,BindingFlags.GetProperty,null,co,null);}catch{missing.Add(key);}
-   rows.Add(new{handle,type=e.GetRXClass().Name,layer=e.Layer,color=e.ColorIndex,properties=props,unavailable_properties=missing,grips=grips.Cast<GripData>().Select(g=>P(g.GripPoint)).ToArray(),display=Piece(e,0)});
+   if(e.GetRXClass().Name=="TDbDimension2"){
+    // Reuse the verified native segment text/flag reader. Display children are
+    // not all explodable, and their failure must not discard native dimension data.
+    var dimension=NativeDimensionStateV1.Read(e,new Vector3d(0,0,0));
+    rows.Add(new{handle,type=e.GetRXClass().Name,layer=e.Layer,color=e.ColorIndex,properties=props,unavailable_properties=missing,grips=grips.Cast<GripData>().Select(g=>P(g.GripPoint)).ToArray(),native_dimension=dimension,display=new{status="NOT_EXPLODED",reason="NATIVE_DIMENSION_STATE_READ",geometry_complete=false}});
+   }else rows.Add(new{handle,type=e.GetRXClass().Name,layer=e.Layer,color=e.ColorIndex,properties=props,unavailable_properties=missing,grips=grips.Cast<GripData>().Select(g=>P(g.GripPoint)).ToArray(),display=Piece(e,0)});
   }return rows;
  }
- [CommandMethod("HLCADNATIVEDETAILSTESTV7",CommandFlags.Session)]public void Test(){
+ [CommandMethod("HLCADNATIVEDETAILSTESTV8",CommandFlags.Session)]public void Test(){
   var original=App.DocumentManager.MdiActiveDocument;var previous=HostApplicationServices.WorkingDatabase;
   var answer=original.Editor.GetString(new PromptStringOptions("\nIsolated native read: "){AllowSpaces=true});if(answer.Status!=PromptStatus.OK)return;
   TestJob j=null;Document copy=null;try{
@@ -79,7 +84,7 @@ public class NativeDetailsReadV2 {
   }catch(System.Exception e){if(j!=null&&!File.Exists(j.receipt))Write(j.receipt,new{status="NATIVE_DETAILS_TEST_FAILED",error=e.ToString()});}
   finally{App.DocumentManager.MdiActiveDocument=original;HostApplicationServices.WorkingDatabase=previous;if(copy!=null)copy.CloseAndDiscard();}
  }
- [CommandMethod("HLCADNATIVEDETAILSREADV7",CommandFlags.Session)]public void Run(){
+ [CommandMethod("HLCADNATIVEDETAILSREADV8",CommandFlags.Session)]public void Run(){
   var answer=App.DocumentManager.MdiActiveDocument.Editor.GetString(new PromptStringOptions("\nNative details request: "){AllowSpaces=true});if(answer.Status!=PromptStatus.OK)return;
   Type adapter=null;Job job=null;bool owned=false;
   try{

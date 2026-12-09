@@ -7,8 +7,8 @@ from cad_runtime.common import ClientError
 
 class TablePatchTests(unittest.TestCase):
     def outline_params(self):
-        return {'tables':[{'handle':'37E86','layer':'plants','row_count':16,'column_count':9,
-            'legend_hatches':[{'block':'37EB4','handle':'37EB7','outline':True}]}]}
+        return {'tables':[{'handle':'FEA5','layer':'plants','row_count':16,'column_count':9,
+            'legend_hatches':[{'block':'FEA6','handle':'FEA7','outline':True}]}]}
     def test_outline_is_separate_and_cannot_change_hatch_or_cells(self):
         validate('table_patch',self.outline_params())
         for field,value in [('rectangle',[-1,-1,1,1]),('pattern_scale',2),('reload_pattern',True),('outline',False)]:
@@ -19,7 +19,7 @@ class TablePatchTests(unittest.TestCase):
         p=self.outline_params();p['tables']+=self.params()['tables']
         with self.assertRaisesRegex(ClientError,'OUTLINE_BATCH_SEPARATE_REQUIRED'):validate('table_patch',p)
     def delete_params(self):
-        return {'tables':[{'handle':'37E86','layer':'plants','row_count':18,'column_count':3,
+        return {'tables':[{'handle':'FEA5','layer':'plants','row_count':18,'column_count':3,
             'delete_rows':{'rows':[{'row':2,'before':['1','','plant'],'block_ids':[None,'ABC',None]},
                                    {'row':3,'before':['2','','plant2'],'block_ids':[None,'DEF',None]}],'renumber':True}}]}
     def test_middle_rows_and_noncontiguous_indices_are_original_and_explicit(self):
@@ -44,8 +44,8 @@ class TablePatchTests(unittest.TestCase):
         p=self.delete_params();p['tables'][0]['delete_rows']['renumber']='true'
         with self.assertRaisesRegex(ClientError,'EXACT_ROW_DELETE_FIELDS'):validate('table_patch',p)
     def color_params(self):
-        return {'tables':[{'handle':'37E86','layer':'plants','row_count':16,'column_count':9,
-            'legend_hatches':[{'block':'37E87','handle':'37E8B','before_color':256,'color':8}]}]}
+        return {'tables':[{'handle':'FEA5','layer':'plants','row_count':16,'column_count':9,
+            'legend_hatches':[{'block':'FEA8','handle':'FEA9','before_color':256,'color':8}]}]}
     def test_color_only_accepts_explicit_aci_pair(self):
         p=self.color_params();validate('table_patch',p)
         for before in (0,1,255,256):
@@ -100,7 +100,7 @@ class TablePatchTests(unittest.TestCase):
         self.assertEqual(reader.call_args.args[0].name,'NativeTablePatchV1.release.json')
     def test_scale_only_preserves_existing_boundary_and_rejects_invalid_values(self):
         p=self.params();t=p['tables'][0];del t['cells']
-        t['legend_hatches']=[{'block':'37EC1','handle':'37EC4','pattern_scale':0.12}]
+        t['legend_hatches']=[{'block':'FEAA','handle':'FEAB','pattern_scale':0.12}]
         validate('table_patch',p)
         for value in (0,-1,True,float('inf'),float('nan'),'0.12',None):
             q=copy.deepcopy(p);q['tables'][0]['legend_hatches'][0]['pattern_scale']=value
@@ -109,7 +109,7 @@ class TablePatchTests(unittest.TestCase):
         with self.assertRaisesRegex(ClientError,'LEGEND_CHANGE_REQUIRED'):validate('table_patch',p)
     def test_legend_patch_needs_no_manual_pattern_or_empty_cells(self):
         p=self.params();t=p['tables'][0];del t['cells']
-        t['legend_hatches']=[{'block':'37EB4','handle':'37EB7','rectangle':[-1.5,-0.8,1.5,0.8]}]
+        t['legend_hatches']=[{'block':'FEA6','handle':'FEA7','rectangle':[-1.5,-0.8,1.5,0.8]}]
         validate('table_patch',p)
         t['legend_hatches'][0]['reload_pattern']=True;validate('table_patch',p)
         t['legend_hatches'][0]['reload_pattern']='yes'

@@ -87,7 +87,8 @@ class FlowTests(unittest.TestCase):
   for event,recipient in [('接口交付执行','writer'),('接口交付校审','reviewer')]:
    p=packet(self.md,self.state,event,'管理',{'issue':'Ready module entry'})
    self.assertEqual(p['threadId'],recipient);self.assertIn('验证模块效果并反馈问题',json.loads(p['prompt'])['分工'])
-   self.assertIn('manager_self_check',p);self.assertNotIn('manager_self_check',json.loads(p['prompt']))
+   self.assertNotIn('manager_self_check',p);self.assertNotIn('manager_self_check',json.loads(p['prompt']))
+   self.assertNotIn('结束检查',json.loads(p['prompt']))
  def test_progress_disguised_as_fault_has_no_management_recipient(self):
   for issue in ('Saved a new hash', 'Source handles and target offsets prepared', 'Native operation passed'):
    p=packet(self.md,self.state,'程序故障','执行',{'issue':issue})
@@ -107,7 +108,11 @@ class FlowTests(unittest.TestCase):
   with self.assertRaisesRegex(ValueError,'ENGINEERING_REVIEW_IS_NOT'):
    packet(self.md,self.state,'程序故障','校审',{'issue':'x','evidence':['x'],'operation':'x','expected':'x','error_code':'missing','repro_file':'x','scope':'judge the complete planting boundary'})
  def test_user_decision_requires_real_question_and_choices(self):
-  with self.assertRaisesRegex(ValueError,'REAL_USER_DESIGN_DECISION_REQUIRED'):packet(self.md,self.state,'用户取舍','执行',{'issue':'review incomplete','evidence':['x']})
+  pending=packet(self.md,self.state,'用户取舍','执行',{'issue':'review incomplete','evidence':['x']})
+  self.assertEqual((pending['event'],pending['threadId']),('工程待核','reviewer'))
+  self.assertNotIn('待答接续',json.loads(pending['prompt']))
+  self.assertEqual(packet(self.md,self.state,'校审判定','校审',{'issue':'Use the confirmed shared curb','evidence':['x']})['threadId'],'writer')
+  with self.assertRaisesRegex(ValueError,'REAL_USER_DESIGN_DECISION_REQUIRED'):packet(self.md,self.state,'用户取舍','校审',{'issue':'review incomplete','evidence':['x']})
   p=packet(self.md,self.state,'用户取舍','校审',{'issue':'conflicting design sources','evidence':['image.png'],'question':'Which design applies?','why_user_required':'Both alternatives authorized; latest choice unknown','options':['A','B']})
   self.assertEqual(p['threadId'],'manager')
  def test_technical_delivery_returns_to_correct_consumer(self):
@@ -130,6 +135,8 @@ class FlowTests(unittest.TestCase):
   with patch.dict(os.environ,{'CODEX_THREAD_ID':'reviewer','CODEX_TURN_ID':''}):
    result=complete(self.md,self.state,'base_review','校审',report)
   self.assertEqual(result['next'][0]['id'],'planting');self.assertEqual(report.read_bytes(),before)
+  self.assertEqual(result['finish_check']['action'],'DIRECT_HANDOFF')
+  self.assertFalse(result['finish_check']['allow_finish'])
   self.assertIn('整体替换、逐幅自检与独立校审已通过',self.md.read_text(encoding='utf-8'))
   node=next(n for n in current(self.md)['nodes'] if n['id']=='base_review')
   self.assertEqual(node['evidence']['review_thread'],'reviewer');self.assertNotIn('review_turn',node['evidence'])

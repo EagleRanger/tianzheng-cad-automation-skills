@@ -1,21 +1,23 @@
 ---
 name: tianzheng-batch-polyline-dimension
 description: Automate native Tianzheng/AutoCAD dimensions for selected or runtime-discovered polylines, including ARC included-angle and LINE dimensions, ordinary exterior-band layout, exceptional collapsed-angle rescue, text-anchor restoration, machine audits, timing, and readable screenshots. Use when developing, testing, packaging, or running the project's batch polyline dimension command; do not use for unrelated CAD review or unvalidated production claims.
----
+---
+
+实际CAD执行及施工图绘制/校审共用[执行优化 V3](<../cad-check-review/references/construction-drawing-workflow.md#lean-cad-execution-v3>)；首次接入或版本变化读该节，未变直接复用，项目只留差异。
+
+实际新增或改绘CAD对象时，先调用[共用标准画法](<../cad-check-review/references/drafting-standard.md>)，复用用户既有施工图的道路、铺装、图层及专业样式；本项目已选且条件未变的样本直接沿用。只读检查、纯代码开发不因此启动绘图。
 
 # Tianzheng Batch Polyline Dimension
 
-Use this Skill as the entry for `自动批量多段线尺寸`. Its `runtime/` directory contains the existing business implementation and native-control source. Reuse that code instead of recreating the geometry algorithm from prose. Package version: 1.2.0; publication does not promote the complete command's validation maturity.
+Use this Skill as the stable project entry for the `自动批量多段线尺寸` capability. Reuse the project's registered scripts and contracts. Do not recreate the business algorithm inside the Skill.
 
 ## Start from authority
 
-For this local test build, start with [the isolated single-drawing test](runtime/docs/portable-test.md). It generates fresh receiver scope and ownership and uses the bundled native implementation; the original Exact-B route is a separate integration.
-
-1. Read [migration.md](references/migration.md). Use bundled `runtime/` as the source root unless the receiver explicitly selects an equivalent local checkout; do not look for the author's private computer or task IDs.
-2. Read the receiver's current instructions and the runtime's source/build/input documentation. Local software, owner, document, scope and permission must be bound to the receiver's real environment.
-3. Run `scripts/inspect_capability.ps1` to verify the packaged source manifest. This read-only check never starts CAD and does not authorize execution.
-4. Runtime owner, selection ledger, scope, task handoff and return records are new local inputs, not author data to copy. If using the original governed controller, provide its same-schema inputs or equivalent host adapters while preserving scope/hash/owner checks.
-5. Read `references/project-contract.md` before changing formulas or claiming acceptance. Default to offline preparation; native mutations require an authorized isolated drawing and a fresh exact session binding.
+1. Resolve the project root. Default to `由接收工程提供的路径` unless the user provides another compatible checkout.
+2. Read the root and project `AGENTS.md`, then the minimal hot layer declared by `config/project_execution_index.json`.
+3. Run `scripts/inspect_capability.ps1` from this Skill to read back the current package and special-text validation status.
+4. Treat `config/current_execution_handoff.json` and `config/current_execution_return.json` as authoritative for the latest run. Never infer live state from an old conversation preview.
+5. Read `references/project-contract.md` before changing formulas, publishing a READY handoff, or claiming acceptance.
 
 ## Reuse the two-layer implementation
 
@@ -45,17 +47,15 @@ Apply the rescue chain only when runtime measurements identify the anomaly. Neve
 
 ## Execute through the governed lane
 
-Separate planning/inspection from the one owner that actually drives Tianzheng; task titles do not confer permission. The receiver may use its own equivalent coordination rather than copying the author's project task system.
+The project/strategy task may inspect, design, patch, test statically, and publish. It must not directly drive Tianzheng.
 
 For a real CAD mutation:
 
 1. Verify no active CAD lease conflict.
-2. Bind a fresh immutable handoff to the actual target, permitted actions, file hashes and save policy. When using the original controller schema, satisfy its real input contract; do not delete assertions or fabricate READY/PASS.
-3. Dispatch only to the receiver's exact execution owner, never an author task ID.
-4. Permit only the actions named by the handoff. Unattended retry defaults to zero; choose the save/checkpoint policy from the current authorized task, not a historical test default.
-5. The bounded executor stops at its contract boundary. The source task retains its active outcome and uses the host's existing wait/return mechanism to review the immutable result; do not replay the run or imply automatic continuation without an actual wake-up path.
-
-For authorized changes, preserve recoverable progress through the accepted save/save-copy chain; do not discard completed work just because an older test default was unsaved. An explicit current contract may require a unique checkpoint. This never authorizes overwriting the source, reusing a closed historical owner or silently retrying a terminal run. Without save authority do not overwrite a drawing; a saved checkpoint is not formal delivery acceptance.
+2. Build one immutable schema-v3 READY handoff with the current V8 publisher named by `config/project_execution_index.json`.
+3. Dispatch it to the exact registered execution task.
+4. Permit only the actions named by the handoff. Default test policy is `save=false` and `retry=0`.
+5. End the project turn after dispatch. Review the immutable return in a later turn.
 
 ## Judge completion precisely
 
@@ -64,11 +64,10 @@ For authorized changes, preserve recoverable progress through the accepted save/
 - The special text peer-normal component has a current-board 3-of-3 stability record. This does not establish three complete blank-to-final runs and does not establish cross-structure DWG generality.
 - Keep the whole command package at its registry maturity until its own promotion gates pass.
 
-Read [current-scope reuse and acceptance](references/current-scope-practices.md) when reusing the common-band chain, diagnosing coarse collision flags, or interpreting sample acceptance and saved/reopened evidence. The historical special-text result above is not a complete current-state report.
-
 ## Keep the package clean
 
-- Keep current run directories, drawings, screenshots, identities and credentials outside the distributed source. Bundled source dependencies may include a versioned helper required by the selected call chain; that does not make every optional action a default route.
+- Do not copy run directories, screenshots, historical preparers, or superseded controllers into this Skill.
 - Do not revive routes listed as forbidden or rejected by the project.
 - Fix repeatable workflow faults in the shared layer and add a regression; do not accumulate one-run workarounds.
-- Follow the current handoff's explicit save/checkpoint authority; do not discard work or overwrite a source without authority. A checkpoint is not a formal accepted deliverable.
+- Preserve test drafts unsaved unless the user explicitly requests a saved deliverable.
+

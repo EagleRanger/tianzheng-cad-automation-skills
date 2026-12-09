@@ -1,4 +1,4 @@
-﻿// Narrow native operations attached to the existing bound session. No new CAD host.
+// Narrow native operations attached to the existing bound session. No new CAD host.
 using System;
 using System.IO;
 using System.Linq;
@@ -23,9 +23,13 @@ public class BoundCadEditsV1 {
   public string input,input_sha256,output,receipt,source,source_sha256;
   public string source_layout,target_layout,target_layer;
   public Target source_frame;public Target[] source_targets,target_frames;
+  public Target[] targets;public double[] translation;
   public PolylineGeometryV1.Create[] creations;public HatchPatternPatchV1.Edit[] hatches;public PolylineGeometryV1.Edit[] edits;public PolylineGeometryV1.Offset[] offsets;
   public IndexAnchorV1.Edit[] indexes;public Pair[] pairs;public LayerEdit[] layers;public string[] handles;
   public NativeAnnotationUpdateV1.Edit[] annotations;
+  public NativeDimensionEndpointsV1.Edit[] dimensions;
+  public NativeDimensionTextMoveV1.Edit[] dimension_texts;
+  public NativeAnnotationLayoutV1.Edit[] layout_edits;
   public string layout,image;public double x,y,width,height;public double[] bounds;
  }
  public class Request {public string kind,job_path,job_sha256;}
@@ -226,7 +230,7 @@ public class BoundCadEditsV1 {
    WriteNew(m.repair_receipt,new{status="EXACT_READ_ONLY_REJECTION_RECONCILED",request=m.request,failed_request_completed=false,emergency=emergency,emergency_sha256=Hash(emergency),cad_entities_modified=false});
   }catch(System.Exception ex){if(m!=null&&!File.Exists(m.repair_receipt))WriteNew(m.repair_receipt,new{status="REPAIR_FAILED",error=ex.ToString()});}
  }
- [CommandMethod("HLCADANNOTATIONAPPLYV17",CommandFlags.Session)] public void Run(){
+ [CommandMethod("HLCADANNOTATIONAPPLYV20",CommandFlags.Session)] public void Run(){
   var ed=App.DocumentManager.MdiActiveDocument.Editor;
   var opt=new PromptStringOptions("\nBound dispatch file: "){AllowSpaces=true};var answer=ed.GetString(opt);if(answer.Status!=PromptStatus.OK)return;
   Type adapter=null;Job job=null;bool ownsBusy=false,committed=false,writeStarted=false;
@@ -248,12 +252,16 @@ public class BoundCadEditsV1 {
    else Call(adapter,"CheckOutput",job.output,job.receipt);
    var doc=(Document)Field(adapter,"doc");Require(doc==App.DocumentManager.MdiActiveDocument,"ACTIVE_DOCUMENT_CHANGED");
    SetField(adapter,"busy",true);ownsBusy=true;
-   object changes=null;
+   object changes=null;string[] modelCopies=null;
    using(doc.LockDocument()){
     if(req.kind=="inspect"){InspectView(adapter,doc,job);return;}
     if(req.kind=="layer_patch") {writeStarted=true;ApplyLayers(doc.Database,job);changes=new{global_layer_changes=job.layers,per_viewport_freeze_changed=false};}
     else if(req.kind=="index_anchor"){changes=IndexAnchorV1.Apply(doc.Database,job.indexes,()=>writeStarted=true);}
     else if(req.kind=="native_annotation_update"){changes=NativeAnnotationUpdateV1.Apply(doc.Database,job.annotations,()=>writeStarted=true);}
+    else if(req.kind=="dimension_endpoints"){changes=NativeDimensionEndpointsV1.Apply(doc.Database,job.dimensions,()=>writeStarted=true);}
+    else if(req.kind=="annotation_layout"){NativeAnnotationLayoutV1.Preflight(job.input,job.layout_edits);changes=NativeAnnotationLayoutV1.Apply(doc.Database,job.layout_edits,()=>writeStarted=true);}
+    else if(req.kind=="dimension_text_move"){NativeDimensionTextMoveV1.Preflight(job.input,job.dimension_texts);changes=NativeDimensionTextMoveV1.Apply(doc.Database,job.dimension_texts,()=>writeStarted=true);}
+    else if(req.kind=="model_copy_translate"){modelCopies=NativeModelCopyV1.Apply(doc.Database,job.targets,job.translation,()=>writeStarted=true);changes=new{operation=req.kind,source=job.targets.Select(t=>t.handle).ToArray(),created=modelCopies,translation=job.translation,source_preserved=true,native_save_reopen_verified=true};}
     else if(req.kind=="hatch_pattern"){writeStarted=true;changes=HatchPatternPatchV1.Apply(doc.Database,job.hatches);}
     else if(req.kind=="polyline_edit"){writeStarted=true;changes=PolylineGeometryV1.Replace(doc.Database,job.edits);}
     else if(req.kind=="polyline_create"){writeStarted=true;changes=PolylineGeometryV1.CreateCurves(doc.Database,job.creations);}
@@ -273,7 +281,10 @@ public class BoundCadEditsV1 {
       else {ApplyPolylineGeometry(source,doc.Database,job);changes=new{synced=job.pairs,source=job.source,target_handles_and_display_properties_preserved=true};}
      }
     }
-    committed=true;doc.Editor.Regen();Call(adapter,"SaveModified",job.output,job.receipt,changes);
+    committed=true;doc.Editor.Regen();
+    if(req.kind=="annotation_layout"){var expected=NativeAnnotationLayoutV1.Snapshot(doc.Database,job.layout_edits);doc.Database.SaveAs(job.output,DwgVersion.AC1032);using(var saved=new Database(false,true)){saved.ReadDwgFile(job.output,FileOpenMode.OpenForReadAndAllShare,true,"");saved.CloseInput(true);Require(NativeAnnotationLayoutV1.SavedEqual(expected,NativeAnnotationLayoutV1.Snapshot(saved,job.layout_edits)),"ANNOTATION_LAYOUT_SAVE_READBACK");}var path=Path.GetFullPath(job.output);var sha=Hash(path);((Dictionary<string,string>)Field(adapter,"approved"))[path]=sha;var optional=(HashSet<string>)Field(adapter,"gardenPaths");if(optional.Contains((string)Field(adapter,"currentPath")))optional.Add(path);SetField(adapter,"currentPath",path);SetField(adapter,"currentHash",sha);WriteNew(job.receipt,new{status="SAVED_STILL_OPEN",output=path,sha256=sha,pid=proc.Id,changes});Call(adapter,"State");}
+    else if(modelCopies!=null||req.kind=="dimension_endpoints"||req.kind=="dimension_text_move"){var handles=modelCopies!=null?job.targets.Select(t=>t.handle).Concat(modelCopies).ToArray():req.kind=="dimension_text_move"?job.dimension_texts.Select(t=>t.handle).ToArray():job.dimensions.Select(t=>t.handle).ToArray();var expected=NativeModelCopyV1.Snapshot(doc.Database,handles);doc.Database.SaveAs(job.output,DwgVersion.AC1032);using(var saved=new Database(false,true)){saved.ReadDwgFile(job.output,FileOpenMode.OpenForReadAndAllShare,true,"");saved.CloseInput(true);Require(CadValueCompareV1.Json(expected,NativeModelCopyV1.Snapshot(saved,handles)),"NATIVE_DIMENSION_OR_COPY_SAVE_READBACK");}var path=Path.GetFullPath(job.output);var sha=Hash(path);((Dictionary<string,string>)Field(adapter,"approved"))[path]=sha;var optional=(HashSet<string>)Field(adapter,"gardenPaths");if(optional.Contains((string)Field(adapter,"currentPath")))optional.Add(path);SetField(adapter,"currentPath",path);SetField(adapter,"currentHash",sha);WriteNew(job.receipt,new{status="SAVED_STILL_OPEN",output=path,sha256=sha,pid=proc.Id,changes});Call(adapter,"State");}
+    else Call(adapter,"SaveModified",job.output,job.receipt,changes);
    }
   }catch(System.Exception exc){
    var error=exc is TargetInvocationException&&exc.InnerException!=null?exc.InnerException:exc;

@@ -11,7 +11,7 @@ param(
     [string]$TitleContains = '',
 
     [ValidateSet('Auto', 'PrintWindow', 'ScreenCopy')]
-    [string]$Backend = 'PrintWindow'
+    [string]$Backend = 'Auto'
 )
 
 $ErrorActionPreference = 'Stop'

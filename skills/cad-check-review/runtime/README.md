@@ -1,6 +1,6 @@
 # CAD session runtime source
 
-这是 `cad-session-components` 0.6.6 的可迁移源码快照，仅安装到
+这是 `cad-session-components` 0.6.6 的 2026-11-20 内部候选源码快照，仅安装到
 `skills/cad-check-review/runtime/`。它与旧 batch runtime 共存，不互换或覆盖。
 本包带现成 Python / PowerShell 控制链、C# 原生实现与离线测试，不要求接收 AI 重写。
 
@@ -40,7 +40,7 @@ Windows 中文环境需显式启用 UTF-8，避免测试按系统 GBK 编码读�
 `CAD_review_20261027` 是现有项目流程适配器兼容字段名，不携带真实项目状态；不同项目接入须保留原项目权威状态，不复制旧工程。
 
 `source-manifest.json` 描述本包内容身份；私有来源原路径、完整源SHA和编译/测试日志不在包内。
-源快照的 __init__ 为0.6.6，而 components.json仍为0.6.4；公开副本仅机械对齐元数据，未改变生产源或业务逻辑。
+包保留已有 0.6.6 运行协议版本。候选源码日期、逐文件哈希和验证边界见 `source-manifest.json`。
 
 ## 扩展模块登记合同（准确模板，不是已验证登记）
 
@@ -67,7 +67,7 @@ Windows 中文环境需显式启用 UTF-8，避免测试按系统 GBK 编码读�
 ```
 
 此模板初态必被 `verified_release` 拒绝。真实验收后才能设
-`status: ISOLATED_NATIVE_VERIFIED`；只有 source_register 可用 NATIVE_METADATA_VERIFIED。
+`status: ISOLATED_NATIVE_VERIFIED`；`source_register`、`native_details` 和只读 `reference_read` 可用 `NATIVE_METADATA_VERIFIED`。仅已列明的既有原生实现复用场景允许 `COMPILED_NATIVE_READBACK_REQUIRED`，同时要有接收机适用的既有验证证据及精确哈希、同 DLL 的 build 回执。编译本身不能放行生产写入，也不代表实机成功。
 显式 kinds 保持发布操作范围；默认使用 compatible_adapters 精确SHA分支，不为移机删除适配器绑定。
 既有 `adapter_contract: V736_NATIVE_EXTENSION_V1` 是另一个已有的运行合同分支，只有原生模块确实采用且接收机已验证该合同才登记，不能为绕开SHA临时添加。
 sources 是构建来源证据，运行时仍逐次核 DLL SHA、命令存在、适配器/宿主/文档/保存点身份。
@@ -81,3 +81,17 @@ sources 是构建来源证据，运行时仍逐次核 DLL SHA、命令存在、�
 状态同样仅允许真实 ISOLATED_NATIVE_VERIFIED；恢复链仍绑定原请求，不重放写入。
 部分历史失败恢复器保留已知故障实现的固定SHA白名单，只处理精确匹配的历史失败；
 这是原有fail-closed保护，不是通用恢复许可。新机新编译模块或未知失败不得删除这些检查强行套用。
+
+
+## 11 月运行接口变更
+
+- `submit` 在完成原写锁和原生就绪核对后记录首发，`status --id` 读取原生阶段证据。重复 ID 与相同输入返回原请求，改过参数的同 ID 会拒绝。只有原生回执明确提供且身份相符的时间才用于原生阶段。调用侧单调耗时只在同 Python 进程实例内计算，传输耗时与 CAD 执行耗时各自记录。
+- `cad_runtime/project_flow.py::packet` 产出发给实际角色的原清单交接。图面问题直达执行或校审，返修按原条款、版本和实际偏差匹配，未采纳建议只留原审查记录。共用 Python 实现在 `cad_runtime/shared_dispatch_contract.py`，完整 Skill 可用相邻 `../scripts/cad_dispatch_contract.py` 调用；独立 runtime 导出也可用 `python -X utf8 -m cad_runtime.shared_dispatch_contract`，两者都只读入参并输出 JSON。
+- `cad_runtime/management_receipts.py` 提供现有本地消息入口可调用的前后置适配器，记录实际尝试与原生确认，已确认的重复结果不再发送。运行时自身不发消息、不注册 hooks。模板生成和传输返回不能作为 CAD 验收；未确认时沿同一交接身份对账、保留原业务记录。
+- 启动仍读取包外机器配置和原项目状态。`start_cad_module.ps1 -ValidateOnly` 只核实路径、base job 和选中的 session 模块构建身份。`STARTUP_CONTRACT_VALIDATED_NOT_STARTED` 不表示宿主已启动或 DWG 已读。`bind` 和 `status` 会比对本次选择与实际已加载的模块。
+- `switch` 用独立 `document_switch` 模块及 `NativeDocumentSwitchV1.release.json`。原图保护保存之后还要收到同请求的目标文档原生打开回读；开发状态和单独的保存回执不结算切图。旧请求按其原合同读取。特定历史恢复只接受原失败类别、已验证命令版本、文件哈希与原生后态证据。
+- `reference_read` 核 DWG 外参和光栅定义的目前状态，`image_repath`、`xref_attach` 和 `xref_instantiate` 各有明确读写范围及本机登记。XREF 后态恢复只对已验证的失败和现场已有结果核对后保存，不再次执行 Attach。原生保存角色从已经认可的父稿传播。最终目录打开、外参呈现和图面仍由执行及校审核实。
+- `model_block_move` 和依赖其移动实现的两种模型根对象复制需额外配备原精确 SHA256 的已验证移动 DLL。由接收方在专属宿主启动前以 `CAD_V736_VERIFIED_MOVE_LIBRARY` 指定完整文件路径，并完成各命令本机登记；缺件或哈希不符会拒绝。该 DLL 与模块 release 均由本机配置，包内只有源码。
+- 项目端需要启用清单保护时，可在既有 `session_client` 绑定内通过 `checklist_path` 指向原执行清单。部署目录仍保留原项目内相对位置检查作为兼容路径。交接状态、角色 ID 和清单均由原项目提供。
+
+目标机的 2018 派生适配、V11 双来源发行组件和后台原生角度标注新建实测不随此运行时。保留接收方已验证的 2018 路线，并按目标 CAD/天正版本和具体操作读取其现有证明。线性尺寸新建源代码及离线校验不能用作角度新建、后台执行、保存、出图或稳定性证明。

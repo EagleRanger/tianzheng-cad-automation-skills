@@ -1,0 +1,678 @@
+{
+  "profiles": {
+    "草图": "交代场地、规模、流线、节点构想和待选事项，按需交草图或彩图。",
+    "可研": "重点是现状、必要性、方案比选、规模与估算边界；按委托选择图种及代表性节点、断面。",
+    "初设": "落实总平、节点、主要高程、用地材料、典型构造、种植和数量，按项目目录成册。",
+    "施工图": "以已定方案或初设母稿深化。定位、尺寸、标高、材料、构造接口和施工放样信息要足够。拥挤部位由放大详图承接。",
+    "设代": "以已发施工图和明确变更为基准，仅调整关联实物、图纸和数量，核变更说明和被替换图号。"
+  },
+  "operations": {
+    "brief": {
+      "title": "任务与图纸目录草案",
+      "module": "source",
+      "actions": [
+        "登记阶段、采用的草图或已发图、范围及设计意图",
+        "区分现状保留、拟建、拆除和待定",
+        "按专业、节点、图种、出图职责起目录"
+      ],
+      "accept": "自绘图号可唯一定位；引用同号按源册、原页和题名区分，待供范围明确",
+      "modules": [
+        "source",
+        "layout"
+      ],
+      "method_ids": [
+        "sheet_catalog"
+      ]
+    },
+    "survey": {
+      "title": "地形与设计底板",
+      "module": "terrain_reference",
+      "actions": [
+        "核测绘、正射、红线、单位、北向和同名控制点",
+        "保护现状物与用户手调图元，分层配准并保留基准"
+      ],
+      "accept": "源及测绘精度可追，版本、范围和坐标一致",
+      "modules": [
+        "terrain_grid",
+        "terrain_reference"
+      ],
+      "method_ids": [
+        "terrain_grid_sources",
+        "terrain_view_extent_reuse"
+      ]
+    },
+    "sketch": {
+      "title": "草图出图与设计取舍",
+      "module": "source",
+      "actions": [
+        "核草图中的出入口、流线、空间、岸线及构造",
+        "整理批注和选项，在原比例底图写回采用方案"
+      ],
+      "accept": "采用稿、节点关系、保留和放弃项清楚",
+      "modules": [
+        "source",
+        "geometry"
+      ],
+      "method_ids": []
+    },
+    "color": {
+      "title": "方案彩图",
+      "module": "ecological_color_plan",
+      "actions": [
+        "以采用草图和现状影像定范围及长宽比",
+        "表达园路、铺装、水岸、植物、设施的主次",
+        "与草图对照出入口、开口、边界、遮挡，保留采用稿"
+      ],
+      "accept": "彩图可辨、与设计意图一致；生成回执与设计采用记录各有出处",
+      "modules": [
+        "ecological_color_plan"
+      ],
+      "method_ids": []
+    },
+    "register": {
+      "title": "彩图配准",
+      "module": "geometry",
+      "actions": [
+        "选图像与 CAD 的同名点及有辨识度的边界",
+        "核比例、方向、变形和局部误差",
+        "固定采用图版本及像素到模型坐标变换"
+      ],
+      "accept": "重点接口叠合有据，定位可传给描图",
+      "modules": [
+        "geometry",
+        "terrain_reference"
+      ],
+      "method_ids": [
+        "independent_trace_registration"
+      ]
+    },
+    "trace": {
+      "title": "道路与场地描图",
+      "module": "geometry",
+      "actions": [
+        "取真实同侧路缘，少点直弧拟合主路，再依附支路",
+        "按实际宽度派生中线、双缘，延裁接头、圆角和压边",
+        "顺真实场地轮廓、绿岛和共边接续",
+        "原位叠图复核全形及关键接口"
+      ],
+      "accept": "已核原图同名控制、材质真边、完整原样与最终原生轮廓；后改有定位依据",
+      "modules": [
+        "geometry",
+        "native_base",
+        "object_relations"
+      ],
+      "method_ids": [
+        "object_change_scope",
+        "saved_outline_source"
+      ]
+    },
+    "model": {
+      "title": "分区填充与设计母稿",
+      "module": "hatch",
+      "actions": [
+        "沿最终实边闭域并保留岛环",
+        "叠加铺装、草地、水面、设施及已有高程",
+        "核漏填、重填、数量和跨节点汇总，另存母稿"
+      ],
+      "accept": "DWG中实物、分区与测量一致，未知设计依据单列",
+      "modules": [
+        "hatch",
+        "plant_objects",
+        "object_relations"
+      ],
+      "method_ids": [
+        "object_change_scope"
+      ]
+    },
+    "cad_base": {
+      "title": "继承已定 CAD 母稿",
+      "module": "native_base",
+      "actions": [
+        "绑定现行 DWG、外参和正式范围",
+        "核新增任务与已有已审实物及图位的对应"
+      ],
+      "accept": "可直接从此保存版深化，保护手改及可沿用成果",
+      "modules": [
+        "native_base"
+      ],
+      "method_ids": []
+    },
+    "change": {
+      "title": "设代依据与关联范围",
+      "module": "discipline_linkage",
+      "actions": [
+        "核已发施工图、变更依据及现场证据",
+        "列新增、修改、退除、保留及涉及专业与图号",
+        "确认变更前后的量测角色和通知单关系"
+      ],
+      "accept": "变更原因、依据版、目标图及受影响清单可追",
+      "modules": [
+        "discipline_linkage",
+        "source",
+        "object_relations"
+      ],
+      "method_ids": [
+        "object_change_scope",
+        "reverse_annotation_review"
+      ]
+    },
+    "frames": {
+      "title": "分幅规划与视口",
+      "module": "layout",
+      "actions": [
+        "按目录和用纸试排图框、北向与真实比例",
+        "试排分区与搭接，核关键构造完整展示、图框比例、图签与相邻图导航",
+        "冻结每张正式纸面范围"
+      ],
+      "accept": "目录编号、命名视图和正式图框一一对应",
+      "modules": [
+        "layout",
+        "text"
+      ],
+      "method_ids": [
+        "viewport_scale_before_paper_annotation",
+        "sheet_catalog",
+        "sheet_frame_contents",
+        "sheet_seam_layout"
+      ]
+    },
+    "sheet_index": {
+      "title": "目录图与图纸目录",
+      "module": "layout",
+      "actions": [
+        "按专业、图册、节点排页",
+        "对图号、名称、阶段、页码及跨册索引",
+        "合订前回写增删和顺号"
+      ],
+      "accept": "目录与实际文件、书签及图签相符",
+      "modules": [
+        "layout"
+      ],
+      "method_ids": [
+        "sheet_catalog",
+        "title_block_stage_spacing",
+        "sheet_frame_contents"
+      ]
+    },
+    "notes": {
+      "title": "设计说明",
+      "module": "drafting_standard",
+      "actions": [
+        "核设计依据、范围、现状约束和阶段深度",
+        "按本项目编材料、构造、种植或施工说明及必要表注",
+        "与图面做法、符号、单位和专业接口联查"
+      ],
+      "accept": "说明所述措施能对应图上实物，引用版本与本批相符",
+      "modules": [
+        "drafting_standard",
+        "text"
+      ],
+      "method_ids": [
+        "tianzheng_default_label_style",
+        "note_plot_color"
+      ]
+    },
+    "overview": {
+      "title": "总平面图",
+      "module": "layout",
+      "actions": [
+        "组织全域现状与设计实物、红线和主要措施",
+        "配北针、比例、图例、节点和图幅导航",
+        "核全区范围与节点位置"
+      ],
+      "accept": "全局关系、图例和导航完整可读",
+      "modules": [
+        "layout",
+        "viewport_measures",
+        "waterline"
+      ],
+      "method_ids": [
+        "overview_sheet_index_mother",
+        "viewport_scale_before_paper_annotation"
+      ]
+    },
+    "division": {
+      "title": "分幅图",
+      "module": "layout",
+      "actions": [
+        "由总平分区建立图框和实际视口",
+        "按实际取景检查相邻幅连续覆盖，接缝避开路口、主要构造和密集尺寸组，核搭接与图号",
+        "核本幅职责和目录序号"
+      ],
+      "accept": "覆盖连续，重叠处各有职责，无空档、错接",
+      "modules": [
+        "layout",
+        "index"
+      ],
+      "method_ids": [
+        "overview_sheet_index_mother",
+        "sheet_catalog",
+        "sheet_frame_contents",
+        "sheet_seam_layout"
+      ]
+    },
+    "node": {
+      "title": "节点平面图",
+      "module": "geometry",
+      "actions": [
+        "从已定母稿提取节点",
+        "落道路接口、场地、绿岛、设施、岸线和材料",
+        "按本幅比例安排图例图名与相关索引"
+      ],
+      "accept": "节点与总平同址，现状与设计区分",
+      "modules": [
+        "geometry",
+        "layout",
+        "viewport_measures",
+        "waterline"
+      ],
+      "method_ids": [
+        "viewport_scale_before_paper_annotation"
+      ]
+    },
+    "paving": {
+      "title": "铺装与措施索引图",
+      "module": "index",
+      "actions": [
+        "分类材料、做法和有效铺装范围",
+        "对实物布索引与引出，查同幅同措施重复",
+        "核真实落点和详图图号"
+      ],
+      "accept": "每条索引落实际构件且能找到目标",
+      "modules": [
+        "index",
+        "hatch",
+        "text",
+        "object_relations"
+      ],
+      "method_ids": [
+        "index_first_placement_clearance",
+        "leader_index_text_end",
+        "index_volume_target",
+        "object_change_scope",
+        "view_occurrence_scope"
+      ]
+    },
+    "vertical": {
+      "title": "竖向索引图",
+      "module": "elevation",
+      "actions": [
+        "先核道路起终、交点、铺装中心和变坡控制的应标集合",
+        "按同地形面实测与设计条件定标高，坡段沿真实路长计算",
+        "按实际任务布坡向、剖切与做法索引，核落点和回指"
+      ],
+      "accept": "标高真点、坡向、剖位和承接图相符，按项目图种处理网格",
+      "modules": [
+        "elevation",
+        "index",
+        "text",
+        "object_relations"
+      ],
+      "method_ids": [
+        "same_surface_survey_priority",
+        "plan_elevation_style",
+        "road_grade_role_before_segmentation",
+        "grade_attachment",
+        "vertical_sheet_detail_index",
+        "formal_paper_typography",
+        "native_leader_elevation_font_chain",
+        "view_occurrence_scope"
+      ]
+    },
+    "dimensions": {
+      "title": "尺寸定位图",
+      "module": "dimension",
+      "actions": [
+        "按图种列控制边、实宽、测点及应标项，筛共边",
+        "全量按连续尺寸→审美→半径→审美→坐标→审美；简化按本批范围",
+        "按字高、字侧、实路缘和视口比例核排布，并反查应有集合"
+      ],
+      "accept": "角度、实长、半径、坐标角色正确，箭线和数字同幅可读",
+      "modules": [
+        "dimension",
+        "coordinate",
+        "text"
+      ],
+      "method_ids": [
+        "dimension_depth",
+        "signed_height_band",
+        "continuous_then_radius",
+        "coordinate_control_selection",
+        "formal_paper_typography"
+      ]
+    },
+    "plant": {
+      "title": "种植总平与分图",
+      "module": "tree",
+      "actions": [
+        "核树点、树种、组团成员及地被有效面",
+        "布树名株数、地被面积与串线；文字优先落草地、空地",
+        "查邻注及搭接，核实物和纸面"
+      ],
+      "accept": "树组数量与实物、面积和边界一致，各图幅可读",
+      "modules": [
+        "tree",
+        "groundcover",
+        "text",
+        "object_relations",
+        "plant_objects"
+      ],
+      "method_ids": [
+        "tree_group_membership",
+        "planting_labels_same_view",
+        "planting_road_clearance",
+        "formal_paper_typography",
+        "native_leader_elevation_font_chain",
+        "object_change_scope",
+        "groundcover_area_coverage",
+        "view_occurrence_scope",
+        "plant_role_layers"
+      ]
+    },
+    "table": {
+      "title": "苗木表与工程量表",
+      "module": "quantities",
+      "actions": [
+        "按有效实物或设计分区统计，去跨幅重复",
+        "列规格、单位、数量、备注及合计",
+        "与种植平面或对应工程措施交叉复算，实印核字高"
+      ],
+      "accept": "表、图、提量范围和单位一致",
+      "modules": [
+        "quantities",
+        "text",
+        "object_relations",
+        "groundcover"
+      ],
+      "method_ids": [
+        "tianzheng_default_label_style",
+        "groundcover_area_coverage",
+        "physical_planting_schedule",
+        "reverse_annotation_review"
+      ]
+    },
+    "section": {
+      "title": "设计断面",
+      "module": "terrain_section",
+      "actions": [
+        "按实地纵向定剖向与剖位，取真实相交顺序和桩距",
+        "同地形面取高程，分清实测、拟合和设计",
+        "画道路、平台、墙、岸坡等构造和衔接",
+        "按剖面母样作尺寸与标高，平剖互引"
+      ],
+      "accept": "断面能解释该处设计，与平面实物、标高和图号相符",
+      "modules": [
+        "terrain_grid",
+        "terrain_section",
+        "elevation",
+        "dimension",
+        "text"
+      ],
+      "method_ids": [
+        "terrain_grid_sources",
+        "section_reconstruct",
+        "section_native_roles",
+        "section_elevation_style",
+        "section_cut_end_symbols",
+        "formal_paper_typography",
+        "native_leader_elevation_font_chain"
+      ]
+    },
+    "standard": {
+      "title": "标准图",
+      "module": "drafting_standard",
+      "actions": [
+        "从标准图库按已选做法挑完整构造和适用变体",
+        "在模型空间按类别整理，按需用视口提取",
+        "核图名、比例、材料、尺寸和索引配对"
+      ],
+      "accept": "标准图可由本项目索引调用，保留真实构造和注释",
+      "modules": [
+        "drafting_standard",
+        "layout",
+        "text",
+        "index"
+      ],
+      "method_ids": [
+        "sheet_catalog",
+        "leader_index_text_end"
+      ]
+    },
+    "detail": {
+      "title": "工程详图",
+      "module": "dimension",
+      "actions": [
+        "从实物及冲突部位确定放大范围",
+        "按项目条件画平立剖、接口、材料与关键尺寸",
+        "核主图引出、编号和反向定位"
+      ],
+      "accept": "详图能解决具体构造或放样问题，比例可读",
+      "modules": [
+        "dimension",
+        "index",
+        "terrain_section"
+      ],
+      "method_ids": [
+        "construction_enlarged_detail",
+        "index_volume_target"
+      ]
+    },
+    "specialty": {
+      "title": "其他专业配套图",
+      "module": "discipline_linkage",
+      "actions": [
+        "核专业提供的依据与本次范围",
+        "按项目已定专项方法完成或接收正式页",
+        "核与总平、竖向及编号的接口"
+      ],
+      "accept": "专项图有明确作者、图号、版本与已协调的接口",
+      "modules": [
+        "discipline_linkage"
+      ],
+      "method_ids": []
+    },
+    "external": {
+      "title": "既有页纳入",
+      "module": "delivery",
+      "actions": [
+        "按目录定位源册页及版本",
+        "核图号、题名、页序和文件来源"
+      ],
+      "accept": "可冻结引用，保留原内容及来源",
+      "modules": [
+        "delivery"
+      ],
+      "method_ids": []
+    },
+    "links": {
+      "title": "跨图联查",
+      "module": "discipline_linkage",
+      "actions": [
+        "从目录反查实页，从实物反查应有表达",
+        "核平剖、图表、跨专业索引和号段",
+        "按变化找应复拍图位"
+      ],
+      "accept": "已核关联页齐全，未解决事项按图号记录",
+      "modules": [
+        "discipline_linkage",
+        "index",
+        "object_relations",
+        "layout"
+      ],
+      "method_ids": [
+        "index_volume_target",
+        "object_change_scope",
+        "view_occurrence_scope",
+        "sheet_frame_contents"
+      ]
+    },
+    "print": {
+      "title": "正式出纸",
+      "module": "layout",
+      "actions": [
+        "从同版命名设置按实际图号打印",
+        "核纸幅、比例、CTB、图签及实际成功页",
+        "回执逐页关联保存版本"
+      ],
+      "accept": "实际页码集合与应印集合一致，局部改只更新受影响页",
+      "modules": [
+        "layout",
+        "text"
+      ],
+      "method_ids": [
+        "viewport_scale_before_paper_annotation",
+        "note_plot_color",
+        "formal_paper_typography"
+      ]
+    },
+    "review": {
+      "title": "同版独立校审",
+      "module": "visual_review",
+      "actions": [
+        "按任务原要求独立核覆盖、设计关系与纸面",
+        "集中退回缺陷及影响范围",
+        "核返修稿与沿用页的来源"
+      ],
+      "accept": "约定范围有同版结论，遗留问题有归属",
+      "modules": [
+        "visual_review",
+        "text",
+        "object_relations",
+        "layout"
+      ],
+      "method_ids": [
+        "intermediate_review_views",
+        "formal_paper_typography",
+        "native_leader_elevation_font_chain",
+        "reverse_annotation_review",
+        "sheet_frame_contents"
+      ]
+    },
+    "release": {
+      "title": "合订交付与归档",
+      "module": "delivery",
+      "actions": [
+        "按已核目录合订、更新书签",
+        "比对自绘页及引用页，归集DWG、参照和约定成果",
+        "记录发布版本及后续自然返修"
+      ],
+      "accept": "目录、图册、源文件及发布版一一对应",
+      "modules": [
+        "delivery",
+        "layout"
+      ],
+      "method_ids": [
+        "sheet_catalog"
+      ]
+    }
+  },
+  "dimension_modes": {
+    "轻量": [
+      "continuous_dimension_layout",
+      "coordinate_layout",
+      "joint_display"
+    ],
+    "全量": [
+      "continuous_dimension_layout",
+      "continuous_visual",
+      "radius_layout",
+      "radius_visual",
+      "coordinate_layout",
+      "joint_display"
+    ],
+    "连续及坐标": [
+      "continuous_dimension_layout",
+      "continuous_visual",
+      "coordinate_layout",
+      "joint_display"
+    ]
+  },
+  "dimension_phases": {
+    "continuous_dimension_layout": {
+      "modules": [
+        "dimension",
+        "object_relations"
+      ],
+      "method_ids": [
+        "dimension_depth",
+        "dimension_interval_coverage",
+        "road_width_local_center",
+        "object_change_scope",
+        "dimension_viewport_fragments"
+      ]
+    },
+    "continuous_visual": {
+      "modules": [
+        "dimension",
+        "text"
+      ],
+      "method_ids": [
+        "signed_height_band",
+        "dimension_extension_paper_length",
+        "formal_paper_typography",
+        "issued_dimension_marks",
+        "dimension_viewport_fragments",
+        "dimension_text_in_place"
+      ]
+    },
+    "radius_layout": {
+      "modules": [
+        "dimension",
+        "object_relations"
+      ],
+      "method_ids": [
+        "radius_first_arrow",
+        "continuous_then_radius",
+        "object_change_scope",
+        "dimension_viewport_fragments"
+      ]
+    },
+    "radius_visual": {
+      "modules": [
+        "dimension",
+        "text"
+      ],
+      "method_ids": [
+        "radius_text_attachment",
+        "dimension_same_view_glyphs",
+        "formal_paper_typography",
+        "issued_dimension_marks",
+        "dimension_viewport_fragments"
+      ]
+    },
+    "coordinate_layout": {
+      "modules": [
+        "coordinate",
+        "object_relations"
+      ],
+      "method_ids": [
+        "coordinate_control_selection",
+        "object_change_scope"
+      ]
+    },
+    "joint_display": {
+      "modules": [
+        "coordinate",
+        "text"
+      ],
+      "method_ids": [
+        "coordinate_first_placement_clearance",
+        "formal_paper_typography"
+      ]
+    }
+  },
+  "family_aliases": {
+    "图纸目录": "sheet_index",
+    "总图": "overview",
+    "分幅索引图": "division",
+    "铺装索引图": "paving",
+    "坐标尺寸定位图": "dimensions",
+    "断面图": "section",
+    "大样图": "detail",
+    "工程详图": "detail",
+    "种植平面图": "plant",
+    "苗木表": "table",
+    "工程量表": "table",
+    "配套专业图": "specialty"
+  }
+}

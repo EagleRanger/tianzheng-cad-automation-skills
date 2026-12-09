@@ -256,5 +256,15 @@
     "state": "original checklist CAD_WORKFLOW_V1",
     "no_second_ledger": true,
     "direct_review_packet": true
+  },
+  "source_snapshot": "2026-11-20 internal portable candidate",
+  "review_and_dispatch": {
+    "contract": "cad_runtime/shared_dispatch_contract.py",
+    "first_publication": "cad_runtime/submission.py",
+    "receipt_observation": "cad_runtime/receipts.py",
+    "original_clause_and_direct_packet": "cad_runtime/project_flow.py",
+    "existing_native_delivery_hook_adapter": "cad_runtime/management_receipts.py",
+    "hook_registration_shipped": false,
+    "old_requests_replayed": false
   }
 }

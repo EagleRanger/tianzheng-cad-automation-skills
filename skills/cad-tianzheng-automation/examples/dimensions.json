@@ -1,0 +1,33 @@
+{
+  "sheets": [
+    {
+      "view": "P-02",
+      "families": [
+        "dimension"
+      ]
+    }
+  ],
+  "requested_roles": [
+    "linear",
+    "included_angle_deg",
+    "radius"
+  ],
+  "features": [
+    {
+      "source": "D1",
+      "segment": 0,
+      "kind": "line",
+      "views": [
+        "P-02"
+      ]
+    },
+    {
+      "source": "D1",
+      "segment": 1,
+      "kind": "arc",
+      "views": [
+        "P-02"
+      ]
+    }
+  ]
+}

@@ -5,6 +5,38 @@ import re
 from pathlib import Path
 
 
+RESULT_RECORD = re.compile(
+    r'^(?:- )?(?:执行结果|执行后态|执行过程|现场执行进展|当前执行进展|'
+    r'校审结果|校审初核|校审复审|校审最终图形通过|校审排布诊断|'
+    r'管理追源|本批最新授权与执行接口|后续研发)'
+    r'(?:（[^）]*）)?[：:]')
+
+
+def requirement_intent(block):
+    """Hash instruction lines, not formatting, results or labelled routing notes.
+
+    Keep corrections wherever they occur, including after an execution result.
+    Engineering source notes (e.g. 校审核量) are intentionally not result labels.
+    """
+    lines=[];result=False
+    for line in re.sub(r'\r+\n?', '\n', block).splitlines():
+        if RESULT_RECORD.match(line):
+            result=True
+            continue
+        if result and (not line.strip() or line.startswith(('  ', '\t'))):
+            continue
+        result=False
+        if line.strip():
+            lines.append(re.sub(r'\[[ xX]\]', '[ ]', line).rstrip())
+    return '\n'.join(lines)
+
+
+def revision_matches(spec, revision):
+    """Legacy equivalence is explicit, scoped and invalidated by changed intent."""
+    return bool(spec) and bool(revision) and (
+        revision == spec['revision'] or revision in spec.get('equivalent_revisions', []))
+
+
 def requirement_blocks(checklist, flow):
     """Current numbered human feedback only; result notes do not change intent."""
     batch = flow.get('active_batch', {})
@@ -19,8 +51,7 @@ def requirement_blocks(checklist, flow):
         if key in blocks:
             raise ValueError('REQUIREMENT_ID_DUPLICATED:' + key)
         block = text[match.start():matches[i+1].start() if i+1 < len(matches) else len(text)]
-        block = re.split(r'^- 执行结果：', block, maxsplit=1, flags=re.M)[0]
-        blocks[key] = re.sub(r'\[[ xX]\]', '[ ]', block).strip()
+        blocks[key] = requirement_intent(block)
     return blocks
 
 
@@ -72,7 +103,7 @@ def source_text(checklist, flow):
     batch = flow.get('active_batch')
     if not batch:
         return None
-    text = Path(checklist).read_text(encoding='utf-8-sig').replace('\r\n', '\n')
+    text = re.sub(r'\r+\n?', '\n', Path(checklist).read_bytes().decode('utf-8-sig'))
     start, end = batch['start_marker'], batch['end_marker']
     starts=list(re.finditer(r'^'+re.escape(start)+r'[^\n]*$',text,re.M))
     ends=list(re.finditer(r'^'+re.escape(end)+r'[^\n]*$',text,re.M))
@@ -93,8 +124,15 @@ def contract(checklist, flow, node=None):
     if blocks is not None:
         ids = (node or {}).get('requirement_ids', list(blocks))
         text = json.dumps({k: blocks[k] for k in ids}, ensure_ascii=False, sort_keys=True)
+    else:
+        ids = (node or {}).get('requirement_ids', [])
+        text = requirement_intent(text)
+    revision = hashlib.sha256(text.encode('utf-8')).hexdigest()
+    equivalent = [m['from'] for m in batch.get('revision_migrations', [])
+                  if m.get('to') == revision and m.get('required_ids') == sorted(ids)]
     return {'batch': batch['id'], 'source': str(Path(checklist).resolve()),
-            'revision': hashlib.sha256(text.encode('utf-8')).hexdigest(),
+            'revision': revision, 'revision_format': 'instruction-lines-v2',
+            'equivalent_revisions': equivalent,
             'read_command': f'python -X utf8 "{Path(checklist).parent / "接续读取.py"}" --batch current',
             'required_ids': (node or {}).get('requirement_ids', []),
             'acceptance_checks': (node or {}).get('acceptance_checks', {}),
@@ -102,6 +140,18 @@ def contract(checklist, flow, node=None):
             'review_policy': batch.get('review_policy', {}),
             'user_confirmation': batch.get('user_confirmation', 'pending'),
             'retention': '用户确认前原意见/截图/执行和校审结果均保留；内部PASS不代表用户确认。'}
+
+
+def compact_contract(value, node=None):
+    """Transport a source pointer, not a second copy of the requirements."""
+    if not value:
+        return value
+    result = {k: value[k] for k in ('batch', 'source', 'revision', 'required_ids',
+                                   'read_command', 'user_confirmation') if k in value}
+    if node:
+        result['read_command'] = (f'python -X utf8 "{Path(value["source"]).parent / "接续读取.py"}" '
+                                  f'--node {node["id"]}')
+    return result
 
 
 def validate_results(node, role, evidence, flow):

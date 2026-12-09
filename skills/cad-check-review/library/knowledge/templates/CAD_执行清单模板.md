@@ -33,7 +33,7 @@
 |---|---|---|
 | 待填 | 待填 | 待填 |
 
-按[关联矩阵](../project_guides/CAD_DESIGN_CHANGE_ASSOCIATED_REVIEW.md)筛选本轮相关项，不复制整套规范。几何变化先核源及接口，再核依赖填充/标注/数量；纯编号只核相应引用。
+按[关联矩阵](<../project_guides/CAD_DESIGN_CHANGE_ASSOCIATED_REVIEW.md>)筛选本轮相关项，不复制整套规范。几何变化先核源及接口，再核依赖填充/标注/数量；纯编号只核相应引用。
 
 ## 检查与结束
 

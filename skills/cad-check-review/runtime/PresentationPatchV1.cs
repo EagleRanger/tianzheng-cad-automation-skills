@@ -18,6 +18,7 @@ public class PresentationPatchV1 {
  static string Content(Entity e){return e is DBText?((DBText)e).TextString:e is MText?((MText)e).Contents:NativeTDbTextV1.Supports(e)?NativeTDbTextV1.Content(e):NativeTitleTextV1.Content(e);}
  public static string Snapshot(Database db,Job job,bool omitChanges){
   var rows=new SortedDictionary<string,object>();using(var tr=db.TransactionManager.StartTransaction()){
+   if(job.layout=="Model"&&job.texts!=null){foreach(var edit in job.texts){var e=(Entity)tr.GetObject(Id(db,edit.handle),OpenMode.ForRead);rows["text:"+edit.handle.ToUpperInvariant()]=NativeDbTextFormatV1.Has(edit)?NativeDbTextFormatV1.Snapshot((DBText)e,edit,!omitChanges):edit.name_style!=null||edit.scale_style!=null||edit.name_height!=null||edit.scale_height!=null?NativeTitleTextV1.StyleSnapshot(e,!omitChanges,edit.name_style,edit.scale_style,edit.name_height,edit.scale_height):Text(e,!omitChanges);}return J.Serialize(rows);}
    if(NativeTDbTextV1.Only(job.texts)){foreach(var edit in job.texts){var e=(Entity)tr.GetObject(Id(db,edit.handle),OpenMode.ForRead);rows["text:"+edit.handle.ToUpperInvariant()]=NativeTDbTextV1.Snapshot(e,!omitChanges);}return J.Serialize(rows);}
    foreach(ObjectId id in (LayerTable)tr.GetObject(db.LayerTableId,OpenMode.ForRead)){var l=(LayerTableRecord)tr.GetObject(id,OpenMode.ForRead);rows["layer:"+l.Handle.ToString()]=new{name=l.Name,color=l.Color.ToString(),off=l.IsOff,frozen=l.IsFrozen,locked=l.IsLocked,plot=l.IsPlottable};}
    var layouts=(DBDictionary)tr.GetObject(db.LayoutDictionaryId,OpenMode.ForRead);foreach(DBDictionaryEntry pair in layouts){var l=(Layout)tr.GetObject(pair.Value,OpenMode.ForRead);if(l.ModelType)continue;foreach(ObjectId id in (BlockTableRecord)tr.GetObject(l.BlockTableRecordId,OpenMode.ForRead)){
@@ -28,9 +29,9 @@ public class PresentationPatchV1 {
   }return J.Serialize(rows);
  }
  static void Trace(Job job,string stage){if(!String.IsNullOrEmpty(job.receipt))File.WriteAllText(job.receipt+".progress.json",J.Serialize(new{stage=stage,utc=DateTime.UtcNow.ToString("o")}));}
- public static object Apply(Database db,Job job,string kind,Action mutate,Action onCommitted=null){using(var nativeContentGuard=NativeTDbTextV1.Watch(db,job.texts))using(var dbTextGuard=NativeDbTextFormatV1.Watch(db,job.texts)){
+ public static object Apply(Database db,Job job,string kind,Action mutate,Action onCommitted=null){using(var nativeContentGuard=job.layout=="Model"&&job.texts!=null?new NativeTDbTextV1.Guard(db,job.texts):NativeTDbTextV1.Watch(db,job.texts))using(var dbTextGuard=NativeDbTextFormatV1.Watch(db,job.texts)){
   var hasStyles=(job.texts??new BoundCadEditsV6.TextEdit[0]).Any(t=>NativeDbTextFormatV1.Has(t)||t.name_style!=null||t.scale_style!=null||t.name_height!=null||t.scale_height!=null);var originalStyles=hasStyles?NativeTextStylesV1.Snapshot(db):null;Trace(job,"snapshot_before");string before=Snapshot(db,job,true);using(var tr=db.TransactionManager.StartTransaction()){
-   var owner=BoundCadEditsV6.Space(tr,db,job.layout);Need(job.layout!="Model","PAPER_LAYOUT_REQUIRED");
+   var owner=BoundCadEditsV6.Space(tr,db,job.layout);Need(kind=="text_patch"||job.layout!="Model","PAPER_LAYOUT_REQUIRED");
    if(kind=="viewport_freeze"){
     Need(job.freezes!=null&&job.freezes.Length>0&&job.freezes.Select(f=>f.handle.ToUpperInvariant()+"|"+f.layer).Distinct().Count()==job.freezes.Length,"UNIQUE_VIEWPORT_LAYER_PAIRS_REQUIRED");var lt=(LayerTable)tr.GetObject(db.LayerTableId,OpenMode.ForRead);
     foreach(var f in job.freezes){var v=tr.GetObject(Id(db,f.handle),OpenMode.ForRead) as Viewport;Need(v!=null&&v.Number!=1&&v.OwnerId==owner&&lt.Has(f.layer),"VIEWPORT_LAYER_IDENTITY");Need(v.GetFrozenLayers().Cast<ObjectId>().Contains(lt[f.layer])==f.before,"VIEWPORT_LAYER_STATE_CHANGED");}

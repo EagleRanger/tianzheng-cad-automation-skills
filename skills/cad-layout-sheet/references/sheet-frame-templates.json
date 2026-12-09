@@ -1,0 +1,299 @@
+{
+  "version": 1,
+  "evidence": "@library/reports/20261127_图框图种模板/成熟施工图提取.json",
+  "common": {
+    "图签件": [
+      "图框实例与内外框",
+      "工程名、分项或子项",
+      "正式图名与完整图号",
+      "阶段、专业、日期",
+      "本母样设有的设计、校核、审查、核定等签署栏，署名取本项目",
+      "比例所在栏按实际框式填写"
+    ],
+    "图内题名": "每幅按用途绑定 TDbDrawingName 或母样已验证的原生题名。一个图框中每个独立图位分别带自己的标题、比例与下划线。总题名、子图题名和图签所占的栏位分别核。",
+    "定位": "在内框局部轴 e、f 中保存距参照边的纸面毫米值。图号和题名按本格对齐，图内标题按图位，网格注靠该图题，基准说明在本图备注区。指北针取本图实际北向。",
+    "联动": "卷/专业 + 稳定图页键认图；由当前目录取正式图名、图号、卷内顺序。分图 i/n 按同一图种的实际系列取序。改号复核索引来向、分幅框、命名出图和文件名。",
+    "纸面": [
+      "A3 横版 420×297 mm；样例园区甲同型内框 390×287 mm。",
+      "A2 名义尺寸 594×420 mm。该公司标准 A2 内框、图签格和偏距待用户给母框。",
+      "A0 名义尺寸 1189×841 mm；有指定实图框时按其内框、窗口和图签取数。A1 为 841×594 mm，A4 为 297×210 mm。旋转随当前母框。"
+    ],
+    "出图": "尺度取实际有效视口和出纸窗口。多比例、旋转、裁切与压缩输出按本幅分别核；目录序号、图号末位及 PDF 物理页分别记录。"
+  },
+  "families": {
+    "sheet_index": {
+      "title": "图纸目录",
+      "content": "每页实际图号、图名、卷内序号、图幅，按母表填写比例和备注",
+      "conditional": "分册与续页表头、来源专业、同号异册的承接",
+      "check": "核纸幅、实出顺序和目录与图签双向对应"
+    },
+    "notes": {
+      "title": "设计说明",
+      "content": "设计依据、坐标高程系统、设计标高所指面、适用单位与图纸范围",
+      "conditional": "工程概况、材料做法及分专业说明取本项目依据",
+      "check": "到测绘或设计依据复核每个基准"
+    },
+    "overview": {
+      "title": "总平面图",
+      "content": "实际工程范围、主要设施、图名比例、方向",
+      "conditional": "图例、分区、适用的分幅框和真实承接图号",
+      "check": "本图能定位全场和后续分图"
+    },
+    "division": {
+      "title": "分幅索引及分幅图",
+      "content": "总索引画实际覆盖框、分幅号和承接图；分图画本幅内容及 i/n",
+      "conditional": "定位小图、相邻搭接索引依本系列母样加；母样采用单/双圈时填对应目标",
+      "check": "从每框反查所指图号和真实视口边界，再从目录反查回框"
+    },
+    "node": {
+      "title": "节点平面图",
+      "content": "节点范围、实物、图内题名和局部比例",
+      "conditional": "局部放大、剖切位、材料或尺寸依本幅职责",
+      "check": "在总平找到本节点及目标图号"
+    },
+    "paving": {
+      "title": "铺装与做法索引图",
+      "content": "可见铺装边、材料或做法、原生索引实际落点和目标图号",
+      "conditional": "地面组合、共同材料的多落点、承接标准图或详图",
+      "check": "按同一物理构造及图幅查漏和重复"
+    },
+    "vertical": {
+      "title": "竖向索引/标高图",
+      "content": "道路起止、交点、真实变坡和铺装中心的设计标高，坡向与坡度、适用的做法或剖切索引",
+      "conditional": "路口放样坐标、排水控制和搭接导航按本幅职责",
+      "check": "标高依据、真测点和显示三角匹配，索引指实际构件且有承接页"
+    },
+    "dimensions": {
+      "title": "网格尺寸定位图",
+      "content": "按轻量或全量生成本幅网格、尺寸及控制坐标，网格备注随实值",
+      "conditional": "实际测量角色决定直长、角度、沿线长、半径和注密度；可研初设按已定退让次序，施工图排不下转详图",
+      "check": "真正源段和每个标注双向核。角度带度号，弧长仅在设计需量长时使用。"
+    },
+    "section": {
+      "title": "断面/剖面图",
+      "content": "对应编号、切向、现状与设计地形、真实构件、断面标高及水平/竖向尺寸",
+      "conditional": "高程/里程坐标系或双向比例、构造详图引注按本图",
+      "check": "平面切位和断面号对应；高程取值与竖向图相符，采用断面母样"
+    },
+    "standard": {
+      "title": "标准图",
+      "content": "原构造分组、各大样序号、配套原生图名和各自比例、尺寸与材料说明",
+      "conditional": "重复构造入同一模型库，由布局视口按实际用途取用",
+      "check": "核圈号、题名、所指详图及纸面实距"
+    },
+    "detail": {
+      "title": "工程详图",
+      "content": "实际构造及连接、细部尺寸、标高/材料说明、本图序号、对应比例",
+      "conditional": "剖视、节点变体、局部放大、上级图号",
+      "check": "由主图的索引可到本页的具体图位"
+    },
+    "plant": {
+      "title": "种植平面及分图",
+      "content": "实际树组及株数、地被净面积、种植范围与图例",
+      "conditional": "现状保留、树表、定位及分幅索引按本幅职责；种植索引页只取其索引职责",
+      "check": "树组成员、填充有效净面积、纸面标和表同版互核"
+    },
+    "table": {
+      "title": "苗木表与工程量表",
+      "content": "表题、列名、单位、数量来源、分类及图例",
+      "conditional": "规格、用量、备注及续表按专业母样",
+      "check": "实物先去重；模型和多幅显示仅统计一次"
+    },
+    "specialty": {
+      "title": "其他专业配套图",
+      "content": "已确定专业图种、该专业图签及施工所需表达",
+      "conditional": "具体注项、单位、符号和专用图层从该专业正式母页取得",
+      "check": "引用来源、责任专业和本册落位明确"
+    }
+  },
+  "notes": {
+    "grid": {
+      "fields": [
+        "grid_x",
+        "grid_y",
+        "grid_unit"
+      ],
+      "pattern": "注：网格以{grid_x}{grid_unit}×{grid_y}{grid_unit}规格表示",
+      "position": "对应平面图名下方，独立于同页的剖面题名",
+      "source": "样例园区甲 B29 原图题正下方“注：网格以2m×2m规格表示”，2m仅属该图。"
+    },
+    "dimension_unit": {
+      "fields": [
+        "dimension_unit"
+      ],
+      "pattern": "尺寸单位为{dimension_unit}。",
+      "position": "本幅网格或尺寸注释区，若正式说明已采用集中注释，写清所引用说明页",
+      "source": "样例园区甲 14C2—14CE、样例园区乙 3776A—37776。两套原说明均以 m 表达总图、mm 表达详图，均限定“未特别注明”。本图单位由项目及图位决定。"
+    },
+    "coordinate": {
+      "fields": [
+        "coordinate_system",
+        "coordinate_unit",
+        "axis_order"
+      ],
+      "pattern": "本图坐标采用{coordinate_system}，坐标单位为{coordinate_unit}，{axis_order}。",
+      "position": "本幅备注区；轴序与十字实际原生显示核对",
+      "source": "坐标系统取测绘或设计依据；轴序由实际工程标注确认"
+    },
+    "elevation": {
+      "fields": [
+        "elevation_datum",
+        "elevation_unit",
+        "level_surface"
+      ],
+      "pattern": "高程采用{elevation_datum}，标高单位为{elevation_unit}，设计标高表示{level_surface}。",
+      "position": "本幅备注区；同页多种基面分别写明",
+      "source": "样例园区甲、样例园区乙设计说明的可变字段；数值、基准和完成面按本项目"
+    }
+  },
+  "stroke_profiles": {
+    "yangqi_overview_coverage": {
+      "role": "overview_coverage",
+      "context": "样例园区甲 B区索引平面图 B01 中的正式分幅范围",
+      "space": "model",
+      "layer": "0-600图框",
+      "entity": "LWPOLYLINE",
+      "color_aci": 6,
+      "entity_linetype": "DASH",
+      "pattern": [
+        0.25,
+        -0.1
+      ],
+      "entity_ltscale": 1,
+      "ltscale": 10,
+      "psltscale": 1,
+      "geometric_width_model": 0.5,
+      "model_unit": "m",
+      "entity_lineweight": "ByLayer",
+      "layer_lineweight": "Default",
+      "pdf_dash_mm": 2.5,
+      "pdf_gap_mm": 1,
+      "geometry": "矩形的第五点回到起点。按实际裁剪和相机取范围。",
+      "source": "样例园区甲主图 360C、36A6—36AD；B01 实印。",
+      "pdf_ink_mm_first_frame": 0.17,
+      "pdf_ink_mm_observed_range": [
+        0.127,
+        0.169
+      ],
+      "viewport_paper_mm_per_model_unit": 0.3,
+      "observed_page": "B01 总索引实印；9个框逐一对位，每框上边测得21段墨迹。图内印注比例 1:3000，实测视口另记。"
+    },
+    "yangqi_model_guide": {
+      "role": "model_guide",
+      "context": "样例园区甲模型中的辅助分幅框",
+      "space": "model",
+      "layer": "00-分幅",
+      "entity_linetype": "ByLayer",
+      "effective_linetype": "Continuous",
+      "geometric_width_model": 0,
+      "layer_lineweight": "Default",
+      "source": "样例园区甲 20 个四顶点闭合框；用作辅助图元的候选，正式索引按 B01 核。"
+    },
+    "nanyang_paper_coverage": {
+      "role": "overview_coverage",
+      "context": "样例园区乙园建原分幅图的4个纸空间矩形及同源四张网格图；布局内保留原尺寸，目标图上按纸面核墨迹。",
+      "space": "paper",
+      "layer": "00-框",
+      "entity_linetype": "DASH",
+      "layer_linetype": "DOTE",
+      "pattern": [
+        0.25,
+        -0.1
+      ],
+      "entity_ltscale": 1,
+      "ltscale": 1000.0,
+      "psltscale": 1.0,
+      "entity_lineweight": "ByLayer",
+      "layer_lineweight": "Default",
+      "source": "样例园区乙原园建 1BA47、1BE17、1BE18、1BE19。",
+      "geometric_width_paper_mm": 0.5
+    }
+  },
+  "source_policy": "优先本项目明确采用的成熟施工图及用户修订。共用示例取样例园区甲、样例园区乙等既有施工图，同角色匹配后再套参数。样例园建工程初设仅用于发现差异和回归。",
+  "frame_profiles": {
+    "yangqi_a3_landscape": {
+      "source": "样例园区甲园建工程 A3 原块 frame_A3L1HL_a3a4-block-sdy；子块 a3a4-block-sdy。",
+      "paper_mm": [
+        420,
+        297
+      ],
+      "inner_mm": [
+        390,
+        287
+      ],
+      "frame_origin": "内框左下",
+      "outer_relative_mm": [
+        -25,
+        -5,
+        395,
+        292
+      ],
+      "title_block_origin_mm": [
+        240,
+        0
+      ],
+      "title_block_size_mm": [
+        150,
+        45
+      ],
+      "cell_coordinates": "相对图签左下的 [x0,y0,x1,y1]，纸面 mm。文字按母样格内锚点、字体和对齐插入。",
+      "cells": {
+        "project_name": [
+          65,
+          18,
+          120,
+          30
+        ],
+        "title": [
+          65,
+          6,
+          150,
+          18
+        ],
+        "code": [
+          77,
+          0,
+          120,
+          6
+        ],
+        "date": [
+          132,
+          0,
+          150,
+          6
+        ],
+        "stage": [
+          120,
+          24,
+          150,
+          30
+        ],
+        "discipline": [
+          120,
+          18,
+          150,
+          24
+        ],
+        "company": [
+          0,
+          30,
+          120,
+          45
+        ],
+        "certificate": [
+          120,
+          30,
+          150,
+          37.5
+        ],
+        "design_signatures": [
+          0,
+          0,
+          65,
+          30
+        ]
+      },
+      "drawing_title": "图内标题位置独立于图签。按每个图位母样和纸面实际剩余空间定位。"
+    }
+  }
+}

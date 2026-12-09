@@ -7,23 +7,25 @@ local operation from being recorded as completion of whole-base replacement.
 import hashlib,json,re,os
 from pathlib import Path
 from .common import check
-from .review_contract import contract, validate_results, bind_corrections, bind_requirements
+from .dispatch_contract import contract_module
+from .review_contract import contract, compact_contract, validate_results, bind_corrections, bind_requirements, revision_matches
 from .scoped_waits import selection,open_questions
 
 START='<!-- CAD_WORKFLOW_V1\n'
 END='\nCAD_WORKFLOW_V1 -->'
-EVENTS={'工程待核':'校审','图面送审':'校审','返修复核':'校审',
-        '返修差异':'执行','程序故障':'管理','模块反馈':None,'整项结论':'管理','用户取舍':'管理',
+EVENTS={'工程待核':'校审','校审判定':'执行','图面送审':'校审','返修复核':'校审',
+        '返修差异':'执行','程序故障':'管理','模块反馈':None,'整项结论':'管理','结论撤回':'管理','用户取舍':'管理','用户补充':'管理',
         '接口交付执行':'执行','接口交付校审':'校审'}
-SENDERS={'工程待核':{'执行'},'图面送审':{'执行'},'返修复核':{'执行'},
+SENDERS={'工程待核':{'执行'},'校审判定':{'校审'},'图面送审':{'执行'},'返修复核':{'执行'},
          '返修差异':{'校审'},'程序故障':{'执行','校审'},'模块反馈':{'执行','校审'},
-         '整项结论':{'校审'},'用户取舍':{'执行','校审'},
+         '整项结论':{'校审'},'结论撤回':{'校审'},'用户取舍':{'执行','校审'},'用户补充':{'执行','校审'},
          '接口交付执行':{'管理'},'接口交付校审':{'管理'}}
 
 MANAGER_SELF_CHECK='管理自测只核接口调用、字段写入读回、保存及保护项，完成即交入口；不打开测试图或生产图判断效果。图纸定位、来源、范围及表达由执行/校审在原任务核验，已有截图只作证据交回，不新增管理放行。'
+REPAIR_SCOPE='返修须对应原验收条款及实际偏差；建议不能反向改写要求或阻塞交付。撤回建议不能撤销已确认要求或删去原有字段。范围内实现与必要技术依赖直接处理；额外审美、改色淡显、图纸目录等未获采纳的建议只留原审查记录。共用依据：references/construction-drawing-workflow.md#cad-repair-scope'
 
 def role_boundary():
-    return '执行负责修改、保存和自检；校审独立核工程与图面，差异直接交执行。普通模块通过和经验留原证据；仅需管理实际处理的接口困难、能力缺口或程序故障才通过packet生成发送目标；普通保存/对象/位置进展不发管理，另接整项结果和用户设计取舍。'+MANAGER_SELF_CHECK
+    return '执行负责修改、保存和自检；校审独立核工程与图面，差异直接交执行。普通模块通过和经验留原证据；仅需管理实际处理的接口困难、能力缺口或程序故障才通过packet生成发送目标；普通保存/对象/位置进展不发管理，另接整项结果、用户设计取舍和带原消息出处的明确用户补充登记。'+MANAGER_SELF_CHECK+REPAIR_SCOPE
 
 def read_flow(checklist):
     data=Path(checklist).read_bytes();text=re.sub(r'\r+\n?', '\n', data.decode('utf-8-sig'))
@@ -39,25 +41,35 @@ def current(checklist):
     flow=read_flow(checklist)[-1]
     pending=pending_nodes(checklist,flow)
     selected=selection(checklist,flow,pending);available=selected['next']
-    result={'scope':flow['scope'],**selected,'nodes':flow['nodes'],'pending_count':len(pending)}
+    result={'scope':flow['scope'],**selected,'nodes':flow['nodes'],'pending_count':len(pending),'review_scope':REPAIR_SCOPE}
     result['continuation']={'action':'CONTINUE_CURRENT_OWNER' if available else ('REVISIT_DEFERRED' if pending else 'RETURN_FOR_USER_REVIEW'),
         'may_stop_for_partial_result':False,
-        'before_finish':'python -X utf8 任务流程.py finish-check --role <执行或校审>',
+        'before_finish':'使用本次 complete 返回的 finish_check；没有本次完成回执或要求已变时才单独运行 finish-check。',
         'rule':'补充、纠正、接口交付不暂停原任务；记录后继续当前未完节点。仅真实用户暂停、权限/外部依赖或已完成本次责任交接才结束；局部阻碍不阻断独立项。'}
     if flow.get('active_batch'):
         result['requirements']=contract(checklist,flow,available[0] if available else None)
     return result
 
+def compact_current(value):
+    """Default CLI projection. Full state remains available to validators/API."""
+    result={k:v for k,v in value.items() if k not in ('nodes','next','requirements')}
+    result['next']=[{k:n[k] for k in ('id','owner','title','after','state','requirement_ids',
+        'runnable_ids','deferred_ids','completed_ids') if k in n} for n in value['next']]
+    result['requirements']=compact_contract(value.get('requirements'),
+        value['next'][0] if value['next'] else None)
+    return result
+
+
 def pending_nodes(checklist,flow):
     """One freshness/coverage decision for next, completion and finish-check."""
     pending=[]
     for node in flow['nodes']:
-        revision=(contract(checklist,flow,node) or {}).get('revision')
+        spec=contract(checklist,flow,node)
         reason=None
         if node.get('state')!='done':reason='未完成'
         elif node.get('requirement_ids'):
             evidence=node.get('evidence',{})
-            if evidence.get('requirements_revision')!=revision:reason='完成证据未覆盖最新意见'
+            if not revision_matches(spec,evidence.get('requirements_revision')):reason='完成证据未覆盖最新意见'
             else:
                 try:validate_results(node,node['owner'],evidence,flow)
                 except (ValueError,KeyError):reason='逐条结果不完整或未通过'
@@ -75,8 +87,13 @@ def pending_nodes(checklist,flow):
 def finish_check(checklist,role):
     """End-of-work check from the existing MD only; no manager approval or timer."""
     check(role in ('执行','校审','管理'),'EXECUTION_OR_REVIEW_ROLE_REQUIRED')
-    flow=read_flow(checklist)[-1];revision=(contract(checklist,flow) or {}).get('revision')
-    pending=pending_nodes(checklist,flow)
+    flow=read_flow(checklist)[-1]
+    return finish_result(checklist,role,flow,pending_nodes(checklist,flow))
+
+
+def finish_result(checklist,role,flow,pending):
+    """Reuse the just-validated completion state; do not require a second CLI pass."""
+    revision=(contract(checklist,flow) or {}).get('revision')
     selected=selection(checklist,flow,pending);ready=selected['next']
     mine=[n for n in ready if n['owner']==role]
     action='READY_FOR_USER_REVIEW' if not pending else ('CONTINUE' if mine else ('DIRECT_HANDOFF' if ready else 'REVISIT_DEFERRED'))
@@ -163,12 +180,68 @@ def route(event,sender,state):
     check(event in EVENTS and sender in SENDERS[event],'EVENT_SENDER_MISMATCH')
     role=EVENTS[event]
     if role is None:return {'event':event,'sender':sender,'recipient_role':None}
-    return {'event':event,'sender':sender,'recipient_role':role,'threadId':destinations(state)[role],'hostId':'local'}
+    roles=destinations(state)
+    if event=='用户取舍' and sender=='执行':
+        role='校审'
+    events={'工程待核':'execution_question','校审判定':'review_instruction','图面送审':'execution_result','返修复核':'execution_result',
+            '返修差异':'business_request','程序故障':'shared_interface_failure',
+            '整项结论':'review_complete','结论撤回':'scope_change','用户取舍':'needs_user_choice',
+            '用户补充':'scope_change','接口交付执行':'business_request','接口交付校审':'execution_result'}
+    decision=contract_module().route_event(events[event],
+        {'executor':roles['执行'],'reviewer':roles['校审'],'project':roles['管理'],
+         'origin':roles[sender],'shared_owner':roles['管理']})
+    check(decision['disposition']=='dispatch' and decision['target_thread_id']==roles[role],
+          'SHARED_ROLE_ROUTE_MISMATCH')
+    return {'event':event,'sender':sender,'recipient_role':role,'threadId':decision['target_thread_id'],'hostId':'local'}
+
+def whole_review_scope(flow,node_id):
+    """Explicit reviewed stage plus its prerequisites; later stages stay pending."""
+    nodes={n['id']:n for n in flow['nodes']}
+    check(isinstance(node_id,str) and node_id in nodes,'WHOLE_REVIEW_NODE_UNKNOWN')
+    selected=nodes[node_id]
+    check(selected['owner']=='校审','WHOLE_REVIEW_NODE_MUST_BE_REVIEW')
+    scope={node_id};todo=list(selected['after'])
+    while todo:
+        parent=todo.pop()
+        check(parent in nodes,'WHOLE_REVIEW_DEPENDENCY_UNKNOWN')
+        if parent not in scope:
+            scope.add(parent);todo.extend(nodes[parent]['after'])
+    # Same-requirement parallel work is part of this stage. A node explicitly
+    # downstream of this review belongs to the later stage and cannot gate it.
+    descendants=set();front={node_id}
+    while front:
+        more={n['id'] for n in flow['nodes'] if set(n['after']) & front}-descendants
+        if node_id in more:raise ValueError('WHOLE_REVIEW_DEPENDENCY_CYCLE')
+        descendants.update(more);front=more
+    requirements=set(selected.get('requirement_ids',[]))
+    if requirements:
+        scope.update(n['id'] for n in flow['nodes']
+                     if n['owner'] in ('执行','校审') and n['id'] not in descendants
+                     and requirements & set(n.get('requirement_ids',[])))
+    return selected,scope
+
 
 def packet(checklist,state,event,sender,payload):
+    if event=='用户取舍' and sender=='执行':
+        event='工程待核'
     dest=route(event,sender,state)
     check(isinstance(payload,dict) and payload.get('issue'),'HANDOFF_ISSUE_REQUIRED')
     check(not ({'threadId','recipient','model','thinking'} & set(payload)),'DESTINATION_AND_MODEL_ARE_NOT_PAYLOAD')
+    repair_basis=None
+    if event=='返修差异':
+        if payload.get('suggestion_only') is True:
+            return {'event':event,'sender':sender,'recipient_role':None,'tool':None,'send':False,
+                    'effect':'record_suggestion_in_existing_review_only','blocks_delivery':False,
+                    'next':REPAIR_SCOPE}
+        flow=read_flow(checklist)[-1]
+        node=next((n for n in flow['nodes'] if n['id']==payload.get('node')),None)
+        check(node is not None and node['owner']=='校审','REPAIR_REVIEW_NODE_REQUIRED')
+        known={k:v for values in node.get('acceptance_text',{}).values() for k,v in values.items()}
+        observed=payload.get('observed')
+        check(isinstance(observed,dict) and bool(observed)
+              and all(k in known and isinstance(v,str) and v.strip() for k,v in observed.items()),
+              'REPAIR_CRITERION_REQUIRED: observed按本节点原验收check ID写实际偏差；无原条依据的建议只留原审查记录，不派返修。')
+        repair_basis={k:known[k] for k in observed}
     if event in ('图面送审','返修复核'):
         check(payload.get('candidate') and payload.get('sha256') and payload.get('scope') and payload.get('evidence'),'STABLE_REVIEW_INPUT_REQUIRED')
     if event in ('程序故障','模块反馈'):
@@ -177,56 +250,121 @@ def packet(checklist,state,event,sender,payload):
         if 'manager_request' in payload:check(isinstance(payload['manager_request'],str),'MANAGER_REQUEST_MUST_BE_TEXT')
         # A missing interface need not have an error code or reproduction yet.
         # Management repairs/self-tests; drafting roles validate actual use and report.
+    pending_codes={'SWITCH_NOT_SETTLED','PENDING_OR_UNSETTLED','QUEUED','ACCEPTED','CURRENT_SAVED_BEFORE_SWITCH'}
+    async_text=' '.join(str(payload.get(k,'')) for k in ('issue','observed','error_code'))
+    waiting_only=(event=='程序故障' and any(x in async_text for x in pending_codes)
+                  and (not payload.get('error_code') or payload['error_code'] in pending_codes))
+    if waiting_only:
+        return {'event':event,'sender':sender,'recipient_role':None,'tool':None,'send':False,
+                'effect':'wait_existing_request','copy_to_management':False,
+                'next':'未settle/排队/超过等待时间本身不是故障。沿原请求status确认后态，不重发、不重启；独立项继续。原生报错、进程退出或确证无响应等真实异常才报具体error_code与已有证据。'}
     if event=='模块反馈' or (event=='程序故障' and not str(payload.get('manager_request') or '').strip()):
         # Validation belongs to existing drawing evidence. Do not generate a send
         # target/prompt for ordinary PASS reports, lessons or partial review results.
         return {'event':event,'sender':sender,'recipient_role':None,'tool':None,'effect':'record_in_existing_evidence_only','send':False,
                 'copy_to_management':False,
                 'next':'普通进度、保存哈希、对象清单、位置安排和成功反馈留原MD/已有证据，不发送管理。工程差异直接交执行/校审。只有确需管理修复或讲清接口调用时，在manager_request中用一句话写明所需处理；不要求新增错误、截图或复现表单。'}
+    if event=='用户补充':
+        check(set(payload)<={'issue','user_text','source_thread_id','source_message_id','node','requirement_ids','attachments'},
+              'USER_SUPPLEMENT_ONLY: 只传已明确用户原话、原消息及原条入口，不夹带对象校审或进度。')
+        check(all(isinstance(payload.get(k),str) and payload[k].strip()
+                  for k in ('user_text','source_thread_id','source_message_id','node')),
+              'USER_SUPPLEMENT_SOURCE_REQUIRED')
+        check(payload['source_thread_id'] in destinations(state).values(),'USER_SUPPLEMENT_PROJECT_SOURCE_REQUIRED')
+        flow=read_flow(checklist)[-1]
+        check(any(n['id']==payload['node'] for n in flow['nodes']),'USER_SUPPLEMENT_NODE_UNKNOWN')
+        if 'requirement_ids' in payload:
+            known={k for n in flow['nodes'] for k in n.get('requirement_ids',[])}
+            check(isinstance(payload['requirement_ids'],list) and payload['requirement_ids']
+                  and all(isinstance(k,str) and k in known for k in payload['requirement_ids']),
+                  'USER_SUPPLEMENT_REQUIREMENTS_UNKNOWN')
+        if 'attachments' in payload:
+            check(isinstance(payload['attachments'],list)
+                  and all(isinstance(p,str) and p.strip() for p in payload['attachments']),
+                  'USER_SUPPLEMENT_ATTACHMENTS_INVALID')
     if event=='用户取舍':
         check(set(payload)<={'issue','question','why_user_required','options','evidence','node','requirement_ids'},'USER_DECISION_ONLY: 图面明细留原清单，只发需要用户决定的问题。')
         check(payload.get('question') and payload.get('why_user_required'),'REAL_USER_DESIGN_DECISION_REQUIRED')
         if 'options' in payload:check(isinstance(payload['options'],list),'OPTIONS_MUST_BE_LIST')
+    if event=='结论撤回':
+        check(set(payload)<={'issue','node','candidate','sha256','withdrawn_evidence','evidence'},'RETRACTION_STATUS_ONLY')
+        check(all(isinstance(payload.get(k),str) and payload[k].strip() for k in ('node','candidate','sha256','withdrawn_evidence'))
+              and isinstance(payload.get('evidence'),list) and payload['evidence']
+              and all(isinstance(p,str) and p.strip() for p in payload['evidence']), 'RETRACTION_SOURCE_REQUIRED')
+        flow=read_flow(checklist)[-1]
+        node=next((n for n in flow['nodes'] if n['id']==payload['node']),None)
+        check(node is not None and node['owner']=='校审' and node.get('state')=='pending'
+              and node.get('reopen_reason'),'RETRACTION_REOPENED_REVIEW_REQUIRED')
+        prior=(node.get('previous_submissions') or [{}])[-1]
+        check(prior.get('path')==payload['withdrawn_evidence'] and prior.get('candidate')==payload['candidate']
+              and prior.get('sha256')==payload['sha256'],'RETRACTION_PREVIOUS_RESULT_MISMATCH')
+        affected={node['id']}
+        while True:
+            more={n['id'] for n in flow['nodes'] if set(n['after'])&affected}-affected
+            if not more:break
+            affected.update(more)
+        check(any(n['owner']=='管理' and n['id'] in affected and n.get('state')=='pending' for n in flow['nodes']),
+              'RETRACTION_FINAL_NOT_REOPENED')
     if event=='整项结论':
         check(set(payload)<={'issue','candidate','sha256','evidence','result','scope','node'},'WHOLE_RESULT_ONLY')
         flow=read_flow(checklist)[-1]
-        check(not any(n['owner'] in ('执行','校审') for n in pending_nodes(checklist,flow)),
-              'WHOLE_REVIEW_NOT_COMPLETE: 执行或独立校审仍未完成，局部结果直接交对方，不能回传管理。')
+        reviews=flow['nodes'];scope=None
+        if 'node' in payload:
+            reviewed,scope=whole_review_scope(flow,payload['node'])
+            reviews=[reviewed]
+        pending=pending_nodes(checklist,flow)
+        check(not any(n['owner'] in ('执行','校审') and (scope is None or n['id'] in scope) for n in pending),
+              'WHOLE_REVIEW_NOT_COMPLETE: 本次交接范围的执行或独立校审仍未完成，局部结果直接交对方，不能回传管理。')
         check(payload.get('result')=='PASS' and payload.get('evidence'),'WHOLE_REVIEW_EVIDENCE_REQUIRED')
         check(any(n['owner']=='校审' and n.get('evidence',{}).get('candidate')==payload.get('candidate')
                   and n.get('evidence',{}).get('sha256')==payload.get('sha256') and payload.get('sha256')
-                  for n in flow['nodes']),'WHOLE_REVIEW_VERSION_MISMATCH')
+                  for n in reviews),'WHOLE_REVIEW_VERSION_MISMATCH')
     if event=='图面送审' and payload.get('node')=='base_review':
         check(any(n['id']=='base_review' for n in current(checklist)['next']),'BASE_SELF_CHECK_REQUIRED')
+    if repair_basis is not None:
+        decision=contract_module().route_event('review_defect',
+            {'executor':destinations(state)['执行']},
+            original_checks={k:{'expected_state':v} for k,v in repair_basis.items()},
+            findings=[{'check_id':k,'expected_state':repair_basis[k],'actual_deviation':v}
+                      for k,v in payload['observed'].items()])
+        check(decision['disposition']=='dispatch','SHARED_REPAIR_BASIS_REJECTED')
     # The exact native send tool consumes this ready template; no forwarding via management.
     technical=event in ('程序故障','模块反馈') or event.startswith('接口交付')
     body={'事项':event,'内容':payload}
-    if event=='用户取舍':body['待答接续']='问题只挂受影响原ID及真实依赖；先完成其余已授权独立项，最后合并回看未决。未回复不算同意，不反复催问，不把整批停住。'
-    body['结束检查']='结束前运行 任务流程.py finish-check --role '+(dest['recipient_role'] if dest.get('recipient_role') in ('执行','校审') else sender)+'；allow_finish=false时按next继续或直接交另一责任方，不能以局部回复宣告整批完成。'
-    body['接续']='补充、返修或接口交付不撤销原批授权；接收方记录后继续当前未完节点。普通答复和局部保存不是停止条件；真实暂停/阻碍沿原入口记录，仅停实际依赖。'
+    if repair_basis is not None:
+        body['原条验收依据']=repair_basis
+        body['返修范围']=REPAIR_SCOPE
+    if event=='结论撤回':body['状态接续']='此前整体结论暂失效，保留原文件；补核沿已重开的原执行/校审节点处理，管理不审图、不重复派单，待新整项结论再交付。'
+    if event=='用户补充':body['登记接续']='先核原消息及原清单是否已登记；已明确要求不转成待答，不重复派单，只合并原条及受影响节点，其他执行继续。'
+    if event=='用户取舍':body['待答接续']='仅挂受影响ID，其余继续；沉默不是同意。'
     if not technical and dest['recipient_role']!='管理':
         flow=read_flow(checklist)[-1]
         node=next((n for n in flow['nodes'] if n['id']==payload.get('node')),None)
-        if flow.get('active_batch'):body['共享MD需求与验收']=contract(checklist,flow,node)
+        if flow.get('active_batch'):body['共享MD需求与验收']=compact_contract(contract(checklist,flow,node),node)
     if technical:body['范围']='仅处理程序/接口；不接管工程或图面校审。'
     if event in ('程序故障','模块反馈'):
-        body['管理处理顺序']='先核当前卡住的具体动作和已有入口：用法不清就讲清调用，实际故障只修失效处，确有当前能力缺口才补模块，不按反馈自动立研发项。复用已有效的回执与测试；只有新增验证会改变操作或验收决定时才做，不重复验证未变部分。反馈说明实际问题即可，不要求发送方先研究接口或补齐表单。'
+        body['规则入口']=str(Path(checklist).parent/'新执行交接.md')
     if event=='程序故障':
-        body['分工']='管理只处理manager_request所指接口问题，交现成入口；不追索工程对象清单、页位置或连续保存进度。执行/校审在原任务验证，成功留原证据；同一接口问题仍存在才续报。发送方继续未受影响的改图/校核。'
-        body['管理自测边界']=MANAGER_SELF_CHECK
-    elif event.startswith('接口交付'):body['分工']='接收方在原改图/核图任务中验证模块效果并反馈问题：通过结论留原证据，不另发成功回报；工程差异直交执行/校审，接口困难或程序故障才交管理。复用本批已有证据，不另起重复测试或逐笔管理放行。'
+        body['分工']='只处理具体接口问题；独立改图继续，同一接口问题仍存在才续报。'
+    elif event.startswith('接口交付'):body['分工']='在原任务验证模块效果并反馈问题；成功静默归证，工程差异直交对方。'
     elif dest['recipient_role']!='管理':body.update({'原清单':str(Path(checklist).resolve()),'当前节点':[
         {k:n[k] for k in ('id','owner','title')} for n in current(checklist)['next']]})
     if dest['recipient_role']=='管理':
         # The manager consumes a bounded exception/result, never the whole batch.
         check(len(json.dumps(payload,ensure_ascii=False))<=2400,
               'MANAGER_RECEIPT_TOO_LONG: 只发具体请求或整项结论，明细用原证据路径。')
+    evidence_hash=hashlib.sha256(json.dumps(payload,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode('utf-8')).hexdigest()
+    work_id=str(payload.get('node') or payload.get('operation') or event)
+    input_version=str(payload.get('sha256') or evidence_hash)
+    delivery_id=contract_module().stable_delivery_id(work_id,input_version,dest['threadId'],evidence_hash)
+    identity={'delivery_id':delivery_id,'request_id':work_id,'input_version':input_version,
+              'source_thread_id':destinations(state)[sender],'target_thread_id':dest['threadId'],
+              'source_record':str(Path(checklist).resolve()),'business_replay_on_delivery_failure':False}
+    body['派单身份']=identity
     result={**dest,'tool':'send_message_to_thread','prompt':json.dumps(body,ensure_ascii=False,indent=2),
-            'effect':'template_only_not_sent','copy_to_management':False}
-    if event.startswith('接口交付'):
-        result['manager_self_check']={'entry':str(Path(checklist).resolve().parent.parent/'.project-reasoning/PROJECT_LOOP.md')+'#development-simplification',
-            'action':'管理交付前核必要性、可删除项、已有替代和验证复用；只处理本次变化，不发送额外填表或审批要求给执行/校审。',
-            'boundary':MANAGER_SELF_CHECK}
+            'effect':'template_only_not_sent','copy_to_management':False,
+            'delivery_id':delivery_id,'handoff_identity':identity,
+            'timing_state':'prepared_only__native_send_hook_records_actual_attempt_and_receipt'}
     return result
 
 def sha(path):
@@ -334,7 +472,7 @@ def complete(checklist,state,node_id,role,evidence_path):
         evidence={**evidence,'review_thread':reviewer};reviewer_source='native_environment' if native else 'declared_evidence'
         if os.environ.get('CODEX_TURN_ID') and not evidence.get('review_turn'):evidence['review_turn']=os.environ['CODEX_TURN_ID']
     if node.get('requirement_ids'):
-        check(evidence.get('requirements_revision')==contract(checklist,flow,node)['revision'],
+        check(revision_matches(contract(checklist,flow,node),evidence.get('requirements_revision')),
               'REQUIREMENTS_CHANGED_OR_UNREAD: 用接续读取 --batch current 取得当前原意见及修订，按最新要求核验。')
     validate_evidence(node,role,evidence,flow)
     if revise and node.get('evidence'):
@@ -378,7 +516,8 @@ def complete(checklist,state,node_id,role,evidence_path):
         check(path.read_bytes()==original,'CHECKLIST_CHANGED_RELOAD');os.replace(tmp,path)
     finally:
         if tmp.exists():tmp.unlink()
-    response={'state':'NODE_COMPLETED','node':node_id,'next':current(checklist)['next']}
+    response={'state':'NODE_COMPLETED','node':node_id,'next':selection(checklist,flow,remaining)['next'],
+              'finish_check':finish_result(checklist,role,flow,remaining)}
     if ready and ready[0]['id']=='base_review':
         response['handoff']=packet(checklist,state,'图面送审','执行',{'node':'base_review','candidate':evidence['candidate'],'sha256':evidence['sha256'],'scope':flow['scope'],'issue':'底板逐幅自检完成，请独立校审并将差异直接交执行。','evidence':[str(Path(evidence_path).resolve())]})
     return response

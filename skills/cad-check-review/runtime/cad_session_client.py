@@ -24,15 +24,20 @@ def brief(state_path=STATE):
     try:
         binding = load_binding(state_path); snap = snapshot(binding)
         rows = ["执行会话（自动读原队列；不启动CAD）：" + snap["state"], "会话目录：" + snap["session_dir"]]
+        selected = snap.get("startup_selection")
+        if selected:
+            rows.append("启动组件：已选/已加载SHA一致=" + str(selected["loaded_matches_selection"]) + "；原生就绪=" + str(snap.get("native_ready", False)))
         if snap.get("saved_checkpoint"): rows.append("实际技术保存点：" + str(snap["saved_checkpoint"]["last_saved"]))
         unresolved = [r for r in snap["requests"] if not settled(r)]
         rows.extend("未决：" + r["state"] + "；" + r["request"] for r in unresolved[-3:])
         done = [r for r in snap["requests"] if r["state"] == "RECEIPTED"][-3:]
         rows.extend("最近已回执（不重发）：" + str(r.get("id")) + "；" + r["receipt"] for r in done)
-        rows.extend("失败已收口（未执行，不重发）：" + str(r.get('id')) + '；' + r['receipt'] for r in snap['requests'] if r['state']=='RESOLVED_REJECTED')
+        closed=sum(r['state']=='RESOLVED_REJECTED' for r in snap['requests'])
+        if closed:rows.append(f'历史失败已收口：{closed}项，按原ID查，不重复载入。')
         rows.append("核对指定历史动作：status --id <原请求ID>；最近列表仅用于定位回执，不替代业务完成判断。")
         rows.extend(snap["issues"]); rows.extend(snap["warnings"]); rows.append("下一步：" + snap["next_action"])
-        rows.append('执行接口：python -X utf8 "' + str(Path(__file__).resolve()) + '" describe；prepare/submit只传kind、id、params文件，不手写request.json。')
+        rows.append('执行接口：python -X utf8 "' + str(Path(__file__).resolve()) + '" submit <已知kind> --id <稳定ID> --params <参数文件>；首次未知kind才describe <kind>，prepare仅需预检时用，不例行全量describe、不手写request.json。')
+        rows.append('需要新宿主时仅用 start_cad_module.ps1：明确 session 构建回执匹配DLL、机器配置、base job和原状态；-ValidateOnly仅离线核参数/选中组件，不开CAD。已绑定活跃宿主继续复用。')
         return "\n".join(rows)
     except (OSError, ValueError, KeyError) as exc:
         return "执行会话未接妥（不影响原要求读取）：" + str(exc)
@@ -44,7 +49,7 @@ def main():
     status = subs.add_parser("status"); status.add_argument("--id", help="只读精确原请求；不重发、不切稿")
     finish = subs.add_parser('finish_close',help='原生保护并关文档后，正常关闭同一专属窗口并核进程退出')
     finish.add_argument('--id',required=True)
-    resolve = subs.add_parser('resolve_failed_base',help='管理仅凭原生失败与当前空闲证据收口；保留失败回执，不重发不写DWG')
+    resolve = subs.add_parser('resolve_failed_base',help='执行凭原生失败与当前空闲证据自行收口；保留失败回执，不重发不写DWG')
     resolve.add_argument('--id',required=True);resolve.add_argument('--probe',type=Path,required=True)
     cap = subs.add_parser("capture"); cap.add_argument("--id", required=True)
     layers = subs.add_parser("layers", help="只读当前文档指定图层；不解冻、不保存、不打开其他DWG")

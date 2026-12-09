@@ -2,7 +2,7 @@
 from pathlib import Path
 import subprocess
 from .common import ClientError,check
-from .storage import read,digest,lock
+from .storage import read,digest,lock,atomic_new
 from .host import process_identity
 from .receipts import request_records
 
@@ -26,9 +26,12 @@ def finish_close(binding,request_id):
         if requested.exists():return {'status':'CLOSE_REQUESTED_WAIT_EXIT','request':str(requested),'replayed':False}
         quote=lambda x:"'"+str(x).replace("'","''")+"'"
         desktop='HLBase736_'+binding['base_job_sha256'][:12]
+        binding_file=folder/(request_id+'.close-binding.json')
+        if binding_file.exists():check(read(binding_file)==binding,'CLOSE_BINDING_CHANGED')
+        else:atomic_new(binding_file,binding)
         script=folder/(request_id+'.finish-close.ps1')
         check(not script.exists(),'CLOSE_HELPER_ALREADY_PREPARED: read its existing result; do not replay')
-        with script.open('x',encoding='utf-8-sig') as f:f.write("$ErrorActionPreference='Stop'\n& "+quote(ROOT/'close_owned_after_receipt_utf8.ps1')+' -Desktop '+quote(desktop)+' -CloseReceipt '+quote(receipt)+' -RequestReceipt '+quote(requested)+'\nif($LASTEXITCODE){exit $LASTEXITCODE}\n')
+        with script.open('x',encoding='utf-8-sig') as f:f.write("$ErrorActionPreference='Stop'\n& "+quote(ROOT/'close_owned_after_receipt_utf8.ps1')+' -Desktop '+quote(desktop)+' -CloseReceipt '+quote(receipt)+' -RequestReceipt '+quote(requested)+' -BindingManifest '+quote(binding_file)+'\nif($LASTEXITCODE){exit $LASTEXITCODE}\n')
         r=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',str(ROOT/'run_private_cad_script.ps1'),'-Desktop',desktop,'-Script',str(script)],capture_output=True,timeout=20,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         check(r.returncode==0,'CLOSE_HELPER_FAILED: '+r.stderr.decode(errors='replace')[-1000:])
         check(requested.exists(),'CLOSE_REQUEST_NOT_CONFIRMED: helper completion is not a close receipt; inspect the prepared helper')

@@ -46,6 +46,15 @@ def bind(job, launch=None, loaded_dll=None, state_path=STATE):
                "base_job_sha256": digest(job), "launch": str(launch),
                "host": process_identity(started["pid"]), "loaded_dll": str(loaded_dll),
                "loaded_dll_sha256": digest(loaded_dll)}
+    if started.get("selected_dll_sha256"):
+        check(started.get("session_entry") == "HL736BASE", "SESSION_ENTRY_MISMATCH")
+        check(binding["loaded_dll_sha256"] == started["selected_dll_sha256"], "SELECTED_LOADED_DLL_MISMATCH")
+        binding["startup_selection"] = {
+            "entry": started["session_entry"],
+            "build_proof": started.get("session_build_proof"),
+            "selected_dll_sha256": started["selected_dll_sha256"],
+            "loaded_matches_selection": True,
+        }
     if started.get("environment"):
         load_profile(started["environment"])
         binding["environment"] = str(Path(started["environment"]).resolve())

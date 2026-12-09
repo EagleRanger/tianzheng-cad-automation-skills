@@ -10,7 +10,7 @@ from cad_runtime.protocol import validate, MUTATING_KINDS, BRIDGE_KINDS, SUCCESS
 class PaperRootsCopyTests(unittest.TestCase):
     def leaders(self):
         return {'source':'source.dwg','source_layout':'布局1','target_layout':'布局2',
-                'source_targets':[{'handle':'4119D','type':'TDbSymbMultiLeader','layer':'DIM_LEAD'}],
+                'source_targets':[{'handle':'FEA4','type':'TDbSymbMultiLeader','layer':'DIM_LEAD'}],
                 'offset':[719.6879446795047,2921.702547190511]}
     def test_native_leader_copy_is_separate_mutation(self):
         validate('paper_leaders_copy',self.leaders())

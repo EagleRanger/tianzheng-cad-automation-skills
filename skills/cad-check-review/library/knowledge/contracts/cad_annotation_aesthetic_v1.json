@@ -1,0 +1,436 @@
+{
+  "schema_version": 1,
+  "id": "CAD-ANNOTATION-AESTHETIC-V1",
+  "revision": 20,
+  "status": "ADMITTED_USER_DESIGN_REQUIREMENT",
+  "knowledge_type": "user_design_requirement",
+  "loop_id": "auto-CAD-project-loop",
+  "canonical_source": ".project-reasoning/PROJECT_LOOP.md#5-原生标注与量化审美",
+  "requirements_summary": "knowledge/CAD_ANNOTATION_AESTHETIC_USER_REQUIREMENTS.md",
+  "authority": {
+    "source_thread_id": "来源保留在原工程",
+    "source_user_message_id": "来源保留在原工程",
+    "clarification_date": "2026-09-06",
+    "joint_collision_clarification": {
+      "source_thread_id": "来源保留在原工程",
+      "source_user_message_ids": [
+        "来源保留在原工程",
+        "来源保留在原工程"
+      ],
+      "source_utc_range": "2026-09-05T18:42:32.929Z/2026-09-05T18:43:43.641Z",
+      "meaning": "leader_beside_not_through_text__no_text_or_arrow_text_overlap__no_crowded_multi_annotation_leader_junction"
+    },
+    "scope": "CAD project annotation command families",
+    "synthesis_source_thread_id": "来源保留在原工程",
+    "synthesis_basis": "user_requests_and_corrections_in_project_history_plus_radius_reference_clarification__command_specific_scope_preserved",
+    "reference_sha256": "3BAC4AE8934BB93224092D3BE685747F232A3505D95B23E4A47DA58DE8C2BAD9",
+    "reference_role": "conditional_prior_not_universal_constants",
+    "measured_reference": "knowledge/USER_REFERENCE_ANNOTATION_SCALE_OFFSET_CONTRACT.md",
+    "radius_local_frame_correction": {
+      "date": "2026-09-09",
+      "source_thread_id": "来源保留在原工程",
+      "evidence": "reports/radius_local_frame_constraint_v28.json",
+      "source": "latest user correction supersedes midpoint-only and absolute post-creation movement bans",
+      "boundary": "same-arc perpendicular intersection generation; normal-axis-only adjustment conditional on native semantic readback; tangential relocation requires delete/regenerate"
+    }
+  },
+  "final_acceptance": {
+    "native_geometry_association": "correct_against_runtime_source_geometry",
+    "native_content": "correct_for_command_semantics_units_and_drawing_scale",
+    "text_text_overlap_count": 0,
+    "arrow_triangle_text_overlap_count": 0,
+    "leader_text_crossing_count": 0,
+    "crowded_multi_leader_junction_count": 0,
+    "collision_scope": "all_in_scope_annotation_text_arrows_and_leaders_including_frozen_other_command_families",
+    "crowded_junction_scope": "distinct_annotation_leaders_congesting_at_one_local_junction__not_all_legitimate_shared_source_endpoints_or_ordinary_two_thin_line_crossings",
+    "collision_evidence": "current_native_text_envelopes_arrow_triangles_and_leader_paths_in_one_coordinate_system__preserve_annotation_ownership",
+    "coarse_bounds": "broad_phase_only__potential_overlap_requires_native_refinement",
+    "missing_evidence": "affected_members_UNVERIFIED__preserve_proven_results__no_fabricated_PASS",
+    "numeric_tolerance": "document_precision_only__not_permission_for_visible_overlap",
+    "native_type_identity": "where the task/profile declares native_type, actual persisted RX root must match it; otherwise preserve existing command-specific native semantic contract; composite/group/block or another native family is not equivalent",
+    "editable_semantics": "whole-object native grips/properties and coupled response verified per actual topology; full affected set type/content checked; independent from geometry collision counts and screenshots",
+    "user_current_baseline": "preserve latest user edits and deletions; validate coverage/accounting only against current effective set"
+  },
+  "optimization": {
+    "high_priority": "coherent_leader_direction_on_runtime_continuous_paths_and_neighbourhoods",
+    "local_direction_adjustment": "allowed_for_collision_avoidance_or_readability_with_local_evidence",
+    "fixed_world_quadrant_required": false,
+    "same_side_or_band_required": false,
+    "soft_constraints": [
+      "distance",
+      "common_band",
+      "thin_leader_crossings",
+      "source_line_clearance"
+    ],
+    "thin_leader_crossings_scope": "ordinary_line_line_crossings_only__never_text_crossings_arrow_text_overlap_or_crowded_multi_annotation_junctions",
+    "tie_break": "compact_readable_placement_with_minimum_necessary_change",
+    "soft_deviation_alone_is_failure": false
+  },
+  "command_profiles": {
+    "batch_polyline_dimension": {
+      "semantics": "ARC_native_included_angle_degrees__LINE_native_length__no_arc_length_or_text_override_substitution",
+      "ordinary_layout": "reuse_user_accepted_exterior_common_side_common_band_formula__no_unjustified_alternation_or_excess_distance",
+      "side_scope": "closed_path_geometric_exterior__open_path_runtime_coherent_side__not_screen_up_down_or_global_bbox",
+      "exception": "local_capacity_or_collision_evidence_can_override_ordinary_side__preserve_accepted_posture_and_minimize_displacement",
+      "ordinary_text": "native_follows_dimension_curve__no_independent_text_move_or_rotation",
+      "collapsed_angle": "runtime_geometry_and_grip_anomaly_only__repair_semantics_endpoints_then_posture_side_then_ordinary_band",
+      "text_anchor_rescue": "only_if_anchor_still_on_curve_or_unreadable__reuse_same_source_shared_endpoint_valid_degree_peer_normalized_by_current_H",
+      "text_vector": "planner_WCS_DX_DY_passthrough__no_controller_reprojection__local_normal_not_screen_vertical",
+      "reuse_authority": "config/cad_batch_polyline_dimension_skill_v1.json",
+      "cross_command_relaxation_does_not_erase_accepted_dimension_formula": true
+    },
+    "batch_radius_dimension": {
+      "semantics": "native_radius_value_and_original_arc_association",
+      "ordinary_layout": "coherent_neighbour_leader_direction__no_fixed_side_quadrant_or_exact_common_band",
+      "mixed_layout": "accepted_dimension_layer_frozen_as_obstacles__repair_radius_subset_without_moving_dimension_baseline",
+      "text_and_arrows": "zero_text_text_and_arrow_triangle_text_overlap__include_own_arrow_and_frozen_other_family_pairs",
+      "joint_conflicts": "evaluate_text_text_arrow_text_leader_text_and_crowded_multi_leader_junctions_together__not_source_clearance_only",
+      "local_candidate_priority": [
+        "pre_generation_corridor_beside_angle_text",
+        "normal_axis_extension_retraction_or_side_switch",
+        "new_same_arc_intersection_delete_and_regenerate"
+      ],
+      "candidate_boundary": "runtime_geometry_topology_H_and_native_response__keep_original_arc_association_and_frozen_dimension_layer__normal_axis_only_after_creation__priority_cannot_override_semantics",
+      "distance_prior": "runtime_H_scaled_reference_candidate_only__not_fixed_2_1_model_units_or_universal_H_multiples",
+      "implementation_owner": "command_research_batch_radius_dimension",
+      "local_frame_constraint": {
+        "tangent_axis": "paired_dimension_line_local_direction_near_text",
+        "normal_axis": "perpendicular_through_dimension_line_point_with_fixed_clearance_from_paired_text_edge",
+        "generation_pick": "intersection_of_normal_axis_and_same_original_arc_segment",
+        "midpoint_required": false,
+        "normal_axis_move_allowed": true,
+        "tangent_axis_move_allowed": false,
+        "allowed_layout_control": "normal_axis_only_extension_retraction_or_side_switch__native_text_coupled",
+        "repair": "protected_precise_failed_member_delete_and_regenerate_at_new_same_arc_perpendicular_intersection__preserve_source_and_passed_members",
+        "semantic_readback_required": [
+          "centre_unchanged",
+          "radius_unchanged",
+          "source_arc_mapping_unchanged",
+          "native_radius_text_coupled"
+        ],
+        "second_pass": "normal_axis_only_adjustment_and_audit__tangent_reposition_requires_delete_and_regenerate",
+        "no_feasible_clearance": "UNRESOLVED__never_sacrifice_native_semantics",
+        "evidence_boundary": "user_required_design__native_feasibility_requires_real_test__stored_text_equality_alone_is_not_semantic_acceptance"
+      }
+    },
+    "planting_fill_callout": {
+      "scope": "current Nanyang shrub/herb/groundcover/aquatic area callouts; tree group duplication/display rules remain separate",
+      "native_type": "TDbSymbMultiLeader",
+      "editable_semantics": [
+        "one genuine Tianzheng root retains whole callout semantics",
+        "native UpText and DownText when used, with native style/scale",
+        "actual topology verified before grip-role use; shelf, elbow, tip and text keep native coupled control",
+        "native type/content and editable topology survive save and independent reopen"
+      ],
+      "not_equivalent": [
+        "MText + Polyline + independent Circle",
+        "exploded drawing primitives",
+        "group or block wrapper",
+        "AcDbMLeader or another RX class"
+      ],
+      "producer_requirements": [
+        "bind current human-edited source and deleted/retained set",
+        "recall existing native evidence before choosing creation/clone path",
+        "verify native root type and representative topology before batch; reuse within proven scope",
+        "read back all created root types and contents before protected old-composite replacement; local repair failed subset without replaying successful creation"
+      ],
+      "grip_boundary": "no universal point 0/1/2 role, movement order, rotation setter, height or scale across topologies; current run operating evidence belongs to native adjustment knowledge and run reports",
+      "read_only_geometry": "transient decomposition only if admitted by current read contract; dispose children, never write them into drawing or erase original to claim native acceptance",
+      "acceptance": "type/content for full conversion set; reversible coupled edit proof per real topology through authorized original controls; semantic association + visual layout + deletion protection + saved/reopened native state checked separately",
+      "capability_pattern": "PAT-CAD-NATIVE-FILL-CALLOUT-RECALL-005",
+      "operating_experience": "knowledge/TIANZHENG_NATIVE_ANNOTATION_ADJUSTMENT_AND_COLLISION.md",
+      "consumer_integration": "required at execution owner's next natural candidate boundary; declarative policy is not proof of actual caller use"
+    }
+  },
+  "normalization": {
+    "H": "actual_native_text_height_in_the_current_model_and_annotation_scale",
+    "preferred_source": "measured_native_text_height_in_current_model_units",
+    "fallback_formula": "paper_text_height_mm * scale_denominator / millimetres_per_model_unit",
+    "already_model_space_height": "do_not_multiply_by_scale_again",
+    "mixed_scales": "resolve_H_per_native_object_or_proven_same_style_scale_group__no_single_global_DIMTXT_proxy",
+    "missing_scale_or_units": "report_evidence_gap__do_not_assume_model_metres_or_reference_scale",
+    "reference_distance_multiples": "conditional_candidate_priors_only__recompute_and_falsify_per_geometry_topology_scale_and_native_response",
+    "fixed_handles_coordinates_segment_ids_bbox_counts": "forbidden_in_business_rules"
+  },
+  "workflow_boundary": {
+    "automatic_alignment": {
+      "enabled": true,
+      "authority": "user_standing_instruction_2026_09_05__related_CAD_development_without_repeated_reminders",
+      "triggers": [
+        "candidate_design",
+        "related_failure_review",
+        "material_shared_requirement_change"
+      ],
+      "entry": "scripts/get_cad_iteration_context.ps1",
+      "sequence": [
+        "recall_applicable_requirements_and_verified_experience",
+        "compare_current_consumers",
+        "patch_command_private_gap_or_route_shared_delta_to_project",
+        "targeted_regression",
+        "continue_under_existing_execution_authority"
+      ],
+      "command_private_owner": "registered_origin_research_task__direct_execution_return",
+      "shared_change_owner": "project_shared_core__sync_declared_consumers_once_per_material_delta",
+      "new_command": "inherit_applicable_shared_rules__do_not_apply_other_family_specific_formulas_blindly",
+      "user_reconfirmation_for_same_scope": false,
+      "scheduler_or_background_monitor": false,
+      "adds_CAD_execution_authority": false
+    },
+    "result_acceptance_is_not_execution_safety_stop": true,
+    "two_pass_policy": "reuse_command_generation_then_layout_contract__freeze_passed_members__repair_residual_failure_subset_only",
+    "freeze_passed_members": true,
+    "frozen_other_command_annotations": "read_as_obstacles__no_implicit_permission_to_move",
+    "command_specific_grip_indices_or_solver_weights": "private implementation owned by command research; shared radius local-frame normal-only constraint and native semantic readback are binding",
+    "new_runtime_gate_count": 0,
+    "runtime_authorization": false,
+    "already_issued_handoff": "unchanged__new_policy_applies_to_next_candidate_or_review",
+    "visual_failure": "visual_unsettled__preserve_proven_native_results__cannot_claim_full_acceptance"
+  },
+  "validation_boundary": {
+    "design_requirement": "user_confirmed",
+    "cross_drawing_algorithm_effect": "UNVERIFIED",
+    "static_PASS_means": "contract_and_recall_consistency_only",
+    "two_pass_acceptance": "judge_generation_plus_final_layout__unusual_first_pass_position_is_not_missing_generation_without_mapping_evidence",
+    "visual_prerequisite": "REGEN_then_readable_full_canvas_and_exception_detail__do_not_judge_curve_collision_from_tessellation_or_black_capture",
+    "post_move_evidence": "current_native_content_mapping_grips_and_text_arrow_leader_geometry__not_planned_positions_or_stale_bounds",
+    "whole_command_stability": "three_consecutive_clean_base_generation_plus_layout_plus_audit_and_readable_capture_runs__not_three_local_repairs",
+    "stability_scope": "final_stability_acceptance_only__ordinary_development_one_bounded_test_may_be_partial",
+    "required_real_evidence": [
+      "runtime_geometry_and_native_content",
+      "post_layout_text_arrow_leader_joint_collision_audit",
+      "readable_regenerated_full_canvas",
+      "user_review",
+      "different_structures_and_scales"
+    ],
+    "promotion": "existing_versioned_workflow_validation_only__no_automatic_promotion"
+  },
+  "current_user_correction": {
+    "date": "2026-10-20",
+    "requirements": "knowledge/CAD_ANNOTATION_AESTHETIC_USER_REQUIREMENTS.md#715-and-716",
+    "scope": "same-type production drawing annotations; retain command-specific semantic contracts",
+    "gates": [
+      "complete_physical_primary_outline",
+      "near_common_continuous_band_before_radius",
+      "radius_text_on_finite_native_line",
+      "native_default_dimension_text_association",
+      "index_leader_to_clear_space",
+      "true_flat_lake_level_location_and_two_spaces",
+      "paired_detail_categories_rectangle_native_index_reference",
+      "actual_grass_hatch_and_text_exclude_paving",
+      "narrow_zone_allowed_no_partial_text_in_any_visible_view",
+      "preserve_clean_planting_labels_no_scope_expansion",
+      "grass_visible_dense_shrub_hatch_hidden_in_tree_views",
+      "whole_tianzheng_native_callout_editability",
+      "current_human_edits_and_deleted_fill_protected",
+      "native_type_scoped_prior_capability_recall"
+    ],
+    "status": "REQUIREMENT_ADMITTED_IMPLEMENTATION_UNDER_REVIEW",
+    "cross_dwg_maturity": "UNCHANGED",
+    "consumer": "src/annotation_layout_policy.py",
+    "native_vector_fixture": "knowledge/examples/native_angle_radius_pair_20261020/accepted_pair.json",
+    "planting_latest": "2026-10-20: retain near exterior/interior90, central tip and full-group rules; current open human-edited baseline wins. green40 composite geometry/visual/reopen evidence does not prove integrated Tianzheng editability; native conversion requires independent acceptance in owning execution run."
+  },
+  "planting_base_content_obstacles": {
+    "consumer": "src/annotation_layout_policy.py:occupied_architecture",
+    "building_interior_is_occupied": true,
+    "include_transformed_native_blocks": true,
+    "preserve_clean_existing_annotations": true,
+    "regression": "样例园区乙 green33：锦绣杜鹃103㎡原位应拒绝，建筑外新位及引线不穿建筑；实际修改4条，数量不变",
+    "planting_label_surfaces": {
+      "preferred": [
+        "lawn",
+        "verified_open_ground"
+      ],
+      "exclude": [
+        "road",
+        "paving"
+      ],
+      "components": [
+        "all_visible_text"
+      ],
+      "consumer": "cad-tree-group-annotation/scripts/preflight_tree_groups.py:audit_views,choose_placement",
+      "scope": "each actual planting viewport; keep tree member chains distinct from external leaders"
+    }
+  },
+  "planting_leader_layout": {
+    "scope": "current Nanyang 1:200 shrub herb plans only; no tree cross-sheet additions; 1:500 not generalized",
+    "low_priority_coverable_background": [
+      "GRASS",
+      "contours",
+      "ordinary terrain linework"
+    ],
+    "hard_content": [
+      "building occupied footprint",
+      "paving and structures",
+      "other visible annotation text",
+      "north arrow"
+    ],
+    "placement": "when nearby complete usable space exists, put both text and horizontal shelf outside the dense fill; allow modest local extension, never distant empty-space seeking; otherwise use roomy own-fill interior with a 90 degree elbow",
+    "whole_group": "tip + diagonal + horizontal shelf + full text must be complete in every viewport showing a shared model annotation",
+    "overlap": "one shared group when it wholly fits overlap; otherwise local supplement text outside overlap when feasible; no partial neighboring fragments",
+    "coverage": "visible effective fill area / total effective fill area < 0.25: no dedicated cross-sheet supplement; >=0.25: ensure one complete usable annotation; main label retained",
+    "preserve": "keep clean existing labels, quantities, tree grouping and text style; only local word wrap when narrow bed cannot contain one line",
+    "range_linetype": "preserve user 1:200 range-entity linetype scale 3; do not change global scale or all entities",
+    "consumer": "src/annotation_layout_policy.py:planting_standard_leaders, planting_leader_angle, planting_group_visibility, planting_supplement_required; current production caller: green40_layout.py in Nanyang run",
+    "execution_status": "green40 is historical composite-geometry, visual and persistence evidence only, not integrated Tianzheng editability acceptance. Native conversion and current acceptance remain in the owning execution thread and original CURRENT_TASK.md.",
+    "tiny_patch": "merge small fill-completion patch quantity into adjacent same-species large group; preserve fill, keep component-rounded quantity sum and table total; remove patch-only annotations",
+    "actual_terrain_classifier": "Nanyang verified gray 253 polylines on 01-水系 are contour/background lines; layer name alone is not engineering semantics",
+    "anchor": "tip must be in the interior core of corresponding effective fill or visible local component; do not snap to fill boundary or garden-road boundary",
+    "elbow": "actual interior angle at the shelf elbow must be 90 or 135 degrees; internal fallback must be 90 degrees; not merely diagonal heading",
+    "local_parameter_boundary": "current distance and core-clearance candidate values calibrated for Nanyang only; not universal metre thresholds",
+    "native_type": "TDbSymbMultiLeader",
+    "editable_semantics_ref": "command_profiles.planting_fill_callout",
+    "baseline": "current user-edited effective fill and retained callout set; no restoration of user-deleted fill/callout to match green39/40 counts or totals"
+  },
+  "task_intake": {
+    "required_fields": [
+      "source_document_and_live_session",
+      "current_user_delta",
+      "physical_scope",
+      "retained_and_deleted_baseline",
+      "rule_ids_priority_and_exceptions",
+      "native_type",
+      "editable_semantics",
+      "capability_evidence_ref"
+    ],
+    "native_type": "declare actual required RX class per affected annotation family; appearance, group or editable text is not object identity",
+    "editable_semantics": "declare coupled whole-object controls and text/geometry association to preserve; do not silently replace with component-level editability",
+    "baseline": "current human-edited open drawing and explicit latest deletions outrank older coverage counts or historic totals; never resurrect deleted fill/callout to meet old targets",
+    "recall": "existing get_cad_iteration_context.ps1 by command family and exact native-type tags; inspect admitted primary evidence in its verified scope before inventing another generation path",
+    "implementation_boundary": "contract admission is distinct from actual producer binding and native acceptance; execution owner records caller and current evidence at the next natural checkpoint, never replays an in-flight mutation for paperwork"
+  },
+  "garden_source_semantics": {
+    "date": "2026-10-21",
+    "source_thread": "来源保留在原工程",
+    "scope": "current Nanyang garden drawings; parameters require recalibration elsewhere",
+    "native_method_entry": "knowledge/TIANZHENG_NATIVE_ANNOTATION_ADJUSTMENT_AND_COLLISION.md",
+    "consumer": "src/annotation_layout_policy.py",
+    "road_classification": "actual edges, cross sections, paving and verified original index; unknown remains REVIEW_REQUIRED; persisted NY_ROAD_SEMANTICS is preferred to ambiguous layers",
+    "road_angle_offset": "verified half width plus accepted local edge clearance",
+    "road_width_dimension": "normal to local true centerline, measured at actual road edges",
+    "paving_anchor": "interior core of actual visible paving, never nearest-boundary fallback of outside centroid",
+    "stair_anchor": "actual tread",
+    "coordinate_anchor": "verified grid/centerline junction or endpoint/plaza corner; recompute native coordinate values on authorized point changes",
+    "dimension_order": [
+      "source_qualification",
+      "complete_main_contour_and_linear_chain",
+      "compact_angle_band",
+      "native_radius",
+      "coordinate_and_index"
+    ],
+    "text": "default native coupling; adjust line/group rather than drag text; preserve original index wording",
+    "accepted_crossings": "few necessary isolated dimension line crossings only; no foreign line through text",
+    "lake_elevation": "point in lake bottom region, not slope contour band; two spaces between label and number",
+    "validation": "native values and geometry, whole-group editing, actual drawings, saved disk reopen are separate gates"
+  },
+  "child_vertical_index_scope": {
+    "scope": "Nanyang child activity node on vertical index sheets only",
+    "reference": "original39192",
+    "parent_sheets": [
+      204,
+      205
+    ],
+    "detail_sheet": 228,
+    "keep": "scope rectangle and one native detail pointer per parent sheet",
+    "remove": "only duplicate groups proven covered by dedicated detail",
+    "frame": {
+      "effective_color": 3,
+      "linetype": "DASH",
+      "constant_width": 0.5,
+      "linetype_scale_at_200": 3
+    },
+    "preserve": [
+      "outside-scope annotations",
+      "vertical elevations",
+      "detail native wording and identifiers"
+    ],
+    "not_global_overview_rule": true,
+    "evidence": "runs/20261020_garden42/final_acceptance.json"
+  },
+  "overall_subdivision_index": {
+    "source": "user clarification 2026-10-21",
+    "scope": "BG-202 overall subdivision index",
+    "requirements": [
+      "match scope frame to actual viewport and sheet codes",
+      "one native editable root and one leader per subdivision",
+      "two circles carry corresponding sheet codes using last three digits only",
+      "no sheet names",
+      "similar compact offsets; central groups may sit in nearby lake blank space",
+      "no index leader overlap or crossing; no foreign text collision",
+      "preserve source anchor and original contents outside explicitly simplified scope",
+      "separate from child vertical detail scope simplification"
+    ],
+    "validated_case": {
+      "parts": 12,
+      "native_roots": 12,
+      "circles": 24,
+      "vertical_sheets": "203..214",
+      "grid_sheets": "215..226",
+      "evidence": "runs/20261020_garden42/doubleindex_acceptance.json",
+      "user_visual_acceptance": "PENDING"
+    },
+    "native_procedure": "knowledge/TIANZHENG_NATIVE_ANNOTATION_ADJUSTMENT_AND_COLLISION.md",
+    "scope_boundary": "case values and grip topology require revalidation for other versions/styles",
+    "supersedes": "previous 24 separate single-circle leaders"
+  },
+  "stair_direction_note": {
+    "meaning": "step count and ascent arrow stay together on actual stair",
+    "placement": "retain on-stair coupling; only local group adjustment if needed",
+    "not_material_callout": true
+  },
+  "terrain_linetype_display": {
+    "current_land_contour_entity_scale": 1,
+    "target": "readable dashes in actual viewport",
+    "range_frame_scale_at_200": 3,
+    "separate_scopes": true,
+    "no_global_ltscale_change": true,
+    "cross_drawing_parameter": "UNVERIFIED"
+  },
+  "authorized_pdf_print": {
+    "date": "2026-10-21",
+    "paper": "A3 landscape",
+    "window": "actual frame",
+    "colors": "black",
+    "screening": {
+      "251": 50,
+      "253": 30
+    },
+    "catalog": "actual titleblock; sequence title full sheet code",
+    "evidence": "runs/20261021_pdf43/pdf_audit.json"
+  },
+  "folded_leader_coverage": {
+    "rule_id": "CAD-LEADER-ANGLE-COVERAGE-20261024",
+    "scope": "Verified T20 V10 Qiantingxi single-anchor native objects; other topology requires verification",
+    "verified_profile": "T20V10-Qiantingxi-single-anchor-20261024",
+    "implementation": "src/native_leader_angle_audit.py",
+    "consumer": "runs/20261024_garden_angles07/runtime/verify_current.py",
+    "required_types": [
+      "TDbSymbMultiLeader",
+      "TDbSymbIndexPointer",
+      "TDbSymbCoord"
+    ],
+    "inventory_before_filter": true,
+    "empty_text_is_not_excluded": true,
+    "unmapped_or_degenerate": "INCOMPLETE",
+    "minimum_inner_angle_degrees": 90,
+    "numerical_tolerance_degrees": 1e-05,
+    "keep": [
+      "actual_anchor",
+      "native_text",
+      "unrelated_entities",
+      "viewport_parameters"
+    ],
+    "separate_visual_checks": [
+      "text_legibility",
+      "viewport_clipping",
+      "red_boundary_and_stake_clearance"
+    ],
+    "acceptance": [
+      "fresh_native_read",
+      "all_type_coverage",
+      "save_and_independent_reopen",
+      "affected_sheet_visual_review"
+    ],
+    "current_evidence": "runs/20261024_garden_angles07/reports/final_angle_audit.json"
+  }
+}
