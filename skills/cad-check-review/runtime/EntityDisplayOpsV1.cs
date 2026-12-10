@@ -20,9 +20,19 @@ public static class EntityDisplayOpsV1 {
  }
  public static string Geometry(Entity e){
   if(NativeCoord(e))return CoordGeometry(e);
-  var br=e as BlockReference;if(br!=null){Need(!br.IsDynamicBlock,"DISPLAY_DYNAMIC_CHILD_UNSUPPORTED");using(var tr=br.Database.TransactionManager.StartOpenCloseTransaction())return J.Serialize(new{kind="block_reference",definition=br.BlockTableRecord.Handle.ToString(),matrix=br.BlockTransform.ToArray(),attributes=br.AttributeCollection.Cast<ObjectId>().Select(id=>{var t=(AttributeReference)tr.GetObject(id,OpenMode.ForRead);return new{handle=t.Handle.ToString(),text=t.TextString,position=P(t.Position),height=t.Height,width=t.WidthFactor,rotation=t.Rotation,style=t.TextStyleId.Handle.ToString()};}).ToArray()});}
+  var br=e as BlockReference;if(br!=null){using(var tr=br.Database.TransactionManager.StartOpenCloseTransaction())return J.Serialize(new{kind="block_reference",definition=br.BlockTableRecord.Handle.ToString(),dynamicSource=br.IsDynamicBlock?br.DynamicBlockTableRecord.Handle.ToString():null,dynamicProps=br.IsDynamicBlock?br.DynamicBlockReferencePropertyCollection.Cast<DynamicBlockReferenceProperty>().Select(d=>new{d.PropertyName,value=Convert.ToString(d.Value,System.Globalization.CultureInfo.InvariantCulture)}).ToArray():null,matrix=br.BlockTransform.ToArray(),attributes=br.AttributeCollection.Cast<ObjectId>().Select(id=>{var t=(AttributeReference)tr.GetObject(id,OpenMode.ForRead);return new{handle=t.Handle.ToString(),text=t.TextString,position=P(t.Position),height=t.Height,width=t.WidthFactor,rotation=t.Rotation,style=t.TextStyleId.Handle.ToString()};}).ToArray()});}
   var p=e as Polyline;if(p!=null){var rows=new List<object>();for(int i=0;i<p.NumberOfVertices;i++)rows.Add(new{point=P(p.GetPoint3dAt(i)),bulge=p.GetBulgeAt(i),start_width=p.GetStartWidthAt(i),end_width=p.GetEndWidthAt(i)});return J.Serialize(new{kind="polyline",vertices=rows,closed=p.Closed,elevation=p.Elevation,normal=V(p.Normal),thickness=p.Thickness,plinegen=p.Plinegen});}
   var a=e as Arc;if(a!=null)return J.Serialize(new{kind="arc",center=P(a.Center),normal=V(a.Normal),radius=a.Radius,start=a.StartAngle,end=a.EndAngle,thickness=a.Thickness});
+  var text=e as DBText;
+  if(text!=null) return J.Serialize(new{kind="text",value=text.TextString,position=P(text.Position),align=text.IsDefaultAlignment?null:P(text.AlignmentPoint),horizontal=(int)text.HorizontalMode,vertical=(int)text.VerticalMode,height=text.Height,width=text.WidthFactor,rotation=text.Rotation,normal=V(text.Normal),style=text.TextStyleId.Handle.ToString(),oblique=text.Oblique,thickness=text.Thickness,mirrorX=text.IsMirroredInX,mirrorY=text.IsMirroredInY});
+  var dim=e as RotatedDimension;
+  if(dim!=null) return J.Serialize(new{kind="rotated_dimension",first=P(dim.XLine1Point),second=P(dim.XLine2Point),line=P(dim.DimLinePoint),angle=dim.Rotation,text=dim.DimensionText,textPosition=P(dim.TextPosition),textAngle=dim.TextRotation,measurement=dim.Measurement,style=dim.DimensionStyle.Handle.ToString(),normal=V(dim.Normal),elevation=dim.Elevation});
+  var point=e as DBPoint;
+  if(point!=null)return J.Serialize(new{kind="point",position=P(point.Position),normal=V(point.Normal),thickness=point.Thickness,rotation=point.EcsRotation});
+  var raster=e as RasterImage;
+  if(raster!=null){var o=raster.Orientation;return J.Serialize(new{kind="image",definition=raster.ImageDefId.Handle.ToString(),origin=P(o.Origin),x=V(o.Xaxis),y=V(o.Yaxis),clip=raster.IsClipped?raster.GetClipBoundary().Cast<Point2d>().Select(pt=>new[]{pt.X,pt.Y}).ToArray():null,shown=raster.ShowImage,brightness=raster.Brightness,contrast=raster.Contrast,fade=raster.Fade});}
+  if(e is Polyline2d){using(var tr=e.Database.TransactionManager.StartOpenCloseTransaction())return J.Serialize(new{shape=CadPolylineWidths.PathGeometry(e,tr),width=CadPolylineWidths.Describe(e,tr)});}
+  if(e is Circle || e is Spline)return J.Serialize(NativeGeometryReadV1.Geometry(e,false));
   if(e is Line || e is Hatch)return J.Serialize(NativeGeometryReadV1.Geometry(e,false));
   throw new InvalidOperationException("DISPLAY_NATIVE_TYPE_UNSUPPORTED");
  }
@@ -37,7 +47,7 @@ public static class EntityDisplayOpsV1 {
   Need(refs.All(e=>!e.IsDynamicBlock&&(d.space=="paper"?((BlockTableRecord)tr.GetObject(e.OwnerId,OpenMode.ForRead)).IsLayout&&e.OwnerId!=SymbolUtilityServices.GetBlockModelSpaceId(db):e.OwnerId==SymbolUtilityServices.GetBlockModelSpaceId(db))),"DISPLAY_DEFINITION_REFERENCE_SPACE_OR_DYNAMIC");return b;
  }
  static object StableEntity(Entity e,bool omitDisplay,bool omitScale=false){
-  object shape=null;if(NativeCoord(e)||e is Polyline||e is Line||e is Arc||e is Hatch)shape=Geometry(e);else if(e is BlockReference)shape=Geometry(e);else if(e is MText){var t=(MText)e;shape=new{text=t.Contents,location=P(t.Location),height=t.TextHeight,width=t.Width,rotation=t.Rotation,style=t.TextStyleId.Handle.ToString()};}else if(e is DBText){var t=(DBText)e;shape=new{text=t.TextString,position=P(t.Position),height=t.Height,width=t.WidthFactor,rotation=t.Rotation,style=t.TextStyleId.Handle.ToString()};}else shape=BoundCadEditsV6.Bounds(e);
+  object shape=null;if(NativeCoord(e)||e is Polyline||e is Line||e is Arc||e is Hatch||e is RotatedDimension||e is Circle||e is Spline||e is DBPoint||e is RasterImage||e is DBText||e is Polyline2d)shape=Geometry(e);else if(e is BlockReference)shape=Geometry(e);else if(e is MText){var t=(MText)e;shape=new{text=t.Contents,location=P(t.Location),height=t.TextHeight,width=t.Width,rotation=t.Rotation,style=t.TextStyleId.Handle.ToString()};}else if(e is DBText){var t=(DBText)e;shape=new{text=t.TextString,position=P(t.Position),height=t.Height,width=t.WidthFactor,rotation=t.Rotation,style=t.TextStyleId.Handle.ToString()};}else shape=BoundCadEditsV6.Bounds(e);
   return new{handle=e.Handle.ToString(),type=e.GetRXClass().Name,owner=e.OwnerId.Handle.ToString(),shape=shape,
    layer=omitDisplay?null:e.Layer,color=omitDisplay?null:e.Color.ToString(),linetype=e.Linetype,scale=omitScale?(double?)null:e.LinetypeScale,lineweight=e.LineWeight,visible=e.Visible,transparency=e.Transparency.ToString()};
  }
@@ -63,6 +73,18 @@ public static class EntityDisplayOpsV1 {
    for(int i=0;i<rows.Length;i++)Need(rows[i].ColorIndex==job.entities[i].before_color&&job.entities[i].color>=0&&job.entities[i].color<=256&&!String.IsNullOrWhiteSpace(job.entities[i].target_layer),"DISPLAY_PRECONDITION_CHANGED");
    for(int i=0;i<rows.Length;i++)if(NativeCoord(rows[i])){var edit=job.entities[i];Need(String.IsNullOrEmpty(edit.definition)&&edit.color==edit.before_color&&!edit.linetype_scale.HasValue&&!edit.before_linetype_scale.HasValue,"COORD_DISPLAY_LAYER_ONLY");}
    for(int i=0;i<rows.Length;i++){var edit=job.entities[i];Need(edit.before_linetype_scale.HasValue==edit.linetype_scale.HasValue,"LINETYPE_SCALE_BEFORE_AFTER_REQUIRED");if(edit.linetype_scale.HasValue)Need(edit.linetype_scale.Value>0&&!Double.IsInfinity(edit.linetype_scale.Value)&&!Double.IsNaN(edit.linetype_scale.Value)&&edit.before_linetype_scale.Value>0&&!Double.IsInfinity(edit.before_linetype_scale.Value)&&!Double.IsNaN(edit.before_linetype_scale.Value)&&Math.Abs(rows[i].LinetypeScale-edit.before_linetype_scale.Value)<1e-10,"LINETYPE_SCALE_PRECONDITION_OR_VALUE");}
+   for(int i=0;i<rows.Length;i++){
+    var row=rows[i];var edit=job.entities[i];
+    if(row is BlockReference && ((BlockReference)row).IsDynamicBlock)Need(String.IsNullOrEmpty(edit.definition),"DISPLAY_DYNAMIC_CHILD_UNSUPPORTED");
+    if(row is DBText || row is RotatedDimension || row is Circle || row is DBPoint || row is RasterImage || row is Spline || (row is BlockReference && String.IsNullOrEmpty(edit.definition)))
+     Need(String.IsNullOrEmpty(edit.definition)&&edit.color==edit.before_color&&!edit.linetype_scale.HasValue&&!edit.before_linetype_scale.HasValue,"ROOT_DISPLAY_LAYER_ONLY");
+   }
+   for(int i=0;i<rows.Length;i++){
+    var edit=job.entities[i];
+    if(edit.polyline_width==null){Need(!(rows[i] is Polyline2d),"LEGACY_POLYLINE_WIDTH_ONLY");continue;}
+    Need(edit.target_layer==rows[i].Layer&&edit.color==edit.before_color&&String.IsNullOrEmpty(edit.definition)&&!edit.linetype_scale.HasValue,"WIDTH_EDIT_ONLY");
+    CadPolylineWidths.Check(rows[i],tr,edit.polyline_width);
+   }
    var protectedRows=rows.Select((e,i)=>J.Serialize(StableEntity(e,true,job.entities[i].linetype_scale.HasValue))).ToArray();var beforeScales=rows.Select(e=>e.LinetypeScale).ToArray();
    var newLayers=job.new_layers??new BoundCadEditsV6.NewLayer[0];Need(newLayers.Select(x=>x.name).Distinct(StringComparer.OrdinalIgnoreCase).Count()==newLayers.Length,"DUPLICATE_NEW_LAYER");
    foreach(var l in newLayers)Need(!table.Has(l.name)&&l.name!="0"&&l.color>=1&&l.color<=255&&job.entities.Any(x=>x.target_layer.Equals(l.name,StringComparison.OrdinalIgnoreCase)),"NEW_LAYER_SCOPE_OR_EXISTS");
@@ -71,10 +93,14 @@ public static class EntityDisplayOpsV1 {
    if(newLayers.Length>0)table.UpgradeOpen();foreach(var l in newLayers){var layer=new LayerTableRecord{Name=l.name,Color=Autodesk.AutoCAD.Colors.Color.FromColorIndex(Autodesk.AutoCAD.Colors.ColorMethod.ByAci,l.color)};table.Add(layer);tr.AddNewlyCreatedDBObject(layer,true);}
    for(int i=0;i<rows.Length;i++){
     var row=rows[i];var layer=(LayerTableRecord)tr.GetObject(table[job.entities[i].target_layer],OpenMode.ForRead);Need(!layer.IsDependent&&!layer.IsLocked,"DISPLAY_TARGET_LAYER_DEPENDENT_OR_LOCKED");
-    var retainedColor=row.Color.ToString();row.UpgradeOpen();row.LayerId=layer.ObjectId;if(!NativeCoord(row))row.ColorIndex=job.entities[i].color;else Need(row.Color.ToString()==retainedColor,"COORD_COLOR_CHANGED");if(job.entities[i].linetype_scale.HasValue)row.LinetypeScale=job.entities[i].linetype_scale.Value;Need(J.Serialize(StableEntity(row,true,job.entities[i].linetype_scale.HasValue))==protectedRows[i],"GEOMETRY_OR_PROTECTED_PROPERTY_CHANGED_BY_DISPLAY_EDIT");Need(Math.Abs(row.LinetypeScale-(job.entities[i].linetype_scale??beforeScales[i]))<1e-10,"LINETYPE_SCALE_WRITE_MISMATCH");
+    var retainedColor=row.Color.ToString();row.UpgradeOpen();row.LayerId=layer.ObjectId;if(row.ColorIndex!=job.entities[i].color)row.ColorIndex=job.entities[i].color;else Need(row.Color.ToString()==retainedColor,"COORD_COLOR_CHANGED");if(job.entities[i].linetype_scale.HasValue)row.LinetypeScale=job.entities[i].linetype_scale.Value;Need(J.Serialize(StableEntity(row,true,job.entities[i].linetype_scale.HasValue))==protectedRows[i],"GEOMETRY_OR_PROTECTED_PROPERTY_CHANGED_BY_DISPLAY_EDIT");Need(Math.Abs(row.LinetypeScale-(job.entities[i].linetype_scale??beforeScales[i]))<1e-10,"LINETYPE_SCALE_WRITE_MISMATCH");
+   }
+   for(int i=0;i<rows.Length;i++)if(job.entities[i].polyline_width!=null){
+    var shape=J.Serialize(CadPolylineWidths.PathGeometry(rows[i],tr));CadPolylineWidths.Set(rows[i],tr,job.entities[i].polyline_width.after);
+    Need(J.Serialize(CadPolylineWidths.PathGeometry(rows[i],tr))==shape,"WIDTH_PATH_OR_ELEVATION_CHANGED");
    }
    Need(DefinitionSnapshot(db,job,true)==protectedBefore,"DISPLAY_UNSELECTED_CHILD_OR_INSTANCE_CHANGED");
-   var result=rows.Select((e,i)=>new{handle=e.Handle.ToString(),definition=job.entities[i].definition,geometry=before[i],before_layer=job.entities[i].target.layer,before_color=job.entities[i].before_color,layer=e.Layer,color=e.ColorIndex,before_linetype_scale=beforeScales[i],linetype_scale=e.LinetypeScale}).ToArray();tr.Commit();return new{entities=result,new_layers=newLayers,geometry_unchanged=true,definition_instances_and_other_children_unchanged=true};
+   var result=rows.Select((e,i)=>new{handle=e.Handle.ToString(),definition=job.entities[i].definition,geometry_before=before[i],geometry=Geometry(e),polyline_width_after=job.entities[i].polyline_width==null?null:CadPolylineWidths.Describe(e,tr),before_layer=job.entities[i].target.layer,before_color=job.entities[i].before_color,layer=e.Layer,color=e.ColorIndex,before_linetype_scale=beforeScales[i],linetype_scale=e.LinetypeScale}).ToArray();tr.Commit();return new{entities=result,new_layers=newLayers,geometry_unchanged=true,definition_instances_and_other_children_unchanged=true};
   }
  }
 }

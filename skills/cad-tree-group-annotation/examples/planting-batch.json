@@ -1,0 +1,280 @@
+{
+  "input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "planting_scope": "planting_batch",
+  "guard_input": {
+    "phase": "write",
+    "drawing_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "geometry_tolerance": 1e-05,
+    "angle_tolerance_degrees": 0.1,
+    "allowed_elbow_degrees": [
+      90,
+      135
+    ],
+    "source_groups": [],
+    "tree_groups": [],
+    "tree_inventory": [],
+    "tree_inventory_basis": "隔离样例，仅含草坪",
+    "planting_views": [
+      {
+        "id": "P-01",
+        "expected_labels": [
+          "A1"
+        ],
+        "inventory_families": [
+          "tree",
+          "groundcover"
+        ],
+        "inventory_basis": "样例本幅全部实物与标注",
+        "clearance": 0,
+        "placement_surfaces": {
+          "basis": "本幅草坪",
+          "areas": [
+            {
+              "id": "L",
+              "role": "lawn",
+              "rings": [
+                [
+                  [
+                    0,
+                    0
+                  ],
+                  [
+                    10,
+                    0
+                  ],
+                  [
+                    10,
+                    8
+                  ],
+                  [
+                    0,
+                    8
+                  ]
+                ]
+              ]
+            }
+          ]
+        },
+        "pa_direction": {
+          "basis": "同幅可读母样",
+          "degrees": 0,
+          "tolerance_deg": 0.1,
+          "model_to_paper_deg": 25
+        },
+        "visible_hatch_ids": [
+          "L"
+        ],
+        "labels": [
+          {
+            "id": "A1",
+            "family": "groundcover",
+            "region_id": "L",
+            "world_anchor": [
+              4,
+              2
+            ],
+            "world_leader": [
+              [
+                4,
+                2
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                7,
+                5
+              ]
+            ],
+            "native_text": [
+              "草坪 80㎡",
+              ""
+            ],
+            "parts": [
+              {
+                "kind": "leader",
+                "points": [
+                  [
+                    4,
+                    2
+                  ],
+                  [
+                    4,
+                    5
+                  ],
+                  [
+                    7,
+                    5
+                  ]
+                ]
+              },
+              {
+                "kind": "text",
+                "roles": [
+                  "name",
+                  "area"
+                ],
+                "display_text": "草坪 80㎡",
+                "paper_baseline": [
+                  [
+                    4,
+                    5.2
+                  ],
+                  [
+                    7,
+                    5.2
+                  ]
+                ],
+                "points": [
+                  [
+                    4,
+                    5.2
+                  ],
+                  [
+                    7,
+                    5.2
+                  ],
+                  [
+                    7,
+                    6.2
+                  ],
+                  [
+                    4,
+                    6.2
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "groundcover_scope": {
+      "drawing_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "regions": [
+        {
+          "id": "L",
+          "basis": "样例有效闭区",
+          "name": "草坪",
+          "net_m2": 80,
+          "decimals": 0,
+          "required_views": [
+            "P-01"
+          ],
+          "anchor_boundary": {
+            "basis": "原生闭区，直段，无离散误差",
+            "error": 0,
+            "rings": [
+              [
+                [
+                  0,
+                  0
+                ],
+                [
+                  10,
+                  0
+                ],
+                [
+                  10,
+                  8
+                ],
+                [
+                  0,
+                  8
+                ]
+              ]
+            ]
+          },
+          "sample_hatch": {
+            "basis": "同品种母样",
+            "fields": {
+              "pattern": "GRASS",
+              "layer": "草坪"
+            }
+          },
+          "actual_hatch": {
+            "pattern": "GRASS",
+            "layer": "草坪"
+          }
+        }
+      ],
+      "changed_hatches": [
+        "L"
+      ],
+      "repartition": true,
+      "area_partitions": [
+        {
+          "id": "用地范围",
+          "basis": "原有效外界",
+          "region_ids": [
+            "L"
+          ],
+          "area_m2": 80,
+          "tolerance_m2": 0.001
+        }
+      ]
+    }
+  },
+  "native_pa": {
+    "kind": "groundcover_update",
+    "ids": [
+      "A1"
+    ],
+    "params": {
+      "items": [
+        {
+          "handle": "A1",
+          "layer": "标注",
+          "expected": {
+            "rotation": 335,
+            "up": "草坪 80㎡",
+            "down": "",
+            "scale": 1,
+            "height": "3",
+            "grips": [
+              [
+                4,
+                5,
+                0
+              ],
+              [
+                7,
+                5,
+                0
+              ],
+              [
+                4,
+                2,
+                0
+              ],
+              [
+                4,
+                6,
+                0
+              ]
+            ]
+          },
+          "grips": [
+            [
+              4,
+              5,
+              0
+            ],
+            [
+              7,
+              5,
+              0
+            ],
+            [
+              4,
+              2,
+              0
+            ]
+          ],
+          "rotation": -25
+        }
+      ]
+    }
+  }
+}

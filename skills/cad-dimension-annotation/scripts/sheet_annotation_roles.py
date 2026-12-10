@@ -300,18 +300,41 @@ def annotation_request(*, sheets, features, instruction=None, requested_roles=No
     writable={key for key, execution in native_plan.items() if execution["selected"]}
     local_result={}
     if local_dimension_scenes:
-        from local_dimension_layout import solve_scene
+        from local_dimension_layout import solve_scene, apply_run_bands
         scoped=set()
+        targeted = any("repair_scope" in scene for scene in local_dimension_scenes)
+        if targeted and any("repair_scope" not in scene for scene in local_dimension_scenes):
+            raise ValueError("局部返修请逐幅明确可移动对象")
+        changed=set()
         results={}
         chosen=set()
         for scene in local_dimension_scenes:
+            scene=apply_run_bands(scene, road_layout)
+            if radius_spacing_by_view and scene["view"] in radius_spacing_by_view:
+                scene=dict(scene,radius_spacing_calibration=radius_spacing_by_view[scene["view"]])
             view=scene["view"]
-            members={(view,str(row["source"]),str(row["segment"]),row["role"]) for row in scene["members"]}
+            handles = {h.upper() for h in scene["repair_scope"]["handles"]} if targeted else None
+            members={(view,str(row["source"]),str(row["segment"]),row["role"]) for row in scene["members"]
+                     if handles is None or str(row.get("handle","")).upper() in handles}
             if view in results or not members or not members<=tasks:
                 raise ValueError("Invalid local dimension scene scope")
             scoped.update(members)
             results[view]=solve_scene(scene, tasks, native_execution=native_plan if native_execution_context is not None else None)
             chosen.update(row["key"] for row in results[view]["selected"])
+            if targeted:
+                writes=set(results[view].get("write_handles",[]))
+                changed.update(row["key"] for row in results[view]["selected"] if row["candidate"]["handle"] in writes)
+        if targeted:
+            writable=changed.copy()
+            phases={s["repair_scope"]["phase"] for s in local_dimension_scenes}
+            execution_sequence=[step for step in execution_sequence if
+                                any(step["step"] in (phase,phase+"_visual_review") for phase in phases)]
+            local_result["recheck_changed_neighbours_after_save"]=True
+            for step in execution_sequence:
+                if "tasks" in step:
+                    step["tasks"]=[key for key in step["tasks"] if key in changed]
+                if "views" in step:
+                    step["views"]=[v for v in step["views"] if v in results]
         writable.difference_update(scoped - chosen)
         local_result["local_dimension_layout"]=results
         for step in execution_sequence:

@@ -10,7 +10,7 @@ from native_annotation_execution import candidate_native_issue, plan_native_exec
 _joint_scripts = str(Path(__file__).resolve().parents[2] / "cad-check-review/scripts")
 if _joint_scripts not in sys.path:
     sys.path.insert(0, _joint_scripts)
-from annotation_clearance import Choice, choose, components, contact, intersects, part, stroke_crossings
+from annotation_clearance import Choice, choose, components, blocked, CONTINUOUS_DIMENSIONS, intersects, near_bounds, part, stroke_crossings
 
 ROLES = {"linear", "station_length", "arc_length", "included_angle_deg", "cross_width", "radius"}
 STROKES = {"leader", "dimension_line"}
@@ -59,8 +59,13 @@ def _name(view, member):
 
 
 def _parts(row, family):
-    return tuple(part(dict(raw, family=("radius_arrow" if family=="radius" and raw["kind"]=="symbol"
-                                      and raw.get("family")=="radius_arrow" else family))) for raw in row["parts"])
+    result=[]
+    for raw in row["parts"]:
+        if "paths_mm" in raw and str(raw.get("handle","")).upper()!=str(row.get("handle","")).upper():
+            raise ValueError("字形笔画属于另一个原生对象")
+        category="radius_arrow" if family=="radius" and raw["kind"]=="symbol" and raw.get("family")=="radius_arrow" else family
+        result.append(part(dict(raw,family=category)))
+    return tuple(result)
 
 
 def _binding(member, candidate):
@@ -147,8 +152,63 @@ def _text_placement_issue(member, candidate, distance, *, readback, external_aux
     return None
 
 
+def _ink_bounds(shape):
+    parts = [p for p in shape if p.kind != "background"]
+    if not parts:
+        return None
+    return (min(p.bounds[0]-p.stroke/2 for p in parts), min(p.bounds[1]-p.stroke/2 for p in parts),
+            max(p.bounds[2]+p.stroke/2 for p in parts), max(p.bounds[3]+p.stroke/2 for p in parts))
+
+
+def apply_run_bands(scene, road_layout):
+    """Use the existing road-chain H choice for candidates measured at the actual chosen edge."""
+    by_key={(str(row["source"]),str(row["segment"])):row for run in road_layout.get("runs",[]) if run["view"]==scene["view"] for row in run["rows"]}
+    members=[]
+    for m in scene["members"]:
+        row=by_key.get((str(m["source"]),str(m["segment"])))
+        if (row and row.get("edge_band_h") is not None and row.get("road_side")==m["side"]
+                and m["role"] not in {"radius","cross_width"} and m.get("band_text_side") in ("outside","between")
+                and "repair_band" not in m):
+            m=dict(m,repair_band=dict(edge_gap_h=row["edge_band_h"],basis=m["near_band_evidence"],
+                    tolerance_h=m.get("band_tolerance_h",0),text_side=m["band_text_side"]))
+        members.append(m)
+    return dict(scene,members=members)
+
+
+def _band_preference(member, candidate, ink, height):
+    ref = member.get("repair_band")
+    if not ref:
+        return 0., None
+    if (member["role"] in {"radius","cross_width"} or not ref.get("basis")
+            or ref.get("text_side") not in ("outside","between")
+            or any(not math.isfinite(ref[k]) or ref[k]<0 for k in ("edge_gap_h","tolerance_h"))):
+        raise ValueError("共带依据须来自同侧、同字位类型的已认可连续尺")
+    sample = candidate.get("paper_band")
+    if not sample:
+        return 0., "missing_actual_edge_and_band"
+    edge, line, normal = (_point(sample[k]) for k in ("edge","line","outward"))
+    size = math.hypot(*normal)
+    if not size:
+        return 0., "missing_outward_normal"
+    def project(p):
+        return sum((p[i]-edge[i])*normal[i] for i in (0,1))/size
+    band = project(line)
+    text = [project(p) for part in ink if part.kind=="text" for p in
+            ([pt for segment in part.ink_segments for pt in segment] if part.ink_segments else part.points)]
+    if not text or band < 0:
+        return 0., "invalid_band_or_text_projection"
+    side = "outside" if min(text)>=band else "between" if min(text)>=0 and max(text)<=band else "crosses"
+    if side != ref["text_side"]:
+        return 0., "changes_approved_text_side"
+    return max(0.,abs(band/height-ref["edge_gap_h"])-ref["tolerance_h"]), None
+
+
 def solve_scene(scene, allowed_tasks=None, *, readback=False, native_execution=None):
     """Rank each independent group jointly; hard clearance precedes relative paper metrics."""
+    if scene.get("repair_scope") is not None:
+        from dimension_repair import repair_scene
+        return repair_scene(scene, scene["repair_scope"], readback=readback, allowed_tasks=allowed_tasks,
+                            native_execution=native_execution)
     view = scene["view"]
     if scene.get("complete") is not True or not scene.get("evidence"):
         return dict(view=view, selected=[], pending=[dict(reason="missing_same_view_components")])
@@ -157,6 +217,22 @@ def solve_scene(scene, allowed_tasks=None, *, readback=False, native_execution=N
                                                  {_name(view, member) for member in scene["members"]})
     bounds = tuple(scene["bounds"])
     gap = scene["clearance"]
+    calibration = scene.get("radius_spacing_calibration")
+    text_gap = gap
+    if calibration:
+        from radius_text_spacing import target
+        text_gap = max(gap, target(calibration)["target_gap_mm"])
+
+    def class_contact(left,right):
+        for a in left:
+            for b in right:
+                families={a.family,b.family}
+                pair_gap = text_gap if (a.kind==b.kind=="text" and "radius" in families and
+                                        families & CONTINUOUS_DIMENSIONS) else gap
+                if blocked(a,b,pair_gap,False):
+                    return a.kind,b.kind
+        return None
+
     search_limit = scene.get("search_limit", 20000)
     if (len(bounds)!=4 or not all(map(math.isfinite, bounds)) or bounds[0]>=bounds[2] or bounds[1]>=bounds[3]
         or not math.isfinite(gap) or gap<0 or type(search_limit) is not int or search_limit < 1):
@@ -166,14 +242,20 @@ def solve_scene(scene, allowed_tasks=None, *, readback=False, native_execution=N
     external_auxiliary = set()
     for obj in scene.get("fixed", []):
         identity = _identity(obj)
+        if any("paths_mm" in raw and raw.get("view")!=view for raw in obj["parts"]):
+            raise ValueError("固定对象笔画属于另一图幅")
         shape = _parts(obj, obj.get("family", ""))
         if not identity[1] or identity in obstacle_ids or not shape:
             raise ValueError("Require distinct nonempty native fixed objects")
         obstacle_ids.add(identity)
-        fixed.append((identity, shape))
+        bounds_ink = _ink_bounds(shape)
+        if bounds_ink:
+            fixed.append((identity, shape, bounds_ink))
         if any(raw.get("line_role") == "auxiliary_text_leader" for raw in obj["parts"]) and obj.get("text_for"):
             external_auxiliary.add(_identity(obj["text_for"]))
     options, original, rejections, records = {}, {}, [], {}
+    members_by_key = {}
+    pairs_possible = pairs_near = 0
     for member in scene["members"]:
         name = _name(view, member)
         if member["role"] not in ROLES or allowed_tasks is not None and name not in allowed_tasks:
@@ -191,6 +273,7 @@ def solve_scene(scene, allowed_tasks=None, *, readback=False, native_execution=N
         path = tuple(map(_point, member["near_band"]))
         options[name] = []
         records[name] = identity
+        members_by_key[name] = member
         candidates = member["candidates"]
         locked = member.get("protected_candidate")
         ids = [c["id"] for c in candidates]
@@ -205,9 +288,12 @@ def solve_scene(scene, allowed_tasks=None, *, readback=False, native_execution=N
             if reason:
                 rejections.append(dict(key=name, id=candidate["id"], reason=reason, objects=[]))
                 continue
+            if any("paths_mm" in raw and raw.get("view")!=view for raw in candidate["parts"]):
+                raise ValueError("候选文字笔画属于另一图幅")
             geometry = _parts(candidate, member["role"])
             distance = _distance_to_path(_point(candidate["text_anchor"]), path)
-            reason = candidate_native_issue(native_execution.get(name), candidate, readback=readback)
+            band_error, band_issue = _band_preference(member, candidate, geometry, height)
+            reason = band_issue or candidate_native_issue(native_execution.get(name), candidate, readback=readback)
             reason = reason or _text_placement_issue(member, candidate, distance, readback=readback,
                                            external_auxiliary=identity in external_auxiliary)
             if not reason and (not any(p.kind=="text" for p in geometry) or not any(p.kind in STROKES for p in geometry)):
@@ -228,35 +314,41 @@ def solve_scene(scene, allowed_tasks=None, *, readback=False, native_execution=N
                 if not identity[1] or name in original:
                     raise ValueError("Original geometry must name one native object")
                 original[name] = {view: geometry}
-            clashes = [peer for peer, shape in fixed if not reason and contact(geometry, shape, gap, False)]
+            box = _ink_bounds(geometry) if not reason else None
+            nearby = [(peer,shape) for peer,shape,extent in fixed if box and near_bounds(box,extent,text_gap)]
+            if not reason:
+                pairs_possible += len(fixed)
+                pairs_near += len(nearby)
+            clashes = [peer for peer, shape in nearby if class_contact(geometry, shape)]
             if reason or clashes:
                 rejections.append(dict(key=name, id=candidate["id"], reason=reason or "other_object_ink_contact", objects=clashes))
                 continue
             # Parts under this one verified native root travel together. Its own supporting
             # strokes are not obstacles to its text, unlike strokes owned by other objects.
-            crossings = sum(len(stroke_crossings(geometry, shape)) for _, shape in fixed)
+            crossings = sum(len(stroke_crossings(geometry, shape)) for _, shape in nearby)
             length = sum(math.dist(a,b) for p in leading for a,b in zip(p.points,p.points[1:]))
-            options[name].append(Choice((int(distance > near), crossings, distance/height, length/height),
+            options[name].append(Choice((int(distance > near), band_error, crossings, distance/height, length/height,
+                                         int(bool(member.get("prefer_original")) and candidate.get("original") is not True)),
                                         candidate, {view: geometry}))
     # Failed placements with known native geometry still block their real neighbours.
     selected, pending, reports = [], [], []
-    for group in components(options, original, {view: {"clearance": gap}}):
+    for group in components(options, original, {view: {"clearance": text_gap}}):
         outside = [shape[view] for name, shape in original.items() if name not in group]
-        current = {name: sorted((Choice((opt.rank[0], opt.rank[1]+sum(len(stroke_crossings(opt.views[view], shape))
-                            for shape in outside), *opt.rank[2:]), opt.value, opt.views) for opt in options[name]
-                            if not any(contact(opt.views[view], shape, gap, False) for shape in outside)),
+        current = {name: sorted((Choice((opt.rank[0], opt.rank[1], opt.rank[2]+sum(len(stroke_crossings(opt.views[view], shape))
+                            for shape in outside), *opt.rank[3:]), opt.value, opt.views) for opt in options[name]
+                            if not any(class_contact(opt.views[view], shape) for shape in outside)),
                             key=lambda opt: opt.rank) for name in group}
 
         @lru_cache(maxsize=1024)
         def comparison(left, right):
-            clash = contact(left, right, gap, False)
+            clash = class_contact(left, right)
             return clash, 0 if clash else len(stroke_crossings(left, right))
 
         def conflicts(a,b):
             return comparison(a.views[view],b.views[view])[0] is not None
 
         def rate(a,b):
-            return (0, comparison(a.views[view],b.views[view])[1], 0, 0)
+            return (0, 0, comparison(a.views[view],b.views[view])[1], 0, 0, 0)
 
         choices, report = choose(current, conflicts, search_limit, interaction_rank=rate)
         if report.get("bounded_search"):
@@ -272,11 +364,42 @@ def solve_scene(scene, allowed_tasks=None, *, readback=False, native_execution=N
             own_contacts=sum(intersects(text, stroke) for text in geometry if text.kind=="text"
                              for stroke in geometry if stroke.kind in STROKES)
             observed_display=choice.value.get("text_display") or {}
+            if readback and choice.rank[1]>0:
+                m=members_by_key[name]
+                approved=m.get("approved_band_exception") or {}
+                valid=(approved.get("evidence") and approved.get("view")==view and approved.get("handle")==m["handle"]
+                       and approved.get("side")==m["side"] and approved.get("text_side")==m["repair_band"]["text_side"]
+                       and isinstance(approved.get("edge_gap_h"),(float,int)))
+                if valid:
+                    alternate=dict(m,repair_band=dict(m["repair_band"],edge_gap_h=approved["edge_gap_h"]))
+                    error,issue=_band_preference(alternate,choice.value,geometry,m["paper_text_height"])
+                    valid=not error and not issue
+                if not valid:
+                    pending.append(dict(key=name,reason="check_common_band_deviation",band_error_h=choice.rank[1]))
             selected.append(dict(key=name, candidate=choice.value, own_text_line_contacts=own_contacts,
                                  text_leader_use=observed_display.get("leader_use", "unclassified_legacy"),
-                                 outside_near_band=bool(choice.rank[0]), fixed_crossings=choice.rank[1],
-                                 deviation_h=choice.rank[2], line_length_h=choice.rank[3]))
-    return dict(view=view, selected=selected, pending=pending, rejected=rejections, groups=reports,
+                                 outside_near_band=bool(choice.rank[0]), band_error_h=choice.rank[1], fixed_crossings=choice.rank[2],
+                                 deviation_h=choice.rank[3], line_length_h=choice.rank[4]))
+    saved={}
+    if readback and scene.get("drawing_sha256"):
+        from dimension_repair import fingerprint
+        saved["drawing_sha256"]=fingerprint(scene)
+        saved["bindings"]=[]
+        for member in scene["members"]:
+            current=member["candidates"][0]
+            if _binding(member,current):
+                continue
+            control=member["control"]
+            native=current.get("native_execution") or {}
+            row={"handle":member["handle"],"owner":member["owner"],"view":view,
+                 "source":member["source"],"segment":member["segment"],"role":member["role"],"side":member["side"],
+                 "measurement":control["measurement"],"paper_text_height":member["paper_text_height"],
+                 "evidence":scene["evidence"],"native_route":native.get("route"),"native_class":native.get("native_class"),
+                 "paper_text_anchor":current["text_anchor"],**control["points"]}
+            if current.get("paper_band"):row["paper_band"]=current["paper_band"]
+            saved["bindings"].append(row)
+    return dict(view=view, selected=selected, pending=pending, rejected=rejections, groups=reports, **saved,
+                fixed_pairs_possible=pairs_possible, fixed_pairs_near=pairs_near,
                 phase="paper_readback" if readback else "candidate_screen", requires_same_view_visual_check=True)
 
 

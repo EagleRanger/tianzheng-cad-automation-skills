@@ -9,7 +9,7 @@ import zipfile
 from cad_runtime import __version__
 from cad_runtime.common import check
 from cad_runtime.storage import encode, digest, atomic_new
-from cad_runtime.machine import discover, load_profile, doctor, REFS
+from cad_runtime.machine import discover, installed_hosts, load_profile, doctor, REFS
 
 ROOT = Path(__file__).resolve().parent
 MODULE_SOURCES = {'textformat':['NativeReferencedTextSearchV1.cs','NativeTextStylesV1.cs','NativeTextFormatV1.cs','NativeDetailsReadV1.cs','NativeGeometryReadV1.cs','CadAdapterContractV1.cs','CadValueCompareV1.cs'],'table':['NativeTablePatchV1.cs','NativeTableOutlineV1.cs','NativeGeometryReadV1.cs','CadAdapterContractV1.cs','CadValueCompareV1.cs'],'groundcover':['GroundcoverSavedRecoveryV1.cs','NativeGroundcoverCreateV1.cs','PaperGroundcoverTestsV1.cs','NativeDetailsReadV1.cs','CadAdapterContractV1.cs','NativeGeometryReadV1.cs','CadValueCompareV1.cs'],'hatch':['HatchWorkplaneV2.cs','NativeGeometryReadV1.cs','CadAdapterContractV1.cs'],'session':['V736BaseSession.cs','SafeCadSessionLifecycleV42.cs'],
@@ -54,6 +54,7 @@ EXPORT_FILES = [
     "test_bound_cad_edits.py", "test_polyline_geometry.py", "test_project_flow.py", "test_supervision.py", "test_finish_check.py", "Session客户端说明.md",
 ]
 MODULE_SOURCES['table_expand'] = ['NativeTableExpandV1.cs','NativeGeometryReadV1.cs','CadAdapterContractV1.cs','CadValueCompareV1.cs']
+EXPORT_FILES += ["host_com.ps1","cad_runtime/migration.py","cad_runtime/release_entries.json"]
 EXPORT_FILES += ['cad_runtime/table_expand.py','test_table_expand.py']
 MODULE_SOURCES['paper_patch'] = ['NativePaperPatchV1.cs','NativeGeometryReadV1.cs','CadAdapterContractV1.cs','CadValueCompareV1.cs']
 MODULE_SOURCES['paper_checkpoint_recovery'] = ['RecoverPaperCheckpointV1.cs','NativeGeometryReadV1.cs','CadAdapterContractV1.cs','CadValueCompareV1.cs']
@@ -173,6 +174,13 @@ EXPORT_FILES = sorted(set(EXPORT_FILES) | set([
 ]) | {name for group in MODULE_SOURCES.values() for name in group})
 
 
+# Any build using the shared display types or width reader needs the same native contract.
+for _group in MODULE_SOURCES.values():
+    if any(name in _group for name in ("NativeViewV1.cs","EntityDisplayOpsV1.cs","BoundCadEditsV6.cs")) and "CadPolylineWidths.cs" not in _group:
+        _group.append("CadPolylineWidths.cs")
+if "CadPolylineWidths.cs" not in EXPORT_FILES:
+    EXPORT_FILES.append("CadPolylineWidths.cs")
+
 def build(profile, output, module="session"):
     output = Path(output).resolve()
     check(not output.exists(), "BUILD_OUTPUT_EXISTS")
@@ -212,14 +220,54 @@ def export_bundle(profile, destination):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     subs = parser.add_subparsers(dest="command", required=True)
+    from cad_runtime.protocol import KINDS, validate
+    p=subs.add_parser("check-params", help="Validate command JSON offline; no session, release or CAD needed")
+    p.add_argument("--kind", choices=sorted(KINDS), required=True);p.add_argument("--params", type=Path, required=True)
+    p=subs.add_parser("release-plan", help="Show actual production and test entries; optionally write inert templates")
+    p.add_argument("--output", type=Path);p.add_argument("--kind", choices=sorted(KINDS))
+    p=subs.add_parser("readback-form", help="Prefill evidence identifiers; no CAD start and no registration")
+    p.add_argument("--state",type=Path,required=True);p.add_argument("--id",required=True)
+    p.add_argument("--raw",type=Path);p.add_argument("--output",type=Path)
+    p=subs.add_parser("qualify", help="Register one completed trial with its independent check")
+    p.add_argument("--state",type=Path,required=True);p.add_argument("--id",required=True)
+    p.add_argument("--build",type=Path,required=True);p.add_argument("--readback",type=Path,required=True)
+    p=subs.add_parser("migration-sample", help="Copy a READY job into a new independent test session")
+    p.add_argument("--job",type=Path,required=True);p.add_argument("--output",type=Path,required=True)
+    subs.add_parser("hosts", help="List installed AutoCAD products without starting them")
     p=subs.add_parser("discover"); p.add_argument("--output", type=Path)
+    p.add_argument("--backend", help="AutoCAD year or existing backend identifier")
+    p.add_argument("--acad-exe", type=Path, help="Select an exact acad.exe, including a custom installation")
+    p.add_argument("--tianzheng-sys", type=Path, help="Select matching Tianzheng ARX directory")
+    p=subs.add_parser("profile"); p.add_argument("--environment", required=True)
     p=subs.add_parser("doctor"); p.add_argument("--environment", required=True)
     p=subs.add_parser("build"); p.add_argument("--environment", required=True); p.add_argument("--output", required=True);p.add_argument('--module',choices=list(MODULE_SOURCES),default='session')
     p=subs.add_parser("export"); p.add_argument("--environment", required=True); p.add_argument("--output", required=True)
     args=parser.parse_args()
     try:
-        if args.command == "discover":
-            profile=discover(ROOT); result={"environment":profile, "preflight":doctor(profile)}
+        if args.command == "check-params":
+            from cad_runtime.storage import read
+            validate(args.kind,read(args.params))
+            result={"status":"PARAMETERS_VALID","kind":args.kind,"cad_started":False,"submitted":False,
+                    "scope":"input only; native object and DWG state are checked on use"}
+        elif args.command == "release-plan":
+            from cad_runtime.migration import plan
+            result=plan(args.output, args.kind)
+        elif args.command == "readback-form":
+            from cad_runtime.migration import readback_form
+            result=readback_form(args.state,args.id,args.raw)
+            if args.output: atomic_new(args.output,result)
+        elif args.command == "qualify":
+            from cad_runtime.migration import qualify
+            result=qualify(args.state,args.id,args.build,args.readback)
+        elif args.command == "migration-sample":
+            from cad_runtime.migration import make_sample
+            result=make_sample(args.job,args.output)
+        elif args.command == "hosts":
+            result={"hosts":installed_hosts(), "starts_cad":False}
+        elif args.command == "profile":
+            result=load_profile(args.environment)
+        elif args.command == "discover":
+            profile=discover(ROOT, args.backend, args.acad_exe, args.tianzheng_sys); result={"environment":profile, "preflight":doctor(profile)}
             if args.output: atomic_new(args.output,profile)
         else:
             profile=load_profile(args.environment)
@@ -228,7 +276,7 @@ def main():
             else:result=export_bundle(profile,args.output)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         return 2 if result.get("status")=="DEPENDENCIES_INCOMPLETE" else 0
-    except (ValueError,OSError,KeyError,subprocess.SubprocessError) as exc:
+    except (ValueError,OSError,TypeError,KeyError,subprocess.SubprocessError) as exc:
         print(json.dumps({"status":"REJECTED", "error":str(exc)},ensure_ascii=False));return 2
 
 if __name__=="__main__": sys.exit(main())

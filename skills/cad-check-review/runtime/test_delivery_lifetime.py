@@ -19,7 +19,7 @@ class MainClass { static int Main(){
  catch(InvalidOperationException){ }
  Console.WriteLine("FIRST_ALLOWED_SECOND_REJECTED");return 0;
 } }''',encoding='utf-8')
-   built=subprocess.run([discover(ROOT)['compiler'],'/nologo','/target:exe','/out:'+str(binary),str(ROOT/'DeliveryOpenLifetimeV2.cs'),str(source)],capture_output=True,timeout=30)
+   built=subprocess.run([discover(ROOT, 2021)['compiler'],'/nologo','/target:exe','/out:'+str(binary),str(ROOT/'DeliveryOpenLifetimeV2.cs'),str(source)],capture_output=True,timeout=30)
    self.assertEqual(built.returncode,0,built.stdout+built.stderr)
    for _ in range(2):
     result=subprocess.run([str(binary)],capture_output=True,timeout=10)

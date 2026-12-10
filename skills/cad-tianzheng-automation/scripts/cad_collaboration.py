@@ -359,6 +359,10 @@ def prepare_command(args):
             raise ValueError("原清单已有更新，请按当前保存点重新准备")
         created = immutable_json(output_path, packet)
     message = packet_message(packet) if created else None
+    if message and event in ("business_request","execution_result","review_defect"):
+        methods=handoff_methods(definition, body)
+        if methods:
+            message+="\n本工序方法（从接收机总 Skill 目录运行；以同版实物验收）\n"+methods
     return {
         "state": "prepared_unsent" if created else "reconcile_original",
         "packet": str(output_path), "id": identity, "target": target,
@@ -366,6 +370,33 @@ def prepare_command(args):
         "native_send_args": {"threadId": target, "prompt": message, "hostId": "local"}
         if created else None,
     }
+
+
+def handoff_methods(step, body):
+    from resolve_cad_method import INDEX_PATH, first_operation_methods
+    index=read_json(INDEX_PATH)
+    modules=set(step.get("modules") or ([step["module"]] if step.get("module") else []))
+    ids=step.get("method_ids")
+    rows=first_operation_methods(index,body,modules=modules or None,method_ids=set(ids) if ids else None,
+                                 include_model_work=False)
+    found={row["method"] for row in rows}
+    notes=[]
+    for row in rows:
+        key=row["module"]+"/"+row["method"]
+        revision=(step.get("method_baseline") or {}).get(row["method"]) or row.get("sha256")
+        command="python scripts/cad.py --method-id "+key
+        if revision:
+            command+=" --expect-rule "+revision
+        spec=next(spec for spec in index["modules"][row["module"]]["first_use"] if spec["id"]==row["method"])
+        notes.append(command+"  "+spec["source"]+"  "+(row.get("source_error") or spec["paragraph"]))
+    for missing in sorted(set(ids or ())-found):
+        notes.append("python scripts/cad.py --method-id "+missing+"  派单机索引缺项，需核对接收端版本。")
+    if not notes:
+        for module in sorted(modules):
+            spec=index["modules"].get(module)
+            if spec:
+                notes.append("python scripts/cad.py --module "+module+"  "+spec["skill"])
+    return "\n".join(notes)
 
 
 def packet_message(packet):

@@ -68,6 +68,33 @@ def _strokes(item):
     return segments,_number(item["stroke_width_mm"])/2
 
 
+def plotted_text_pairs(objects, pairs):
+    """Check commissioned pairs in the same actual paper viewport, including two radius values."""
+    measure=segment_distance();result=[]
+    for a,b,required_mm in pairs:
+        left,right=objects[a],objects[b]
+        if a==b or not left.get("view") or left["view"]!=right.get("view"):raise ValueError("Need a distinct pair in one view")
+        if required_mm<0 or not math.isfinite(required_mm):raise ValueError("invalid paper clearance")
+        ls,lp=_strokes(left);rs,rp=_strokes(right)
+        signed=min(measure(p,q,r,s) for p,q in ls for r,s in rs)-lp-rp
+        result.append({"view":left["view"],"handles":[a,b],"net_mm":signed,"readable_spacing":signed>0 and signed>=required_mm})
+    return result
+
+
+def width_text_above_line(glyph, line_start, reading_end, gap_range_mm):
+    """Signed distance to own finite dimension line; paper y-up and native reading direction supplied."""
+    points,half=_strokes(glyph)
+    tangent=_unit(_subtract(reading_end,line_start))
+    normal=(-tangent[1],tangent[0])
+    gap=min(_dot(_subtract(point,line_start),normal) for pair in points for point in pair)-half
+    # The word also needs actual finite support. A near but unrelated infinite line cannot qualify it.
+    projections=[_dot(_subtract(point,line_start),tangent) for pair in points for point in pair]
+    length=math.hypot(*_subtract(reading_end,line_start))
+    low,high=gap_range_mm
+    if not all(map(math.isfinite,(low,high))) or not 0<=low<=high:raise ValueError("use a measured paper gap interval")
+    return {"signed_near_mm":gap,"within_mother_band":low<=gap<=high and min(projections)>=0 and max(projections)<=length}
+
+
 def _bounds(segments):
     points=[p for pair in segments for p in pair]
     return min(p[0] for p in points),min(p[1] for p in points),max(p[0] for p in points),max(p[1] for p in points)

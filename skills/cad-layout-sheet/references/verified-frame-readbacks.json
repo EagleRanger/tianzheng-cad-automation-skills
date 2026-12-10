@@ -1,0 +1,49 @@
+{
+  "applies_to": "已量过的两个图框/分幅线母样。不同项目先核同角色；此摘录不能充当其他图种原生母样。",
+  "samples": [
+    {
+      "source_dwg_sha256": "5dd0dd3b278c4ec24b71b3cba53480e974033d76313f268830fd5d28752e4ad0",
+      "source_dxf_sha256": "58901f9f68a4fd787f6a78999e21deedeaaa67f0bf9234b099466ceb5c8137be",
+      "space": "*Model_Space",
+      "frame_handle": "360C",
+      "entity": {
+        "closed_flag": false,
+        "constant_width": 0.5,
+        "linetype": "DASH",
+        "lineweight": "ByLayer"
+      },
+      "dash_pattern": [
+        0.25,
+        -0.1
+      ],
+      "LTSCALE": 10.0,
+      "PSLTSCALE": 1.0,
+      "viewport": {
+        "handle": "325C",
+        "paper_width_mm": 390.0,
+        "paper_height_mm": 242.0,
+        "view_height_model": 806.6666666666669,
+        "twist_rad": 0.0
+      }
+    },
+    {
+      "source_dwg_sha256": "d1d2a9bde3b80841b50f5ac64e63f53ad385112e1a5618288fa23fcd3c450ac3",
+      "source_dxf_sha256": "0a551e69f4b4cc2e78a6bda4ef43567ddcf8e7aeef273d5dd0ea20ba0f5a5935",
+      "space": "*Paper_Space",
+      "frame_handle": "1BA47",
+      "entity": {
+        "closed_flag": true,
+        "constant_width": 0.5,
+        "linetype": "DASH",
+        "lineweight": "ByLayer"
+      },
+      "dash_pattern": [
+        0.25,
+        -0.1
+      ],
+      "LTSCALE": 1000.0,
+      "PSLTSCALE": 1.0,
+      "viewport": null
+    }
+  ]
+}

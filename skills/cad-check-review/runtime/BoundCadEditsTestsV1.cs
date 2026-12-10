@@ -73,7 +73,7 @@ public class BoundCadEditsTestsV1 {
     foreach(ObjectId id in ids){var e=(Entity)tr.GetObject(map[id].Value,OpenMode.ForRead);Assert(e.GetRXClass().Name=="TDbText","TCH_CLONE_NOT_NATIVE");cloned.Add(e.Handle.ToString());}
     tr.Commit();
    }
-   dest.SaveAs(output,DwgVersion.AC1032);
+   dest.SaveAs(output,DwgVersion.Current);
   }
   var after=new List<string>();
   using(var db=new Database(false,true)){
@@ -93,14 +93,14 @@ public class BoundCadEditsTestsV1 {
    Assert(!File.Exists(sourceFile)&&!File.Exists(output),"TEST_OUTPUT_EXISTS");
    BoundCadEditsV1.Target[] s,t;
    using(var source=new Database(true,true))using(var dest=new Database(true,true)){
-    HostApplicationServices.WorkingDatabase=source;s=Fixture(source,true);source.SaveAs(sourceFile,DwgVersion.AC1032);
+    HostApplicationServices.WorkingDatabase=source;s=Fixture(source,true);source.SaveAs(sourceFile,DwgVersion.Current);
     HostApplicationServices.WorkingDatabase=dest;t=Fixture(dest,false);
     var changes=new[]{new BoundCadEditsV1.LayerEdit{name="GRID",before=new BoundCadEditsV1.Flags{on=true,frozen=true},after=new BoundCadEditsV1.Flags{on=true,frozen=false}}};
     BoundCadEditsV1.ApplyLayers(dest,new BoundCadEditsV1.Job{layers=changes});
     bool failed=false;try{BoundCadEditsV1.ApplyLayers(dest,new BoundCadEditsV1.Job{layers=changes});}catch(InvalidOperationException){failed=true;}Assert(failed,"STALE_LAYER_PRECONDITION_NOT_REJECTED");
     BoundCadEditsV1.ApplyPolylineGeometry(source,dest,new BoundCadEditsV1.Job{pairs=new[]{new BoundCadEditsV1.Pair{source=s[2],target=t[2]}}});
     BoundCadEditsV1.ApplyPaperCopies(source,dest,new BoundCadEditsV1.Job{source_layout=Paper(source),target_layout=Paper(dest),source_frame=s[0],source_targets=new[]{s[1]},target_frames=new[]{t[0]}});
-    Verify(dest,t[2].handle);dest.SaveAs(output,DwgVersion.AC1032);
+    Verify(dest,t[2].handle);dest.SaveAs(output,DwgVersion.Current);
    }
    using(var reopened=new Database(false,true)){reopened.ReadDwgFile(output,FileOpenMode.OpenForReadAndAllShare,true,null);reopened.CloseInput(true);HostApplicationServices.WorkingDatabase=reopened;Verify(reopened,t[2].handle);}
    HostApplicationServices.WorkingDatabase=working;var tch=TestTianzheng(c);

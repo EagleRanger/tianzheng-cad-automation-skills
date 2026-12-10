@@ -86,12 +86,25 @@ def merge_cocircular(v):
         else:i+=1
     return v
 
+def tangent_arc(a,b,tangent,at_end=False):
+    """A chord and an oriented boundary tangent determine a single signed circular arc."""
+    chord=b-a
+    if np.linalg.norm(chord)<1e-9:return None
+    heading=math.atan2(chord[1],chord[0])
+    tangent_angle=math.atan2(tangent[1],tangent[0])
+    half_sweep=wrap(tangent_angle-heading if at_end else heading-tangent_angle)
+    if abs(half_sweep)>=math.pi*.875:return None
+    bulge=math.tan(half_sweep/2)
+    return [(float(a[0]),float(a[1]),bulge),(float(b[0]),float(b[1]),0.)]
+
+
 def fit_run(points,tolerance=.30,anchor_count=22,endpoint_tangents=None,tangent_window_m=None,
             curve_intent='auto',source_resolution_m=0.,endpoint_angle_tolerance_degrees=0.):
     points=np.asarray(points,float)
-    if len(points)<3 or tolerance<=.027:raise ValueError('source points or tolerance insufficient')
+    if points.ndim!=2 or points.shape[1]!=2 or not np.isfinite(points).all() or not math.isfinite(tolerance) or len(points)<3 or tolerance<=.027:raise ValueError('source points or tolerance insufficient')
     origin=points[0].copy();p=points-origin
     lengths=np.linalg.norm(np.diff(p,axis=0),axis=1)
+    if not np.isfinite(source_resolution_m) or source_resolution_m<0 or not 0<=endpoint_angle_tolerance_degrees<90:raise ValueError('invalid source resolution or angular tolerance')
     if np.any(lengths<1e-9):raise ValueError('duplicate source points')
     if curve_intent not in ('auto','straight','curved'):raise ValueError('unknown curve_intent')
     # Line and circle are BOTH one primitive. Do not flatten a visible arc merely
@@ -103,6 +116,13 @@ def fit_run(points,tolerance=.30,anchor_count=22,endpoint_tangents=None,tangent_
         k=max(1,min(len(p)-2,int(round((len(p)-1)*fraction))))
         candidate=fit_circle(p[[0,k,len(p)-1]])
         if candidate is not None and not any(v is not None and abs(v[0][2]-candidate[0][2])<1e-9 for v in whole):whole.append(candidate)
+    if endpoint_tangents is not None:
+        tang=np.asarray(endpoint_tangents,float)
+        if tang.shape!=(2,2) or not np.isfinite(tang).all() or np.any(np.linalg.norm(tang,axis=1)<1e-12):
+            raise ValueError("invalid oriented endpoint tangents")
+        endpoint_tangents=tang/np.linalg.norm(tang,axis=1)[:,None]
+        for k in (0,1):
+            whole.append(tangent_arc(p[0],p[-1],endpoint_tangents[k],bool(k)))
     feasible=[]
     for v in whole:
         if v is None:continue
@@ -128,6 +148,11 @@ def fit_run(points,tolerance=.30,anchor_count=22,endpoint_tangents=None,tangent_
     if curve_intent=='straight':raise ValueError('STRAIGHT_SOURCE_NEEDS_REVIEW: do not bend a known straight road to follow noise')
     stations=np.r_[0,np.cumsum(lengths)]
     ids=sorted(set(np.linspace(0,len(p)-1,min(anchor_count,len(p))).round().astype(int).tolist()))
+    # Include candidates by physical chainage when pixel sampling is uneven. Retain the original graph.
+    if max(lengths)>2*min(lengths):
+        targets=np.linspace(0,stations[-1],min(anchor_count,len(p)))
+        physical=[int(np.argmin(np.abs(stations-station))) for station in targets]
+        ids=sorted(set(ids).union(physical))
     tangents=[]
     for k in ids:
         lo,hi=max(0,k-3),min(len(p),k+4)
@@ -174,6 +199,101 @@ def fit_run(points,tolerance=.30,anchor_count=22,endpoint_tangents=None,tangent_
     if bound>tolerance:raise ValueError('FINAL_DEVIATION_LIMIT')
     return result(v,origin,err,bound,N,len(cache),'candidate_graph_minimum_then_cocircular_merge')
 
+def native_arc_merge_trial(vertices):
+    """Finite co-turning native arcs -> one tangent arc. Returns None if radial projection is not certified monotone."""
+    v=np.asarray(vertices,float)
+    if v.ndim!=2 or v.shape[1]!=3 or len(v)<3 or not np.isfinite(v).all():return None
+    origin=v[0,:2].copy();v=v.copy();v[:,:2]-=origin
+    t0,t1=end_angles(v)
+    candidate=tangent_arc(v[0,:2],v[-1,:2],(math.cos(t0),math.sin(t0)))
+    if candidate is None:return None
+    g=geometry(candidate[0][:2],candidate[1][:2],candidate[0][2])
+    if g is None:return None
+    center,radius,_,sweep=g;direction=math.copysign(1,sweep)
+    span=0.;worst=0.
+    for a,b in zip(v,v[1:]):
+        old=geometry(a[:2],b[:2],a[2])
+        if old is None:return None
+        c,r,start,turn=old
+        if direction*turn<=0 or r<=float(np.linalg.norm(c-center)):return None
+        # Derivative of the projected polar angle has constant sign. Check both
+        # endpoints and all radial extrema on this finite directed arc.
+        direction_to=math.atan2(center[1]-c[1],center[0]-c[0])
+        probes=[start,start+turn]
+        for angle in (direction_to,direction_to+math.pi):
+            if ((angle-start)*direction)%(2*math.pi)<=abs(turn):probes.append(angle)
+        for angle in probes:
+            pt=c+r*np.array([math.cos(angle),math.sin(angle)])
+            worst=max(worst,abs(float(np.linalg.norm(pt-center))-radius))
+        sa=math.atan2(a[1]-center[1],a[0]-center[0]);sb=math.atan2(b[1]-center[1],b[0]-center[0])
+        span+=((sb-sa)*direction)%(2*math.pi)
+    if abs(span-abs(sweep))>1e-8:return None
+    return {"radius_m":radius,"bulge":candidate[0][2],"start":(v[0,:2]+origin).tolist(),
+            "end":(v[-1,:2]+origin).tolist(),"radial_max_m":worst,
+            "out_tangent_error_deg":abs(math.degrees(wrap(end_angles(candidate)[1]-t1))),
+            "scope":"native finite arc shape only; retain real junctions and verify both physical edges"}
+
+def review_segmentation(case):
+    """Compare a bounded, no-break span in the reopened native DWG with a simpler fitting candidate."""
+    from trace_outline_audit import bound_json, bound_file, saved_parts
+    bound_file(case["drawing"])
+    native=bound_json(case["native"]);source=bound_json(case["source"])
+    digest=case["drawing"]["sha256"];reopen=bound_json(case["reopen"])
+    if not (reopen.get("reopened") is True and reopen.get("drawing_sha256")==digest and
+            reopen.get("native_sha256")==case["native"]["sha256"]):
+        raise ValueError("missing same-save native reopening")
+    if native.get("drawing_sha256",native.get("sha256",digest))!=digest or native.get("status")!="READ":
+        raise ValueError("native records do not identify a successful read of this drawing")
+    curves={r["h"]:r for r in native["curves"]}
+    spans=source["runs"];rows=[]
+    if not spans or len({row["id"] for row in spans})!=len(spans):raise ValueError("empty or duplicate source spans")
+    if set(case["bindings"])!={row["id"] for row in spans}:raise ValueError("source/target span mismatch")
+    for span in spans:
+        if span.get("source_kind") not in ("visible_plan_edge","approved_axis_from_both_edges") or span.get("internal_controls")!=[] or not span.get("controls_basis"):
+            raise ValueError("split at verified mandatory joins or resolve control roles before simplification")
+        bound_file(span["controls_basis"])
+        if span["source_kind"]=="approved_axis_from_both_edges":
+            edges=span.get("edge_evidence",{})
+            if set(edges)!={"left","right"} or edges["left"]["sha256"]==edges["right"]["sha256"]:
+                raise ValueError("derived axis requires its two distinct side records")
+            for ref in edges.values():bound_file(ref)
+        points=np.asarray(span["points"],float)
+        tang=span.get("endpoint_tangents")
+        if tang is None:raise ValueError("provide oriented tangents at both neighbouring joins")
+        bound=case["tolerance_m"];angle=case["endpoint_angle_tolerance_degrees"];end_tol=case["endpoint_tolerance_m"]
+        if not (math.isfinite(end_tol) and end_tol>=0 and math.isfinite(angle) and 0<=angle<90 and math.isfinite(bound)):
+            raise ValueError("invalid project tolerances")
+        parts=case["bindings"][span["id"]]
+        if not isinstance(parts,dict) or "segment_range" not in parts:raise ValueError("one named finite native range required")
+        saved=saved_parts([parts],curves)[0]
+        origin=points[0]; local=saved.copy();local[:,:2]-=origin
+        center_err,saved_bound=deviation(local,points-origin)
+        gaps=[float(np.linalg.norm(saved[k,:2]-points[k])) for k in (0,-1)]
+        angles=end_angles(local)
+        ends=[abs(math.degrees(wrap(t-math.atan2(v[1],v[0])))) for t,v in zip(angles,tang)]
+        junctions=[abs(math.degrees(wrap(end_angles(local[k-1:k+1])[1]-end_angles(local[k:k+2])[0]))) for k in range(1,len(local)-1)]
+        count=len(saved)-1
+        candidate=fit_run(points,bound,endpoint_tangents=tang,endpoint_angle_tolerance_degrees=angle,
+                          curve_intent=span.get("curve_intent","auto"),source_resolution_m=span.get("source_resolution_m",0.))
+        native_trial=native_arc_merge_trial(saved)
+        if native_trial and candidate["primitive_count"]>1 and span.get("curve_intent")!="straight":
+            single=[(*local[0,:2],native_trial["bulge"]),(*local[-1,:2],0.)]
+            err,upper=deviation(single,points-origin)
+            angular=[abs(math.degrees(wrap(t-math.atan2(v[1],v[0])))) for t,v in zip(end_angles(single),tang)]
+            if max(gaps)<=end_tol and upper<=bound and max(angular)<=max(angle,1e-6):
+                candidate=result(single,origin,err,upper,2,1,"single_saved_run_arc_checked_against_source")
+        has_arc=any(abs(v[2])>1e-10 for v in saved[:-1])
+        wrong_intent=(span.get("curve_intent")=="curved" and not has_arc or span.get("curve_intent")=="straight" and has_arc)
+        status=("SAVED_GEOMETRY_OUTSIDE_SCOPE" if wrong_intent or max(gaps)>end_tol or max(ends+junctions)>max(angle,1e-6) or saved_bound>bound
+                else "SIMPLER_FEASIBLE" if candidate["primitive_count"]<count else "NO_SIMPLER_CANDIDATE_FOUND")
+        rows.append(dict(id=span["id"],status=status,saved_segments=count,candidate_segments=candidate["primitive_count"],
+                         native_one_arc_comparison=native_trial,
+                         raw_peak_m=center_err,saved_upper_m=saved_bound,endpoint_errors_m=gaps,
+                         end_tangent_errors_deg=ends,max_internal_join_deg=max(junctions,default=0),candidate=candidate))
+    return {"drawing_sha256":digest,"runs":rows,"requires_revision":any(r["status"]!="NO_SIMPLER_CANDIDATE_FOUND" for r in rows),
+            "scope":"Named smooth spans only. Widths, both material edges, junction roles, labels and hatch closure need their original same-save checks."}
+
+
 def result(v,origin,err,bound,anchors,edges,mode):
     return {'status':'FIT_CANDIDATES_NOT_DESIGN_ACCEPTANCE','reference_basis':'supplied_working_points',
             'vertices':[{'x':float(x+origin[0]),'y':float(y+origin[1]),'bulge':float(b)} for x,y,b in v],
@@ -185,8 +305,17 @@ if __name__=='__main__':
     import argparse
     ap=argparse.ArgumentParser();ap.add_argument('input');ap.add_argument('output')
     ap.add_argument('--review-saved',action='store_true',help='Reconcile original pixel observations with the actual saved drawing')
+    ap.add_argument("--review-segments",action="store_true",help="Compare actual reopened finite spans with fewer admissible primitives")
     args=ap.parse_args()
+    if args.review_saved and args.review_segments:ap.error("choose one review mode")
     d=json.loads(Path(args.input).read_text(encoding='utf-8-sig'))
+    if args.review_segments:
+        try: review=review_segmentation(d)
+        except (OSError,ValueError,TypeError,KeyError,IndexError) as exc:
+            review={"requires_revision":True,"input_error":str(exc),"runs":[]}
+        Path(args.output).write_text(json.dumps(review,ensure_ascii=False,indent=2),encoding="utf8")
+        print(json.dumps({"runs":len(review["runs"]),"requires_revision":review["requires_revision"]}))
+        raise SystemExit(1 if review["requires_revision"] else 0)
     if args.review_saved:
         from trace_outline_audit import audit_saved_outline
         try:
@@ -198,7 +327,16 @@ if __name__=='__main__':
         raise SystemExit(0 if review['verified'] else 1)
     out={'source':args.input,'tolerance_m':d.get('tolerance_m',.3),'runs':[],'status':'FIT_CANDIDATES_NOT_DESIGN_ACCEPTANCE'}
     for run in d['runs']:
-        if run.get('source_kind')!='visible_plan_edge':raise ValueError('Only visible source edges may claim source-fit tolerance')
+        if run.get("internal_controls"):
+            raise ValueError("Split the semantic run at its mandatory junctions before fitting")
+        if run.get("source_kind")=="approved_axis_from_both_edges":
+            from trace_outline_audit import bound_file
+            sides=run.get("edge_evidence",{})
+            if set(sides)!={"left","right"} or sides["left"]["sha256"]==sides["right"]["sha256"]:
+                raise ValueError("A derived axis needs distinct left and right source evidence")
+            for ref in sides.values():bound_file(ref)
+        elif run.get("source_kind")!="visible_plan_edge":
+            raise ValueError("Only visible source edges or an axis derived from both edges may claim source-fit tolerance")
         out['runs'].append({'id':run['id'],'source_ref':run['source_ref'],**fit_run(run['points'],out['tolerance_m'],endpoint_tangents=run.get('endpoint_tangents'),curve_intent=run.get('curve_intent','auto'),source_resolution_m=run.get('source_resolution_m',0.),endpoint_angle_tolerance_degrees=run.get('endpoint_angle_tolerance_degrees',0.))})
     Path(args.output).write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding='utf8')
     print(json.dumps({'status':out['status'],'runs':[{k:r[k] for k in ['id','polyline_count','primitive_count','conservative_sampling_bound_m']} for r in out['runs']]},ensure_ascii=False))

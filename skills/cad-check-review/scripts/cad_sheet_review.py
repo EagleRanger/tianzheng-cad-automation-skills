@@ -100,6 +100,19 @@ def _registration_matches(ref, mapping, image_sha):
     return audit.absolute_registration(ref, audit.pixel_map(mapping), image_sha)["verified"]
 
 
+def segment_recheck(step,data,version):
+    # Bind the source and target spans to the plan, not a smaller candidate-selected denominator.
+    try:
+        contract=step["segment_review_contract"]
+        case=_method_json(data["segment_review_input"])
+        if case["drawing"]["sha256"]!=version or any(case[k]!=contract[k] for k in
+                ("source","bindings","tolerance_m","endpoint_tolerance_m","endpoint_angle_tolerance_degrees")):
+            return False
+        return _sibling("fit_source_edges").review_segmentation(case)["requires_revision"] is False
+    except (ValueError,KeyError,TypeError,OSError,IndexError):
+        return False
+
+
 def final_outline_result(step, data, version, inputs):
     """Reuse a same-save source audit or reconcile the final version to the original scope."""
     try:
@@ -192,6 +205,19 @@ def method_result(step, data, version, inputs=None, definitions=None):
         if audit.get("drawing_sha256") != version:
             return False
         if audit["audit"] == "saved_outline":
+            contract = step.get("road_edge_contract")
+            if step.get("road_edge_contract_required") or contract is not None or audit.get("verification_mode") == "bilateral_visible_road_edges":
+                if not isinstance(contract, dict):
+                    return False
+                if (audit.get("verification_mode") != "bilateral_visible_road_edges"
+                        or audit.get("image_sha256") != contract["source_image_sha256"]
+                        or audit.get("observations_sha256") != contract["observations_sha256"]
+                        or audit.get("image_sha256") != step.get("trace_image_sha256", audit.get("image_sha256"))
+                        or audit.get("tolerance_m") != contract["tolerance_m"]
+                        or not audit.get("geometry_reopened_verified")
+                        or (contract.get("require_all_sides_measured") and not audit.get("all_sides_measured"))):
+                    return False
+                return _sibling("trace_road_edges").verify_bilateral_receipt(audit, contract["road_edge_scope"])
             runs = audit["runs"]
             refs = audit["evidence"]
             for key, digest in (("source_image","image_sha256"), ("observations","observations_sha256"), ("native","native_sha256")):
@@ -364,7 +390,64 @@ def _codes(step):
     return [s["code"] if isinstance(s,dict) else s for s in step.get("sheets",())]
 
 
-def review_result(step,data,signature,input_version):
+def planting_result(step, data, version, write_input=None):
+    # A stored PASS alone cannot establish the drawing, source scope or affected views.
+    import sys
+    root = Path(__file__).resolve().parents[2] / "cad-tree-group-annotation" / "scripts"
+    sys.path.insert(0, str(root))
+    try:
+        from planting_batch import check_saved
+        requested = set(step["planting_pages"])
+        remaining = requested.copy()
+        for batch in data.get("planting_batches", []):
+            job = _method_json(batch["job"])
+            if write_input and job.get("input_sha256") != write_input:
+                return False
+            export = _method_json(batch["readback"])
+            if export.get("drawing_sha256") != version:
+                return False
+            codes = {v["id"] for v in export["planting_views"]}
+            expected_jobs = step.get("planting_job_by_page", {})
+            if any(expected_jobs[c]["sha256"] != batch["job"]["sha256"]
+                   for c in requested.intersection(codes) if c in expected_jobs):
+                return False
+            if not requested.intersection(codes):
+                continue
+            result = check_saved(job, export, batch["dwg"], verify_file=verify_saved_file)
+            if result["status"] != "READY":
+                return False
+            remaining -= codes
+        return not remaining
+    except (ValueError, KeyError, TypeError, IndexError, OSError, ImportError):
+        return False
+    finally:
+        sys.path.pop(0)
+
+
+def review_result(step,data,signature,input_version, saved_version=None):
+    if step.get("planting_pages") and data.get("verdict", "pass") == "pass":
+        drawing_version = saved_version if step.get("operation") == "plant" else input_version
+        if not planting_result(step, data, drawing_version or input_version,
+                               input_version if step.get("operation") == "plant" else None):
+            return False
+    if step.get("coordinate_leader_pairs") and data.get("verdict","pass")=="pass":
+        try:
+            check=_sibling("plan_native_leaders").saved_coordinate_pairs
+            if any(check(pairs,_method_json(data["coordinate_ink_by_page"][code]),code,input_version)["status"]!="MATCH"
+                   for code,pairs in step["coordinate_leader_pairs"].items()):
+                return False
+        except (ValueError, KeyError, OSError, TypeError, IndexError):
+            return False
+    policies=step.get("text_policy_by_page",{})
+    if policies and data.get("verdict","pass")=="pass":
+        try:
+            template=_sibling("cad_sheet_template")
+            scans=data.get("text_inventory_by_page",{})
+            if any(template.saved_text_result(policy,scans[code],input_version)["status"]!="MATCH"
+                   for code,policy in policies.items()):
+                return False
+        except (ValueError,KeyError,TypeError,OSError):
+            return False
     stage=step.get("review_stage")
     if stage not in ("unit","recheck","book","final_model"): return True
     if stage in ("final_model","book"):

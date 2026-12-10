@@ -27,7 +27,7 @@ public class PresentationTestsV1 {
     var job=new BoundCadEditsV6.Job{entities=new[]{new BoundCadEditsV6.DisplayEdit{target=targets[0],before_color=2,target_layer="BASE_DISPLAY",color=253},new BoundCadEditsV6.DisplayEdit{target=targets[1],before_color=1,target_layer="BASE_DISPLAY",color=253},new BoundCadEditsV6.DisplayEdit{target=targets[2],before_color=4,target_layer="BASE_DISPLAY",color=253},new BoundCadEditsV6.DisplayEdit{target=targets[3],before_color=5,target_layer="BASE_DISPLAY",color=253}},new_layers=new[]{new BoundCadEditsV6.NewLayer{name="BASE_DISPLAY",color=8}}};
     Trace(c,"apply display");EntityDisplayOpsV1.Apply(db,job);bool stale=false;try{EntityDisplayOpsV1.Apply(db,job);}catch(InvalidOperationException){stale=true;}Need(stale,"STALE_IDENTITY_ACCEPTED");
     BoundCadEditsV6.ApplyLayers(db,new BoundCadEditsV6.Job{layers=new[]{new BoundCadEditsV6.LayerEdit{name="BASE_DISPLAY",before=new BoundCadEditsV6.Flags{on=true,frozen=false,color=8},after=new BoundCadEditsV6.Flags{on=true,frozen=false,color=253}}}});
-    Trace(c,"save fixture");snapshot=PresentationVerifyV1.Snapshot(db,job,"entity_display");Trace(c,"snapshot done");db.SaveAs(output,DwgVersion.AC1032);Trace(c,"save done");HostApplicationServices.WorkingDatabase=previous;
+    Trace(c,"save fixture");snapshot=PresentationVerifyV1.Snapshot(db,job,"entity_display");Trace(c,"snapshot done");db.SaveAs(output,DwgVersion.Current);Trace(c,"save done");HostApplicationServices.WorkingDatabase=previous;
    }
    Trace(c,"fixture disposed; reopening");using(var db=new Database(false,true)){HostApplicationServices.WorkingDatabase=db;db.ReadDwgFile(output,FileOpenMode.OpenForReadAndAllShare,true,null);db.CloseInput(true);HostApplicationServices.WorkingDatabase=db;
     using(var tr=db.TransactionManager.StartTransaction()){
@@ -51,7 +51,7 @@ public class PresentationTestsV1 {
     staging.Editor.Regen();App.UpdateScreen();
     using(var tr=db.TransactionManager.StartTransaction()){
      var e=(Entity)tr.GetObject(db.GetObjectId(false,new Handle(Convert.ToInt64(c.tch_handle,16)),0),OpenMode.ForRead);var parts=BoundCadEditsV6.TextParts(e);after=J.Serialize(parts);var text=String.Concat(parts.Select(x=>Convert.ToString(x.GetType().GetProperty("text").GetValue(x,null))));File.WriteAllText(Path.Combine(c.folder,"note-comparison.json"),J.Serialize(new{before=before,after=after,joined=text,expected=c.note_text}),new System.Text.UTF8Encoding(false));Need(text==c.note_text,"NATIVE_TEXT_VISUAL_PARTS_NOT_UPDATED");
-    }db.SaveAs(output,DwgVersion.AC1032);
+    }db.SaveAs(output,DwgVersion.Current);
    }
    App.DocumentManager.MdiActiveDocument=original;HostApplicationServices.WorkingDatabase=previous;staging.CloseAndDiscard();staging=null;
    Trace(c,"fixture disposed; reopening");using(var db=new Database(false,true)){HostApplicationServices.WorkingDatabase=db;db.ReadDwgFile(output,FileOpenMode.OpenForReadAndAllShare,true,null);db.CloseInput(true);HostApplicationServices.WorkingDatabase=db;using(var tr=db.TransactionManager.StartTransaction()){var e=(Entity)tr.GetObject(db.GetObjectId(false,new Handle(Convert.ToInt64(c.tch_handle,16)),0),OpenMode.ForRead);Need(e.GetRXClass().Name=="TDbText"&&J.Serialize(BoundCadEditsV6.TextParts(e))==after,"NATIVE_NOTE_REOPEN_CHANGED");}}
@@ -74,7 +74,7 @@ public class PresentationTestsV1 {
      bool stopped=false;try{EntityDisplayOpsV1.Apply(db,bad);}catch(InvalidOperationException){stopped=true;}
      Need(stopped&&PresentationVerifyV1.Snapshot(db,job,"entity_display")==before,"INVALID_JOB_MUTATED:"+kind);rejected.Add(kind);
     }
-    changes=EntityDisplayOpsV1.Apply(db,job);expected=PresentationVerifyV1.Snapshot(db,job,"entity_display");db.SaveAs(job.output,DwgVersion.AC1032);
+    changes=EntityDisplayOpsV1.Apply(db,job);expected=PresentationVerifyV1.Snapshot(db,job,"entity_display");db.SaveAs(job.output,DwgVersion.Current);
    }
    using(var db=new Database(false,true)){db.ReadDwgFile(job.output,FileOpenMode.OpenForReadAndAllShare,true,null);db.CloseInput(true);HostApplicationServices.WorkingDatabase=db;Need(PresentationVerifyV1.Snapshot(db,job,"entity_display")==expected,"BLOCK_DISPLAY_REOPEN_CHANGED");}
    Need(BoundCadEditsV6.Hash(job.input)==job.input_sha256,"BLOCK_DISPLAY_SOURCE_CHANGED");

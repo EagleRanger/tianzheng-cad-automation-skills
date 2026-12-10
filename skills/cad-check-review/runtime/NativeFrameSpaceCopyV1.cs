@@ -43,7 +43,7 @@ public partial class NativePaperRootsCopyV1 {
   }
   Need(Roots(dest,model).SetEquals(oldModel.Concat(result.roots.Select(r=>r.target_handle))),"UNEXPECTED_MODEL_ROOTS");foreach(var pair in oldSpaces)Need(Roots(dest,pair.Key).SetEquals(pair.Value),"PAPER_ROOTS_CHANGED");
   if(diagnosticOnly){Write(job.receipt+".frame-diagnostic.json",new{status="FRAME_SIDE_DATABASE_DIAGNOSED",source_sha256=job.source_sha256,input_sha256=job.input_sha256,differences=differences,source_unchanged=NativeGeometryReadV1.Hash(job.source)==job.source_sha256&&NativeGeometryReadV1.Hash(job.input)==job.input_sha256,production_modified=false});return result;}
-  HostApplicationServices.WorkingDatabase=dest;Write(job.receipt+".pre-save.json",new{status="FRAME_PRE_SAVE_STATE",input=job.input,input_sha256=job.input_sha256,source=job.source,source_sha256=job.source_sha256,old_roots=oldModel.OrderBy(x=>x).ToArray(),new_roots=result.roots});dest.SaveAs(job.output,DwgVersion.AC1032);
+  HostApplicationServices.WorkingDatabase=dest;Write(job.receipt+".pre-save.json",new{status="FRAME_PRE_SAVE_STATE",input=job.input,input_sha256=job.input_sha256,source=job.source,source_sha256=job.source_sha256,old_roots=oldModel.OrderBy(x=>x).ToArray(),new_roots=result.roots});dest.SaveAs(job.output,DwgVersion.Current);
   // Native save is confirmed here. Real reopen is performed in the independent
   // delivery/review host; do not open and dispose a second DWG in this writer.
   Need(NativeGeometryReadV1.Hash(job.source)==job.source_sha256&&NativeGeometryReadV1.Hash(job.input)==job.input_sha256,"SOURCE_CHANGED");result.existing_entities_preserved=true;result.native_save_reopen_verified=false;return result;

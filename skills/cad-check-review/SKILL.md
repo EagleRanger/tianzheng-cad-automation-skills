@@ -17,11 +17,15 @@ description: Safely inspect, redline, audit, and modify AutoCAD or Tianzheng DWG
 
 实际新增或改绘CAD对象时，先调用[共用标准画法](<references/drafting-standard.md>)，复用用户既有施工图的道路、铺装、图层及专业样式；本项目已选且条件未变的样本直接沿用。按指定原图复刻、删过程标注或改断面时，调用[同角色母样、删留与几何联动](<references/drafting-standard.md#reference-drafting>)。按原标注样式深化沿用实际原生整组。仅调整本条授权属性和必要联动，缺母样的对象单独挂待核。桩号和轴线引注对照源、目标的原生有限杆与实际字形，核方向、两端纸面余量、真锚和改留字段；现有回执复用，缺测由同批正常原生写入读取。只读检查、纯代码开发不因此启动绘图。
 
+混合任务中若要从认可彩图画路，先取[双侧实边与最终外缘](<references/approved-plan-tracing.md#bilateral-visible-road-edges>)。成果必须回到这两侧原迹；清晰 A3、树冠、拟合中线或闭区自检各自只作对应证据。
+
 描图及其偏移、布尔、填充派生对象按[少点原生直弧及最终写入检查](<references/polyline-fitting.md#偏移布尔和填充不能把圆弧重新打碎>)执行：精准保形不意味着密点输出；中线、最终闭界和实际填充环分别核其原生曲线表达。
 
 同类CAD问题跨项目复发时，沿[共用经验与实际消费者](<references/construction-drawing-workflow.md#样例水工地区样例园建工程等项目的同类经验统一调用>)核输入角色/参数、生成函数和最终对象检查是否真正采用；样例水工地区、样例园建工程等共用同一方法入口，项目只保留尺寸/材料/范围差异，不能仅再抄一份规则。
 
 # CAD图纸修改与校审
+
+现有标注按母样返修用 `cad.py annotation-repair`，尺寸带或碰撞用 `cad.py dimension-repair`，沿原版本只查改动对象及邻注。[局部返修](references/annotation-local-repair.md)。
 
 ## 全套内容与经验调用入口
 

@@ -6,7 +6,7 @@ $ErrorActionPreference='Stop'
 Import-Module (Join-Path $PSHOME 'Modules/Microsoft.PowerShell.Utility/Microsoft.PowerShell.Utility.psd1') -ErrorAction Stop
 $environmentPath=(Resolve-Path -LiteralPath $EnvironmentFile).Path
 $machine=Get-Content -LiteralPath $environmentPath -Raw -Encoding UTF8|ConvertFrom-Json
-if($machine.schema_version -ne 1 -or $machine.backend -ne 'autocad2021-tarch20v10'){throw 'ENV_BACKEND_UNVALIDATED'}
+
 # Resolve configured paths against this machine profile, independent of working directory.
 foreach($key in @('acad_exe','tianzheng_sys','trusted_dll_dir','powershell_exe','python_exe','capture_script','compiler')){
  $value=[Environment]::ExpandEnvironmentVariables([string]$machine.$key)
@@ -47,6 +47,8 @@ foreach($primaryKey in @('garden','planting')){
 # session, create a desktop or change the existing process. Real startup retains
 # its input hashes and mutable host checks below.
 if($ValidateOnly){
+ $profileCheck=& $machine.python_exe -X utf8 (Join-Path $PSScriptRoot 'cad_components.py') profile --environment $environmentPath
+ if($LASTEXITCODE -ne 0){throw ('ENV_PROFILE_INVALID '+($profileCheck -join ' '))}
  @{status='STARTUP_CONTRACT_VALIDATED_NOT_STARTED';entry='HL736BASE';module=$built.module;selected_dll_sha256=$built.sha256;build_proof=$buildProof;job=$jobPath;job_sha256=$jobHash;initial_role=$(if($v.initial_role){$v.initial_role}else{'garden'});environment=$environmentPath;project_state=[IO.Path]::GetFullPath($ProjectState);dwg_contents_verified=$false;cad_started=$false}|ConvertTo-Json -Depth 4
  return
 }

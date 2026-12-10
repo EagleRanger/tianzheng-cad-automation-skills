@@ -24,4 +24,14 @@ python -X utf8 "$skills/cad-check-review/runtime/cad_session_client.py" describe
 
 **读回执。** `offline_package_and_import` 表示包检查完成。`SESSION_UNBOUND` 表示需要绑定当前宿主。`ALREADY_SUBMITTED` 沿原 ID 查询。`EXPECTED_PROPERTY_CHANGED` 先重读对象。命令已开始而结果未知时，查原请求和已有产物。截图用于定位和图面校核，写入与尺寸数值以当前 DWG 的原生读回为准。
 
-**选择 CAD 版本。** 原会话后端按 AutoCAD 2021 / 天正 T20 V10 验证过。2018 接收机的成功来自独立配置、匹配 SDK 和已测构建。迁移时保留接收机自己的派生目录和模块登记。原版包里的 2021 版本断言、COM 注册名及编译引用按已有适配能力选用。只改软件路径不足以让不同 ABI 兼容。
+需要执行没有本机 release 的 CAD 命令，先按[2018 迁移测试与自动登记](<../runtime/MIGRATION_2018.md>)取实际入口，已有副本与登记按项复用。
+
+**选择 CAD 版本。** 在总 Skill 目录运行以下命令。单一安装可省略年份，多安装时按项目指定年份或 acad.exe 完整路径。安装及方法索引可以先行。
+
+```powershell
+python scripts/cad.py host hosts
+python scripts/cad.py host discover --backend 2018 --output machine.local.json
+python scripts/cad.py host doctor --environment machine.local.json
+```
+
+自定义目录可用 `--acad-exe` 和 `--tianzheng-sys`。按报告补齐所选版本的 SDK、对应天正 ARX 和真实注册项后，再按项目运行。2015～2024 是此 .NET Framework 编译路线的候选范围，识别到宿主不等于验证过某个原生命令。2018 已有接收机旧派生的标高修改实证；该事实与本包当前实测分开。2025 起的新版 .NET 宿主可以列出，需对应的构建适配器。保留已验证的本机环境和模块，按同一 CAD、进程、文档及各命令实际结果结算。

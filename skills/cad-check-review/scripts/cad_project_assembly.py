@@ -8,6 +8,32 @@ FAMILIES = ("sheet_index", "notes", "overview", "division", "node", "paving", "v
             "dimensions", "section", "standard", "detail", "plant", "table", "specialty")
 
 
+def road_outline_requested(spec):
+    """Route explicit road-edge tracing; ordinary planting/fill and axis-only jobs keep their own scope."""
+    import re
+
+    if spec.get("road_edge_contract") is not None:
+        return True
+    if "trace_subjects" in spec:
+        subjects = spec["trace_subjects"]
+        if not isinstance(subjects, list) or not all(isinstance(name, str) and name for name in subjects):
+            raise ValueError("trace_subjects 须列本轮实际描绘的对象")
+        return "road_edges" in subjects
+    phrases = [spec.get("goal", ""), spec.get("scope", "")]
+    constraints = spec.get("constraints", [])
+    phrases.extend(constraints if isinstance(constraints, list) else [constraints])
+    for phrase in phrases:
+        for clause in re.split(r"[。；;\n]", str(phrase)):
+            if re.search(r"(只|仅)(?:核|画|描|查|拟合)?(?:现有|已有)?(?:道路)?中线|不(?:重描|描绘|描摹|描边|改动|改绘)(?:已核|已有|原)?(?:道路|路缘|路网)", clause):
+                continue
+            road = re.search(r"道路|路网|路缘|园路|回接路|路的两侧", clause)
+            image = spec.get("start") == "已定彩图" or re.search(r"认可图|原图|彩平|彩图|效果图|底板|正射|影像", clause)
+            trace = re.search(r"描图|描边|描摹|重描|描绘|重绘|拟合|贴源|落图|转成?CAD|还原|双侧.{0,8}(?:路缘|实边)|(?:描|画|绘制|生成|提取|勾出).{0,6}(?:道路|园路|路网|路缘)", clause)
+            if road and image and trace:
+                return True
+    return False
+
+
 def assemble(spec, index, recipes=None):
     if recipes is None:
         path = Path(__file__).resolve().parents[1]/"references/cad-project-assembly.json"
@@ -38,6 +64,9 @@ def assemble(spec, index, recipes=None):
             if key not in families:
                 raise ValueError("请按本页职责明确图种 " + str(key))
             sheet["family"] = families[key]
+            if sheet["family"]=="plant" and any(t in sheet["title"] for t in ("种植分幅索引图","绿化分幅索引图")):
+                sheet["family"]="division"
+                if "annotation_families" not in sheet: sheet["annotation_families"]=["navigation"]
             model = sheet.get("model")
             if isinstance(model,str) and model.lower().endswith(".dwg"):
                 identity = ntpath.normcase(ntpath.normpath(model))
@@ -132,6 +161,25 @@ def assemble(spec, index, recipes=None):
         else:
             raise ValueError("明确该页为已有源页，或指定负责绘制的目标DWG")
     from resolve_cad_method import first_operation_methods, operation_steps, implementation_versions
+    road_contract = spec.get("road_edge_contract")
+    bilateral = road_outline_requested(spec)
+    segment_contract=spec.get("segment_review_contract")
+    segment_required=(segment_contract is not None or bilateral and any(term in str(spec.get("goal",""))+" "+str(spec.get("scope",""))
+                       for term in ("最简","碎弧","单弧","弧段过多","简化中线","减少弧段")))
+    if road_contract is not None:
+        import math
+        import re
+        if (not isinstance(road_contract, dict) or
+                not re.fullmatch(r"[0-9a-f]{64}", str(road_contract.get("source_image_sha256", ""))) or
+                not re.fullmatch(r"[0-9a-f]{64}", str(road_contract.get("observations_sha256", ""))) or
+                type(road_contract.get("tolerance_m")) not in (int,float) or
+                not math.isfinite(road_contract["tolerance_m"]) or road_contract["tolerance_m"] <= 0 or
+                not isinstance(road_contract.get("road_edge_scope"), dict) or
+                not road_contract["road_edge_scope"].get("runs") or
+                type(road_contract.get("require_all_sides_measured", False)) is not bool):
+            raise ValueError("双侧路缘须由本次任务指定认可原图及可见边取样指纹、有限范围和本案最大误差预算")
+        if spec.get("trace_image_sha256", road_contract["source_image_sha256"]) != road_contract["source_image_sha256"]:
+            raise ValueError("双侧路缘与本次认可图的版本不同")
     steps = []
     contracts = spec.get("receipts", {})
     source_lines = {}
@@ -158,6 +206,10 @@ def assemble(spec, index, recipes=None):
         hashes,assets = baselines[key]
         return hashes.copy(),assets.copy()
 
+    drawn_codes={sheet["code"] for sheet in sheets if sheet["mode"]=="绘制"}
+    planting_codes = {sheet["code"] for sheet in sheets if sheet["mode"] == "绘制" and sheet["family"] == "plant"
+                      and sheet.get("planting_annotations", "种植平面图" in sheet["title"] or "绿化平面图" in sheet["title"])}
+
     def add(sid, operation, needs=(), source=None, owner="execution", **fields):
         t = templates[operation]
         if fields.get("target_model") and not fields.get("workstream"):
@@ -176,6 +228,18 @@ def assemble(spec, index, recipes=None):
                 row["trace_image_sha256"] = spec["trace_image_sha256"]
             elif entry == "已定彩图" and Path(spec["base_artifact"]).suffix.lower() in (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp"):
                 row["trace_image_sha256"] = spec["base_version"]
+        if segment_required and operation=="trace":
+            row.update(segment_review_required=True,segment_review_contract=segment_contract)
+        if operation == "trace" and bilateral:
+            row["road_edge_contract_required"] = True
+            row["method_ids"] = list(dict.fromkeys([*row.get("method_ids", t["method_ids"]), "bilateral_saved_road_edges"]))
+            row["operations"].append("先从认可图锁两侧源边与不可辨区间，再拟合，重开最终外缘按同侧逐段双向核差。")
+        if operation in ("register", "trace") and road_contract is not None:
+            if row.get("trace_image_sha256", road_contract["source_image_sha256"]) != road_contract["source_image_sha256"]:
+                raise ValueError("本次起稿图与双侧路缘委托范围不一致")
+            row["trace_image_sha256"] = road_contract["source_image_sha256"]
+            if operation == "trace":
+                row["road_edge_contract"] = road_contract
         if source is not None:
             if source not in row["needs"]:
                 row["needs"].append(source)
@@ -203,9 +267,27 @@ def assemble(spec, index, recipes=None):
         else:
             row["evidence_pending"] = True
         page_codes = [item["code"] if isinstance(item,dict) else item for item in row.get("sheets",())]
+        if operation=="review" and stage!="book":
+            coordinate_checks={s["code"]:s["coordinate_leader_pairs"] for s in sheets
+                               if s["code"] in page_codes and s.get("coordinate_leader_pairs")}
+            if coordinate_checks:row["coordinate_leader_pairs"]=coordinate_checks
+        affected_planting = sorted(planting_codes.intersection(page_codes))
+        if affected_planting and operation in ("plant", "review") and stage != "book":
+            row["planting_pages"] = affected_planting
+            row["planting_job_by_page"] = {s["code"]:s["planting_job"] for s in sheets
+                                           if s["code"] in affected_planting and s.get("planting_job")}
+            if operation == "plant":
+                row["operations"].append("用 cad.py planting write 核实际写入作业，保存后用 planting saved 核原生读回和各幅同显。")
         keys = [template_keys_by_code[c] for c in page_codes if c in template_keys_by_code]
         if keys:
             row["sheet_template_keys"] = keys
+            if operation=="review" and row.get("review_stage")!="book":
+                owned_keys=[k for k in keys if templates_by_page[k]["text_policy"]["code"] in drawn_codes]
+                if owned_keys:
+                    row["text_policy_by_page"]={templates_by_page[k]["text_policy"]["code"]:templates_by_page[k]["text_policy"] for k in owned_keys}
+            elif operation not in ("review","print"):
+                row["operations"].append("新增或改写文字先按本幅 text_policy 核文字、原生类型与母样做法；未列文字不写。")
+
         steps.append(row)
         return sid
 
@@ -332,7 +414,23 @@ def assemble(spec, index, recipes=None):
         traced = set(requested_trace)
         if trace_stage:
             traced.update(drawn_models - set(spec.get("model_sources", {})))
+        if bilateral and not traced and len(drawn_models) == 1:
+            traced.update(drawn_models)
         traced = {merged_models.get(model, model) for model in traced}
+        segment_models=set()
+        if segment_required:
+            selected=spec.get("segment_review_models")
+            if selected is not None:
+                if not isinstance(selected,list) or not selected or not set(selected)<=drawn_models:raise ValueError("最简直弧复核须选本次绘制的模型")
+                segment_models={merged_models.get(m,m) for m in selected}
+            elif traced:
+                segment_models=set(traced)
+            elif len(drawn_models)==1:
+                segment_models={merged_models.get(m,m) for m in drawn_models}
+            else:
+                raise ValueError("多模型任务需明确最简直弧复核的模型")
+        if bilateral and not traced:
+            raise ValueError("已定CAD补查双侧时，用 trace_review_models 指明本次需复核的原模型")
         for model, final_model in current.items():
             tag = hashlib.sha256(model.encode()).hexdigest()[:12]
             owned = [row for row in sheets if merged_models.get(row.get("model"),row.get("model"))==model and row["mode"]=="绘制"]
@@ -367,8 +465,16 @@ def assemble(spec, index, recipes=None):
                               viewport_policy="one_complete_viewport")
                 review_modules.append("dimension")
                 review_ids.extend(("issued_dimension_marks","dimension_viewport_fragments"))
+            if model in segment_models:
+                formal.update(segment_review_required=True,segment_review_contract=segment_contract)
             if trace_review:
                 formal["final_outline"] = True
+                if bilateral:
+                    formal["road_edge_contract_required"] = True
+                    review_ids.append("bilateral_saved_road_edges")
+                if road_contract is not None:
+                    formal["road_edge_contract"] = road_contract
+                    formal["trace_image_sha256"] = road_contract["source_image_sha256"]
                 if spec.get("trace_image_sha256"):
                     formal["trace_image_sha256"] = spec["trace_image_sha256"]
                 review_modules.append("geometry"); review_ids.append("saved_outline_source")

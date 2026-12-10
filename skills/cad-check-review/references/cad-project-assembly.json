@@ -192,6 +192,10 @@
         "sheet_catalog",
         "title_block_stage_spacing",
         "sheet_frame_contents"
+      ],
+      "practice_groups": [
+        "catalog",
+        "frame"
       ]
     },
     "notes": {
@@ -210,6 +214,10 @@
       "method_ids": [
         "tianzheng_default_label_style",
         "note_plot_color"
+      ],
+      "practice_groups": [
+        "content",
+        "frame"
       ]
     },
     "overview": {
@@ -217,7 +225,7 @@
       "module": "layout",
       "actions": [
         "组织全域现状与设计实物、红线和主要措施",
-        "配北针、比例、图例、节点和图幅导航",
+        "按总平认可母样放指北针和比例；图例、节点标识和分幅导航只在本图有对应实物及职责时放。",
         "核全区范围与节点位置"
       ],
       "accept": "全局关系、图例和导航完整可读",
@@ -229,6 +237,13 @@
       "method_ids": [
         "overview_sheet_index_mother",
         "viewport_scale_before_paper_annotation"
+      ],
+      "practice_groups": [
+        "layout",
+        "trace",
+        "water",
+        "content",
+        "terrain"
       ]
     },
     "division": {
@@ -249,6 +264,11 @@
         "sheet_catalog",
         "sheet_frame_contents",
         "sheet_seam_layout"
+      ],
+      "practice_groups": [
+        "layout",
+        "catalog",
+        "content"
       ]
     },
     "node": {
@@ -257,7 +277,7 @@
       "actions": [
         "从已定母稿提取节点",
         "落道路接口、场地、绿岛、设施、岸线和材料",
-        "按本幅比例安排图例图名与相关索引"
+        "按本幅比例摆图名；有实际需要才沿同类母样加入图例或索引。"
       ],
       "accept": "节点与总平同址，现状与设计区分",
       "modules": [
@@ -268,6 +288,13 @@
       ],
       "method_ids": [
         "viewport_scale_before_paper_annotation"
+      ],
+      "practice_groups": [
+        "trace",
+        "layout",
+        "water",
+        "content",
+        "terrain"
       ]
     },
     "paving": {
@@ -291,6 +318,12 @@
         "index_volume_target",
         "object_change_scope",
         "view_occurrence_scope"
+      ],
+      "practice_groups": [
+        "water",
+        "leader",
+        "content",
+        "terrain"
       ]
     },
     "vertical": {
@@ -317,6 +350,12 @@
         "formal_paper_typography",
         "native_leader_elevation_font_chain",
         "view_occurrence_scope"
+      ],
+      "practice_groups": [
+        "grade",
+        "slope",
+        "leader",
+        "water"
       ]
     },
     "dimensions": {
@@ -325,7 +364,8 @@
       "actions": [
         "按图种列控制边、实宽、测点及应标项，筛共边",
         "全量按连续尺寸→审美→半径→审美→坐标→审美；简化按本批范围",
-        "按字高、字侧、实路缘和视口比例核排布，并反查应有集合"
+        "按字高、字侧、实路缘和视口比例核排布，并反查应有集合",
+        "仅退坐标外引时，复用连续及半径已验位置，保存后核指定有限线对。"
       ],
       "accept": "角度、实长、半径、坐标角色正确，箭线和数字同幅可读",
       "modules": [
@@ -339,6 +379,12 @@
         "continuous_then_radius",
         "coordinate_control_selection",
         "formal_paper_typography"
+      ],
+      "practice_groups": [
+        "continuous",
+        "radius",
+        "coords",
+        "content"
       ]
     },
     "plant": {
@@ -367,6 +413,12 @@
         "groundcover_area_coverage",
         "view_occurrence_scope",
         "plant_role_layers"
+      ],
+      "practice_groups": [
+        "plant",
+        "layout",
+        "quantity",
+        "terrain"
       ]
     },
     "table": {
@@ -389,6 +441,11 @@
         "groundcover_area_coverage",
         "physical_planting_schedule",
         "reverse_annotation_review"
+      ],
+      "practice_groups": [
+        "quantity",
+        "catalog",
+        "frame"
       ]
     },
     "section": {
@@ -416,6 +473,11 @@
         "section_cut_end_symbols",
         "formal_paper_typography",
         "native_leader_elevation_font_chain"
+      ],
+      "practice_groups": [
+        "section",
+        "leader",
+        "frame"
       ]
     },
     "standard": {
@@ -436,6 +498,11 @@
       "method_ids": [
         "sheet_catalog",
         "leader_index_text_end"
+      ],
+      "practice_groups": [
+        "detail",
+        "leader",
+        "frame"
       ]
     },
     "detail": {
@@ -455,6 +522,11 @@
       "method_ids": [
         "construction_enlarged_detail",
         "index_volume_target"
+      ],
+      "practice_groups": [
+        "detail",
+        "section",
+        "leader"
       ]
     },
     "specialty": {
@@ -469,7 +541,11 @@
       "modules": [
         "discipline_linkage"
       ],
-      "method_ids": []
+      "method_ids": [],
+      "practice_groups": [
+        "content",
+        "frame"
+      ]
     },
     "external": {
       "title": "既有页纳入",
@@ -531,7 +607,8 @@
       "actions": [
         "按任务原要求独立核覆盖、设计关系与纸面",
         "集中退回缺陷及影响范围",
-        "核返修稿与沿用页的来源"
+        "核返修稿与沿用页的来源",
+        "合册前按图号分开编辑画布、实印、未决退项与正式目录的核实范围。"
       ],
       "accept": "约定范围有同版结论，遗留问题有归属",
       "modules": [
@@ -647,7 +724,8 @@
       ],
       "method_ids": [
         "coordinate_control_selection",
-        "object_change_scope"
+        "object_change_scope",
+        "coordinate_finite_strokes"
       ]
     },
     "joint_display": {
@@ -657,7 +735,8 @@
       ],
       "method_ids": [
         "coordinate_first_placement_clearance",
-        "formal_paper_typography"
+        "formal_paper_typography",
+        "coordinate_finite_strokes"
       ]
     }
   },
@@ -673,6 +752,308 @@
     "种植平面图": "plant",
     "苗木表": "table",
     "工程量表": "table",
-    "配套专业图": "specialty"
-  }
+    "配套专业图": "specialty",
+    "目录表": "sheet_index",
+    "图纸目录表": "sheet_index",
+    "设计说明": "notes",
+    "设计总说明": "notes",
+    "施工图设计说明": "notes",
+    "总平面图": "overview",
+    "总平面": "overview",
+    "园建总平面图": "overview",
+    "总平面布置图": "overview",
+    "分幅索引及分幅图": "division",
+    "分幅图": "division",
+    "分幅总索引图": "division",
+    "分幅示意图": "division",
+    "园建分幅索引图": "division",
+    "节点平面图": "node",
+    "节点总平面图": "node",
+    "节点详平面图": "node",
+    "铺装与做法索引图": "paving",
+    "铺装做法索引图": "paving",
+    "铺装平面图": "paving",
+    "做法索引图": "paving",
+    "竖向索引/标高图": "vertical",
+    "竖向设计图": "vertical",
+    "竖向布置图": "vertical",
+    "标高图": "vertical",
+    "竖向图": "vertical",
+    "网格尺寸定位图": "dimensions",
+    "尺寸图": "dimensions",
+    "网格定位图": "dimensions",
+    "尺寸及坐标定位图": "dimensions",
+    "尺寸与坐标定位图": "dimensions",
+    "断面/剖面图": "section",
+    "剖面图": "section",
+    "横断面图": "section",
+    "纵断面图": "section",
+    "标准图": "standard",
+    "标准大样图": "standard",
+    "标准构造图": "standard",
+    "构造详图": "detail",
+    "节点详图": "detail",
+    "局部大样图": "detail",
+    "种植平面及分图": "plant",
+    "绿化平面图": "plant",
+    "种植总平面图": "plant",
+    "种植分幅图": "plant",
+    "种植分幅索引图": "division",
+    "苗木表与工程量表": "table",
+    "苗木数量表": "table",
+    "工程数量表": "table",
+    "其他专业配套图": "specialty",
+    "专业配套图": "specialty",
+    "专业接口图": "specialty"
+  },
+  "practice_groups": {
+    "frame": {
+      "title": "图框、视口比例、字体与题签",
+      "when": "先定实际视口及纸幅，再核同角色原生字与图签字段。",
+      "methods": [
+        "layout/viewport_scale_before_paper_annotation",
+        "text/native_leader_elevation_font_chain",
+        "text/tianzheng_default_label_style",
+        "layout/title_block_stage_spacing",
+        "layout/title_block_specialty_spacing",
+        "layout/sheet_frame_contents",
+        "text/font_watch_from_open",
+        "text/note_plot_color"
+      ],
+      "counterexample": "样式名为TCH_DIM，内部显示文字却落在Standard。"
+    },
+    "content": {
+      "title": "按图种限定图上内容",
+      "when": "新增和改写须有本幅位置与认可来源。",
+      "methods": [
+        "layout/annotation_roles_by_sheet_title",
+        "drafting_standard/native_annotation_style_inheritance",
+        "drafting_standard/reference_removal"
+      ],
+      "counterexample": "索引页多出阅读提示、待办说明或草坪图例。"
+    },
+    "catalog": {
+      "title": "目录、分册与目标图号",
+      "when": "正式页题名、图号及跨卷目标均按现行目录。",
+      "methods": [
+        "layout/single_navigation_sheet",
+        "layout/approved_name_propagation",
+        "layout/sheet_catalog",
+        "layout/word_sheet_catalog_style",
+        "index/index_volume_target"
+      ],
+      "counterexample": "两个卷都有BZ01，短号正确却指错页。"
+    },
+    "layout": {
+      "title": "分幅、拼接与图向",
+      "when": "从真实视口反投范围，按同纸幅母样取线型及纸面尺度。 北针按正式图位核原生根与实际部件，显隐验有效编辑画布及实印。",
+      "methods": [
+        "layout/north_native_paper",
+        "layout/single_navigation_sheet",
+        "layout/approved_name_propagation",
+        "layout/overview_sheet_index_mother",
+        "layout/sheet_seam_layout",
+        "layout/functional_layers_node_viewports",
+        "dimension/dimension_viewport_fragments",
+        "layout/north_native_colour"
+      ],
+      "counterexample": "按字框中心分派后，所有职责幅均无一处完整可读。"
+    },
+    "trace": {
+      "title": "描图、道路拟合和下游联动",
+      "when": "仅对本轮新描或改变的几何启用。",
+      "methods": [
+        "geometry/simplify_before_annotation",
+        "geometry/independent_trace_registration",
+        "geometry/bilateral_saved_road_edges",
+        "geometry/road_axis_source_coverage",
+        "drafting_standard/section_update_dependencies"
+      ],
+      "counterexample": "中线残差合格，但接端后两侧实边都偏。"
+    },
+    "water": {
+      "title": "逐视口措施、水边线与实心点",
+      "when": "确属该幅负责的措施才纳入，区别方案岸线与实测水边。",
+      "methods": [
+        "viewport_measures/view_measure_coverage",
+        "viewport_measures/view_measure_point_donor",
+        "waterline/waterline_role",
+        "waterline/waterline_coverage"
+      ],
+      "counterexample": "文字在图内，但实际实点不落在该岸线。"
+    },
+    "leader": {
+      "title": "引出、索引、末端对齐",
+      "when": "保母样折线拓扑、实际指向及目标图号。",
+      "methods": [
+        "index/index_grips",
+        "index/index_elbow",
+        "index/leader_index_text_end",
+        "text/leader_text_extents",
+        "index/index_continuity",
+        "index/index_volume_target",
+        "index/index_first_placement_clearance",
+        "index/zero_index_sheet",
+        "elevation/vertical_visible_roles"
+      ],
+      "counterexample": "文字外端齐平，最长行内缘却越过折点。"
+    },
+    "grade": {
+      "title": "平面标高选点、取值与显示",
+      "when": "按道路起终、交点、已证变高及铺装中心核覆盖，现状与拟定分开。",
+      "methods": [
+        "elevation/pending_grades_off_sheet",
+        "dimension/native_role_layer",
+        "elevation/plan_elevation_points",
+        "elevation/same_surface_survey_priority",
+        "elevation/elevation_adjustment_priority",
+        "elevation/plan_elevation_style",
+        "elevation/elevation_symbol_text",
+        "elevation/grade_plan_symbol_placement",
+        "elevation/vertical_visible_roles"
+      ],
+      "counterexample": "护岸底高程混入道路；数值正确但旋转后纸面字斜。"
+    },
+    "slope": {
+      "title": "坡段、坡率和降向",
+      "when": "在已证同一路线的相邻真实坡控之间量有限实长。",
+      "methods": [
+        "elevation/road_grade_role_before_segmentation",
+        "elevation/grade_attachment",
+        "elevation/road_slope",
+        "elevation/full_grade_coverage",
+        "visual_review/step_count_on_arrow"
+      ],
+      "counterexample": "在大坡普通加点处分坡；箭杆端点落到相邻段。"
+    },
+    "continuous": {
+      "title": "连续尺寸与第一次审美",
+      "when": "先定轻量或全量、实边和控制用途，再按本幅实显字高排连续带。 初排核同一真实控制边的尺寸带，局部返修从原保存句柄进入 dimension-repair，保已认可邻尺。",
+      "methods": [
+        "geometry/simplify_before_annotation",
+        "dimension/native_role_layer",
+        "dimension/width_angle_same_sheet",
+        "dimension/dimension_depth",
+        "dimension/dimension_interval_coverage",
+        "dimension/road_width_local_center",
+        "dimension/signed_height_band",
+        "dimension/dimension_text_in_place",
+        "dimension/dimension_extension_paper_length",
+        "dimension/local_dimension_crossings",
+        "dimension/native_annotation_execution",
+        "dimension/annotation_change_order",
+        "dimension/cross_role_text_ink"
+      ],
+      "counterexample": "单件偏距合格，横断宽尺与轴向长度字仍重叠。"
+    },
+    "radius": {
+      "title": "半径与第二次审美",
+      "when": "连续尺寸带已核；按选定中点或角字旁模式排R，再核末端、同侧和两字符净距。 半径文字按实印邻字核净距；允许的杆、箭穿连续尺字照原例，返修优先原侧原弧。",
+      "methods": [
+        "dimension/radius_placement_mode",
+        "dimension/radius_first_arrow",
+        "dimension/radius_signed_rod_alignment",
+        "dimension/radius_text_attachment",
+        "dimension/radius_dimension_two_digit_gap",
+        "dimension/radius_paving_candidate",
+        "dimension/dimension_same_view_glyphs",
+        "dimension/continuous_then_radius",
+        "dimension/cross_role_text_ink"
+      ],
+      "counterexample": "为躲杆翻到道路另一侧，或把一个视口的毫米数套给另一个视口。"
+    },
+    "coords": {
+      "title": "坐标与第三次审美",
+      "when": "保真实十字、坐标轴序；道路控制优先，广场按实际阶段与拥挤程度取舍。 连续尺、半径固定后按本幅委托分查字和外引交线。",
+      "methods": [
+        "dimension/native_role_layer",
+        "dimension/width_angle_same_sheet",
+        "coordinate/coordinate_control_selection",
+        "coordinate/road_first_plaza_coordinate_density",
+        "coordinate/coordinate_first_placement_clearance",
+        "dimension/construction_enlarged_detail",
+        "dimension/issued_dimension_marks",
+        "coordinate/coordinate_finite_strokes"
+      ],
+      "counterexample": "选到路缘普通拼缝；或数值正确但字被穿且没有完整可读的责任幅。"
+    },
+    "section": {
+      "title": "真实断面及同尺度母样",
+      "when": "先核剖位、实交和高程来源。分明平/剖标高、总尺/分段尺和植物地面图例。",
+      "methods": [
+        "terrain_section/section_cut_end_symbols",
+        "terrain_section/section_reconstruct",
+        "terrain_section/section_annotation_mother",
+        "terrain_section/section_native_roles",
+        "terrain_section/section_symbol_donors",
+        "elevation/section_elevation_style"
+      ],
+      "counterexample": "自行加剖切中线或用平面标高、示意地形替代真实断面。"
+    },
+    "detail": {
+      "title": "标准图库、构造详图及标题",
+      "when": "模型保完整构造组，纸空间选用；实印对圈号、首字和图签。",
+      "methods": [
+        "drafting_standard/detail_library",
+        "drafting_standard/project_detail_sheet",
+        "drafting_standard/standard_sheet_reading_order",
+        "drafting_standard/detail_title_print_gap",
+        "drafting_standard/reference_support_comparison"
+      ],
+      "counterexample": "空图层代替大样；对象框距一致而实际圈字距不齐。"
+    },
+    "plant": {
+      "title": "树组、地被与标注落位",
+      "when": "用 cad.py planting write 核真实树心与组端、同幅邻注、PA真锚与纸面读向；固定外界重划核面积。保存后用 cad.py planting saved 复核同版。 设计范围线与PA承托按本幅实显有限线复核。",
+      "methods": [
+        "tree/planting_plan_before_quantity",
+        "tree/tree_whole_population_and_end_join",
+        "tree/tree_group_membership",
+        "groundcover/groundcover_area_coverage",
+        "groundcover/planting_labels_same_view",
+        "tree/planting_road_clearance",
+        "tree/planting_review_placement",
+        "groundcover/pa_closed_region"
+      ],
+      "counterexample": "株数正确但串线折返、邻组外引交叉；六个PA重复指两块草地；换种后表数正确但闭区净量超原外界。"
+    },
+    "quantity": {
+      "title": "实物数量与数量表",
+      "when": "按项目范围、节点及本版有效几何结算。",
+      "methods": [
+        "tree/planting_plan_before_quantity",
+        "quantities/physical_planting_schedule",
+        "groundcover/groundcover_area_coverage",
+        "drafting_standard/reference_removal",
+        "groundcover/pa_closed_region"
+      ],
+      "counterexample": "搭接重复、图例或已撤销实物被计入正式量。"
+    },
+    "terrain": {
+      "title": "地形底图、闭区与原件保护",
+      "when": "确有地形整理、撤旧措施或补绿/铺装时按项目边界启用。",
+      "methods": [
+        "terrain_reference/terrain_view_extent_reuse",
+        "hatch/retired_ground_and_protected_transfer",
+        "hatch/saved_hatch_cut"
+      ],
+      "counterexample": "把中途面积缓存当保存后面积，或因撤平台把同址保留实物一并删除。"
+    },
+    "revision": {
+      "title": "改动联动与增量验收",
+      "when": "几何、图幅、字号、视口比例或母样发生变化时，从最早受影响的一项接续。",
+      "methods": [
+        "dimension/annotation_change_order",
+        "visual_review/bound_vector_review_scope",
+        "visual_review/intermediate_review_views",
+        "drafting_standard/section_update_dependencies"
+      ],
+      "counterexample": "只改图号却漏改索引；仅一处显示变化却重出整册。"
+    }
+  },
+  "common_practice_groups": [
+    "frame",
+    "content",
+    "revision"
+  ]
 }

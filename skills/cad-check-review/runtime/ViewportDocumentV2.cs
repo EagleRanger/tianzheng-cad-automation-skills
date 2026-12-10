@@ -78,7 +78,7 @@ public partial class ViewportDocumentV5 {
      else using(var source=new Database(false,true)){source.ReadDwgFile(job.source,FileOpenMode.OpenForReadAndAllShare,true,null);source.CloseInput(true);result.changes=BoundViewportOpsV5.Apply(source,dest,job,operation);}
      Need(changed.Count==0,"NON_TARGET_ENTITY_WRITE:"+String.Join(",",changed));result.target_only_write_guard=true;
     }finally{dest.ObjectModified-=modified;dest.ObjectAppended-=modified;dest.ObjectErased-=erased;}
-    staging.Editor.Regen();Need(Model(dest)==model&&Windows(dest,job,operation)==windows,"UNRELATED_OBJECT_CHANGED");views=Views(dest,job);dest.SaveAs(job.output,DwgVersion.AC1032);
+    staging.Editor.Regen();Need(Model(dest)==model&&Windows(dest,job,operation)==windows,"UNRELATED_OBJECT_CHANGED");views=Views(dest,job);dest.SaveAs(job.output,DwgVersion.Current);
     if(Model(dest)!=model||!PaperViewportWindowCompareV1.Equivalent(Windows(dest,job,operation),windows)||Views(dest,job)!=views){Write(job.output+".save-diff.json",new{model_equal=Model(dest)==model,paper_equal=PaperViewportWindowCompareV1.Equivalent(Windows(dest,job,operation),windows),views_before=views,views_after=Views(dest,job)});throw new InvalidOperationException("NATIVE_SAVE_CHANGED");}
    }
    App.DocumentManager.MdiActiveDocument=original;HostApplicationServices.WorkingDatabase=previous;staging.CloseAndDiscard();staging=null;
@@ -113,7 +113,7 @@ public partial class ViewportDocumentV5 {
    var buildJob=J.Deserialize<Job>(J.Serialize(job));
    if(Convert.ToInt32(App.GetSystemVariable("DBMOD"))!=0){
     string protection=job.output+".input.dwg";Need(!File.Exists(protection),"INPUT_PROTECTION_EXISTS");
-    var live=(Document)Field(adapter,"doc");using(live.LockDocument())live.Database.SaveAs(protection,DwgVersion.AC1032);
+    var live=(Document)Field(adapter,"doc");using(live.LockDocument())live.Database.SaveAs(protection,DwgVersion.Current);
     Call(adapter,"VerifyDwg",protection);buildJob.input=protection;buildJob.input_sha256=Hash(protection);approved[Path.GetFullPath(protection)]=buildJob.input_sha256;InheritRole(adapter,job.input,protection);
    }
    var result=Build(buildJob,req.kind);result.input_snapshot=buildJob.input;result.input_snapshot_sha256=buildJob.input_sha256;Call(adapter,"CheckLive",job.input,job.input_sha256);

@@ -56,8 +56,9 @@ def main():
     layers.add_argument("--id", required=True); layers.add_argument("--names", nargs="+", required=True)
     desc = subs.add_parser("describe"); desc.add_argument("kind", nargs="?")
     reg = subs.add_parser("bind"); reg.add_argument("--job", required=True); reg.add_argument("--launch"); reg.add_argument("--loaded-dll")
-    for name in ("prepare", "submit"):
+    for name in ("prepare", "submit", "trial"):
         sub = subs.add_parser(name); sub.add_argument("kind", choices=KINDS); sub.add_argument("--id", required=True); sub.add_argument("--params", type=Path, required=True)
+        if name == "trial": sub.add_argument("--build", type=Path, required=True)
     args = parser.parse_args()
     try:
         if args.command == "status":
@@ -68,7 +69,7 @@ def main():
         elif args.command == "bind": result = bind(args.job, args.launch, args.loaded_dll, args.state)
         elif args.command == "capture": result = capture(load_binding(args.state), args.id)
         elif args.command == "layers": result = read_layers(load_binding(args.state), args.id, args.names)
-        else: result = submit(load_binding(args.state), args.kind, read(args.params), args.id, args.command == "prepare")
+        else: result = submit(args.state, args.kind, read(args.params), args.id, args.command == "prepare", trial_build=getattr(args,"build",None))
         print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(json.dumps({"state": "REJECTED_BEFORE_QUEUE", "error": str(exc)}, ensure_ascii=False))

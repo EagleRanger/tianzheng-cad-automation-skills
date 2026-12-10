@@ -49,7 +49,7 @@ public class NativePaperTransferTestsV1 {
      item=new NativeCoordCreateV2.Item{template_handle=nativeCoord,layout="Model",layer=e.Layer,expected=new NativeCoordUpdateV1.Expected{x_value=Prop(e,"XValue"),y_value=Prop(e,"YValue"),rotation=Prop(e,"LayoutRotation"),grips=g.Cast<GripData>().Select(x=>P(x.GripPoint)).ToArray()},grips=new[]{P(g[0].GripPoint),P(bend),P(bend+t)}};
     }
     NativeCoordUpdateV1.Apply(copy,new NativeCoordCreateV2.Job{axis_order="YX",display_only=true,items=new[]{item}},()=>{});expectedCoord=J.Serialize(NativeDetailsReadV2.Read(copy,new[]{nativeCoord}));
-    stage="save";db.SaveAs(c.output,DwgVersion.AC1032);
+    stage="save";db.SaveAs(c.output,DwgVersion.Current);
     using(var saved=new Database(false,true)){saved.ReadDwgFile(c.output,FileOpenMode.OpenForReadAndAllShare,true,"");saved.CloseInput(true);var actual=NativePaperPatchV1.SelectedSnapshot(saved,handles);if(!CadValueCompareV1.Json(expectedPaper,actual))File.WriteAllText(c.receipt+".paper_diff.json",J.Serialize(new{expected=J.DeserializeObject(expectedPaper),actual=J.DeserializeObject(actual)}));Need(CadValueCompareV1.Json(expectedPaper,actual),"PAPER_SAVE_REOPEN");}
    }
    stage="coordinate_reopen";reopened=App.DocumentManager.Open(c.output,false);App.DocumentManager.MdiActiveDocument=reopened;using(reopened.LockDocument()){HostApplicationServices.WorkingDatabase=reopened.Database;string actual=J.Serialize(NativeDetailsReadV2.Read(reopened,new[]{nativeCoord}));if(!CadValueCompareV1.Json(expectedCoord,actual))File.WriteAllText(c.receipt+".coord_diff.json",J.Serialize(new{expected=J.DeserializeObject(expectedCoord),actual=J.DeserializeObject(actual)}));Need(CadValueCompareV1.Json(expectedCoord,actual),"COORD_SAVE_REOPEN");}

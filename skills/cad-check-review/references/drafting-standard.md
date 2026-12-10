@@ -148,3 +148,6 @@
 核本次对象：中心/边线职责、原生路宽、图层和覆盖属性、完整铺装图案、闭区与孔洞、显示层次和计量一致。修改样式不能改变真实几何或面积。相同来源与条件未变不重复全库扫描；同批正常核图就验证调用结果，不追加独立全流程。
 
 详细填充：[cad-area-hatch](<../../cad-area-hatch/SKILL.md>)；稀疏顺滑拟合：[polyline-fitting.md](<polyline-fitting.md>)；总体图面：[cad-drawing-visual-review](<../../cad-drawing-visual-review/SKILL.md>)；工程量：[cad-quantity-table-review](<../../cad-quantity-table-review/SKILL.md>)。
+
+
+**标准大样按模型空间实物组入库。** 按构造、断面和适用变体分组，连同原图的材料说明、尺寸、图名和原生索引一并保留。出图通过视口提取本次选用的完整组，按命名视图、实际纸幅与比例重开查看。不得用空图层母板或图名目录代交大样。

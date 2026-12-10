@@ -1,0 +1,610 @@
+{
+  "BaseReplaceV1.release.json": {
+    "module": "base",
+    "entry": "HLCADBASEREPLACEV6",
+    "source": "BaseReplaceV3.cs",
+    "kinds": {
+      "base_replace": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开",
+        "test": "HLCADBASEREPLACETESTV6",
+        "test_module": "base"
+      }
+    }
+  },
+  "BoundCadEditsV1.release.json": {
+    "module": "bound",
+    "entry": "HLCADANNOTATIONAPPLYV20",
+    "source": "BoundCadEditsV1.cs",
+    "kinds": {
+      "hatch_pattern": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开",
+        "test": "HLCADHATCHPATTERNTESTV2",
+        "test_module": "bound"
+      },
+      "index_anchor": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开",
+        "test": "HLCADINDEXANCHORTESTV1",
+        "test_module": "bound"
+      },
+      "paper_entities_copy": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      },
+      "paper_read": {
+        "check": "原生读回的目标、版本及请求字段"
+      },
+      "polyline_create": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      },
+      "polyline_edit": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      },
+      "polyline_offset": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      },
+      "polyline_sync": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "BoundViewportOpsV1.release.json": {
+    "module": "viewport",
+    "entry": "HLCADVIEWPORTDOCUMENTV14",
+    "source": "ViewportDocumentV2.cs",
+    "kinds": {
+      "viewport_camera": {
+        "check": "目标视口相机、比例及锁定状态"
+      }
+    }
+  },
+  "EntityDisplayV2.release.json": {
+    "module": "entity_display",
+    "entry": "HLCADENTITYDISPLAYV31",
+    "source": "EntityDisplayDispatchV30.cs",
+    "kinds": {
+      "entity_display": {
+        "check": "实体根归层核几何、原色、内容及定义；宽度修订核每个原生宽度、路径及高程。"
+      }
+    }
+  },
+  "HatchWorkplaneV2.release.json": {
+    "module": "hatch",
+    "entry": "HLCADHATCHWORKPLANEV3",
+    "source": "HatchWorkplaneV2.cs",
+    "kinds": {
+      "hatch": {
+        "check": "实际边界、图案、环及面积",
+        "test": "HLCADHATCHWORKPLANETESTV6",
+        "test_module": "hatch"
+      }
+    }
+  },
+  "NativeAnnotationLayoutV1.release.json": {
+    "module": "annotation_layout",
+    "entry": "HLCADANNOTATIONLAYOUTV2",
+    "source": "NativeAnnotationLayoutV1.cs",
+    "kinds": {
+      "annotation_layout": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeAnnotationUpdateV1.release.json": {
+    "module": "bound",
+    "entry": "HLCADANNOTATIONAPPLYV20",
+    "source": "BoundCadEditsV1.cs",
+    "kinds": {
+      "native_annotation_update": {
+        "check": "图元类型、句柄、原值与重开后的目标值",
+        "test": "HLCADANNOTATIONTESTV7",
+        "test_module": "bound"
+      }
+    }
+  },
+  "NativeBlockEndpointMoveV1.release.json": {
+    "module": "block_endpoint_move",
+    "entry": "HLCADBLOCKENDPOINTMOVEV1",
+    "source": "NativeBlockEndpointMoveV1.cs",
+    "kinds": {
+      "block_endpoint_move": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeComposingBearingV1.release.json": {
+    "module": "composing_bearing",
+    "entry": "HLCADCOMPOSINGTEXTV7",
+    "source": "NativeComposingTextV1.cs",
+    "kinds": {
+      "composing_bearing": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeComposingTextV1.release.json": {
+    "module": "composing_text",
+    "entry": "HLCADCOMPOSINGTEXTV7",
+    "source": "NativeComposingTextV1.cs",
+    "kinds": {
+      "composing_scale": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      },
+      "composing_text": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeCoordCreateV1.release.json": {
+    "module": "coord",
+    "entry": "HLCADCOORDCREATEV3",
+    "source": "NativeCoordCreateV1.cs",
+    "kinds": {
+      "coord_create": {
+        "check": "实测十字点、打印轴序与坐标数值",
+        "test": "HLCADCOORDCREATETESTV4",
+        "test_module": "coord"
+      }
+    }
+  },
+  "NativeCoordUpdateV1.release.json": {
+    "module": "coord",
+    "entry": "HLCADCOORDUPDATEV4",
+    "source": "NativeCoordCreateV1.cs",
+    "kinds": {
+      "coord_update": {
+        "check": "原对象十字点、目标坐标、应保留的显示属性"
+      }
+    }
+  },
+  "NativeDetailsV1.release.json": {
+    "module": "details",
+    "entry": "HLCADNATIVEDETAILSREADV8",
+    "source": "NativeDetailsReadV1.cs",
+    "kinds": {
+      "viewport_details": {
+        "check": "原生读回的目标、版本及请求字段"
+      }
+    }
+  },
+  "NativeDimensionEndpointsV1.release.json": {
+    "module": "dimension_endpoints",
+    "entry": "HLCADDIMENSIONENDPOINTSV2",
+    "source": "NativeDimensionEndpointsV1.cs",
+    "kinds": {
+      "dimension_endpoints": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开",
+        "test": "HLCADDIMENSIONENDPOINTTESTV2",
+        "test_module": "dimension_endpoint_test"
+      }
+    }
+  },
+  "NativeDimensionTextMoveV1.release.json": {
+    "module": "dimension_text_move",
+    "entry": "HLCADDIMTEXTMOVEV1",
+    "source": "NativeDimensionTextMoveV1.cs",
+    "kinds": {
+      "dimension_text_move": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeDocumentSwitchV1.release.json": {
+    "module": "document_switch",
+    "entry": "HLCADDOCUMENTSWITCHV1",
+    "source": "NativeDocumentSwitchV1.cs",
+    "kinds": {
+      "switch": {
+        "check": "原生读回的目标、版本及请求字段"
+      }
+    }
+  },
+  "NativeFrameSpaceCopyV1.release.json": {
+    "module": "frame_space_copy",
+    "entry": "HLCADFRAMESPACECOPYV3",
+    "source": "NativeFrameSpaceCopyV1.cs",
+    "kinds": {
+      "frame_space_copy": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeGroundcoverUpdateV1.release.json": {
+    "module": "groundcover",
+    "entry": "HLCADGROUNDCOVERUPDATEV13",
+    "source": "NativeGroundcoverCreateV1.cs",
+    "kinds": {
+      "groundcover_update": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeGroundcoverV1.release.json": {
+    "module": "groundcover",
+    "entry": "HLCADGROUNDCOVERV4",
+    "source": "NativeGroundcoverCreateV1.cs",
+    "kinds": {
+      "groundcover_create": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开",
+        "test": "HLCADGROUNDCOVERTESTV12",
+        "test_module": "groundcover"
+      }
+    }
+  },
+  "NativeImageRepathV1.release.json": {
+    "module": "image_repath",
+    "entry": "HLCADIMAGEREPATHV1",
+    "source": "NativeImageRepathV1.cs",
+    "kinds": {
+      "image_repath": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeLayoutOpsV1.release.json": {
+    "module": "layout_native",
+    "entry": "HLCADNATIVELAYOUTV8",
+    "source": "NativeLayoutOpsV1.cs",
+    "kinds": {
+      "layout_delete": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开",
+        "test": "HLCADLAYOUTDELETETESTV2",
+        "test_module": "layout_native"
+      },
+      "layout_import": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      },
+      "purge_unused": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeLinearDimensionCreateV1.release.json": {
+    "module": "linear_dimension_create",
+    "entry": "HLCADLINEARDIMCREATEV2",
+    "source": "NativeLinearDimensionCreateV1.cs",
+    "kinds": {
+      "linear_dimension_create": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeModelBlockMoveV1.release.json": {
+    "module": "model_block_move",
+    "entry": "HLCADMODELBLOCKMOVEV1",
+    "source": "NativeModelBlockMoveV1.cs",
+    "kinds": {
+      "model_block_move": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeModelCopyV1.release.json": {
+    "module": "model_copy_translate",
+    "entry": "HLCADMODELCOPYV3",
+    "source": "NativeModelCopyV1.cs",
+    "kinds": {
+      "model_copy_translate": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeModelImportV1.release.json": {
+    "module": "model_import",
+    "entry": "HLCADMODELIMPORTV1",
+    "source": "BaseReplaceV3.cs",
+    "kinds": {
+      "model_import": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeModelRootsCopyV1.release.json": {
+    "module": "model_roots_copy",
+    "entry": "HLCADMODELROOTSCOPYV1",
+    "source": "NativeModelRootsCopyV1.cs",
+    "kinds": {
+      "model_roots_copy": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeModelRootsScaledCopyV1.release.json": {
+    "module": "model_roots_copy_scaled",
+    "entry": "HLCADMODELROOTSSCALECOPYV1",
+    "source": "NativeModelRootsScaledCopyV1.cs",
+    "kinds": {
+      "model_roots_copy_scaled": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativePageMapV1.release.json": {
+    "module": "page_map",
+    "entry": "HLCADPAGEMAPREADV2",
+    "source": "NativePageMapV1.cs",
+    "kinds": {
+      "page_map": {
+        "check": "目标布局、图框数和实际窗口"
+      }
+    }
+  },
+  "NativePaperIndexCreateV1.release.json": {
+    "module": "paper_index_create",
+    "entry": "HLCADPAPERINDEXCREATEV5",
+    "source": "NativePaperIndexCreateV1.cs",
+    "kinds": {
+      "paper_index_create": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativePaperLeadersCopyV1.release.json": {
+    "module": "paper_roots_copy",
+    "entry": "HLCADPAPERLEADERSCOPYV1",
+    "source": "NativePaperRootsCopyV1.cs",
+    "kinds": {
+      "paper_leaders_copy": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativePaperPatchV1.release.json": {
+    "module": "paper_patch",
+    "entry": "HLCADPAPERPATCHV18",
+    "source": "NativePaperPatchV1.cs",
+    "kinds": {
+      "paper_patch": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativePaperRootsCopyV1.release.json": {
+    "module": "paper_roots_copy",
+    "entry": "HLCADPAPERROOTSCOPYV10",
+    "source": "NativePaperRootsCopyV1.cs",
+    "kinds": {
+      "paper_roots_activate": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      },
+      "paper_roots_copy": {
+        "check": "新增纸空间根对象及其布局、来源根保留"
+      }
+    }
+  },
+  "NativePaperTransformV1.release.json": {
+    "module": "presentation",
+    "entry": "HLCADBOUNDAPPLYV28",
+    "source": "BoundCadEditsV6.cs",
+    "kinds": {
+      "paper_transform": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativePlantDetailsV1.release.json": {
+    "module": "details",
+    "entry": "HLCADNATIVEDETAILSREADV8",
+    "source": "NativeDetailsReadV1.cs",
+    "kinds": {
+      "native_details": {
+        "check": "原生读回的目标、版本及请求字段",
+        "test": "HLCADNATIVEDETAILSTESTV8",
+        "test_module": "details"
+      }
+    }
+  },
+  "NativeReferenceReadV1.release.json": {
+    "module": "reference_read",
+    "entry": "HLCADREFERENCEREADV1",
+    "source": "NativeReferenceReadV1.cs",
+    "kinds": {
+      "reference_read": {
+        "check": "原生读回的目标、版本及请求字段"
+      }
+    }
+  },
+  "NativeSharedBlockTextV1.release.json": {
+    "module": "shared_block_text",
+    "entry": "HLCADSHAREDBLOCKTEXTV1",
+    "source": "NativeSharedBlockTextV1.cs",
+    "kinds": {
+      "shared_block_text": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeSourceRegisterV1.release.json": {
+    "module": "source_register",
+    "entry": "HLCADSOURCEREGISTERV2",
+    "source": "NativeSourceRegisterV1.cs",
+    "kinds": {
+      "source_register": {
+        "check": "原生读回的目标、版本及请求字段"
+      }
+    }
+  },
+  "NativeTableExpandV1.release.json": {
+    "module": "table_expand",
+    "entry": "HLCADTABLEEXPANDV3",
+    "source": "NativeTableExpandV1.cs",
+    "kinds": {
+      "table_expand": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeTablePatchV1.release.json": {
+    "module": "table",
+    "entry": "HLCADTABLEPATCHV15",
+    "source": "NativeTablePatchV1.cs",
+    "kinds": {
+      "table_patch": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开",
+        "test": "HLCADTABLEPATCHTESTV15",
+        "test_module": "table"
+      }
+    }
+  },
+  "NativeTableReadV1.release.json": {
+    "module": "details",
+    "entry": "HLCADNATIVEDETAILSREADV8",
+    "source": "NativeDetailsReadV1.cs",
+    "kinds": {
+      "table_read": {
+        "check": "原生读回的目标、版本及请求字段"
+      }
+    }
+  },
+  "NativeTableRowsMoveV1.release.json": {
+    "module": "table_rows_move",
+    "entry": "HLCADTABLEROWSMOVEV1",
+    "source": "NativeTableRowsMoveV1.cs",
+    "kinds": {
+      "table_rows_move": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeTextFormatV1.release.json": {
+    "module": "textformat",
+    "entry": "HLCADTEXTFORMATV14",
+    "source": "NativeTextFormatV1.cs",
+    "kinds": {
+      "erase": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      },
+      "text_format": {
+        "check": "变更的样式/字宽/字高和应保留的文字正文",
+        "test": "HLCADTEXTFORMATTESTV10",
+        "test_module": "textformat"
+      },
+      "text_read": {
+        "check": "目标句柄及完整原文"
+      },
+      "text_style_import": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开",
+        "test": "HLCADTEXTSTYLEIMPORTTESTV1",
+        "test_module": "textformat"
+      }
+    }
+  },
+  "NativeTextPatchV1.release.json": {
+    "module": "text_patch",
+    "entry": "HLCADTEXTPATCHV33",
+    "source": "TextPatchDispatchV30.cs",
+    "kinds": {
+      "text_patch": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeViewV1.release.json": {
+    "module": "view",
+    "entry": "HLCADNATIVEVIEWV3",
+    "source": "NativeViewV1.cs",
+    "kinds": {
+      "inspect": {
+        "check": "原生读回的目标、版本及请求字段"
+      }
+    }
+  },
+  "NativeViewportRestoreV2.release.json": {
+    "module": "layout_native",
+    "entry": "HLCADNATIVELAYOUTV8",
+    "source": "NativeLayoutOpsV1.cs",
+    "kinds": {
+      "viewport_restore": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeXrefAttachV1.release.json": {
+    "module": "xref_attach",
+    "entry": "HLCADXREFATTACHV1",
+    "source": "NativeXrefAttachV1.cs",
+    "kinds": {
+      "xref_attach": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "NativeXrefBindV1.release.json": {
+    "module": "xref_bind",
+    "entry": "HLCADXREFBINDV9",
+    "source": "NativeXrefBindV1.cs",
+    "kinds": {
+      "xref_bind": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开",
+        "test": "HLCADXREFBINDTESTV7",
+        "test_module": "xref_bind"
+      }
+    }
+  },
+  "NativeXrefInstantiateV1.release.json": {
+    "module": "xref_instantiate",
+    "entry": "HLCADXREFINSTANTIATEV1",
+    "source": "NativeXrefAttachV1.cs",
+    "kinds": {
+      "xref_instantiate": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "PlantLayerSplitV1.release.json": {
+    "module": "plant",
+    "entry": "HLCADPLANTLAYERSPLITV4",
+    "source": "PlantLayerSplitV1.cs",
+    "kinds": {
+      "plant_layers": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开",
+        "test": "HLCADPLANTLAYERSPLITTESTV4",
+        "test_module": "plant"
+      }
+    }
+  },
+  "PresentationOpsV1.release.json": {
+    "module": "presentation",
+    "entry": "HLCADBOUNDAPPLYV28",
+    "source": "BoundCadEditsV6.cs",
+    "kinds": {
+      "layer_patch": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      },
+      "paper_copy": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      },
+      "paper_note": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "PresentationPatchV1.release.json": {
+    "module": "viewport_freeze",
+    "entry": "HLCADVIEWPORTFREEZEV1",
+    "source": "ViewportFreezeDispatchV1.cs",
+    "kinds": {
+      "viewport_freeze": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "ViewportLayersAlphaV1.release.json": {
+    "module": "viewport_alpha",
+    "entry": "HLCADVIEWPORTALPHAV1",
+    "source": "ViewportAlphaEntryV1.cs",
+    "kinds": {
+      "viewport_layers": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  },
+  "ViewportLayersV1.release.json": {
+    "module": "viewport",
+    "entry": "HLCADVIEWPORTDOCUMENTV14",
+    "source": "ViewportDocumentV2.cs",
+    "kinds": {
+      "viewport_layers": {
+        "check": "修改对象及其请求的前后值，核同版另存并独立重开"
+      }
+    }
+  }
+}

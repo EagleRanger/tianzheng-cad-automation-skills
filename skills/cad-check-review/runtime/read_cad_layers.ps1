@@ -14,7 +14,8 @@ public static class CadLayerWindowIdentity {
     $proc=[Diagnostics.Process]::GetProcessById([int]$m.host.pid)
     if($proc.StartTime.ToUniversalTime().ToFileTimeUtc() -ne [int64]$m.host.created){throw 'LAYER_HOST_REUSED'}
     if(-not [String]::Equals($proc.MainModule.FileName,$m.host.image,[StringComparison]::OrdinalIgnoreCase)){throw 'LAYER_HOST_IMAGE_CHANGED'}
-    $app=[Runtime.InteropServices.Marshal]::GetActiveObject($m.com_progid)
+    . (Join-Path $PSScriptRoot 'host_com.ps1')
+    $app=[Runtime.InteropServices.Marshal]::GetActiveObject((Get-HostProgId $proc $m.com_progid))
     [uint32]$windowPid=0
     [void][CadLayerWindowIdentity]::GetWindowThreadProcessId([IntPtr][int64]$app.HWND,[ref]$windowPid)
     if($windowPid -ne [uint32]$m.host.pid){throw 'LAYER_COM_HOST_MISMATCH'}

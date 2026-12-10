@@ -10,7 +10,7 @@ import math
 from functools import lru_cache
 import runpy
 from pathlib import Path
-from annotation_clearance import Choice, choose, clip_visible, components, contact, native_crown_outline, part
+from annotation_clearance import Choice, choose, clip_visible, components, contact, native_crown_outline, part, _segments, _segment_distance
 
 ROLES = {"coord3-model": (0, 1, 2), "leader4-paper": (2, 0, 1), "leader4-model": (2, 0, 1), "index-paper": (2, 1, 0)}
 
@@ -321,8 +321,8 @@ def display_parts(native, family, require_text=True):
                        else "symbol",points=p,
                        **({"family":"radius_arrow"} if family=="radius" else {}))
                   for p in display.get("triangles",[]))
-    stroke="dimension_line" if family in {"length","radius","angle","width"} else "leader"
-    result.extend(dict(kind=stroke,points=s,stroke=2*display.get("stroke_error",0))
+    stroke="dimension_line" if family in {"length","radius","angle","width","linear","cross_width","included_angle_deg","arc_length","station_length"} else "leader"
+    result.extend(dict(kind=stroke,points=s,stroke=2*display.get("stroke_error",0)+display.get("stroke_width_mm",0))
                   for s in display.get("segments",[]) if math.dist(s[0][:2],s[1][:2])>1e-8)
     return result
 
@@ -366,7 +366,8 @@ def scope_from_visible_inventory(receipt, specification):
             if h not in movable:
                 blockers.append(dict(id=h,parts=clipped,family=family))
         fixed[handle]=dict(complete=not unresolved,bounds=bounds,clearance=policy["clearance"],
-            free_crossings=policy.get("free_crossings",True),fixed=blockers,visible_native_handles=sorted(by_handle))
+            free_crossings=policy.get("free_crossings",True),fixed=blockers,visible_native_handles=sorted(by_handle),
+            leader_clearance_pairs=policy.get("leader_clearance_pairs",[]))
         qualifications[handle]=dict(admitted=sorted(by_handle),excluded=inventory["excluded"],unresolved=unresolved)
     return dict(requests=requests,views=fixed,visibility=qualifications,
                 actual_view_receipt=dict(document=receipt["document"],host_pid=receipt["host_pid"],job_id=receipt["job_id"]))
@@ -391,6 +392,16 @@ def collision_views(scope,allow_incomplete=False):
             if handle in objects or not obj["parts"]:
                 raise ValueError("Duplicate or empty fixed paper object")
             objects[handle]=tuple(part(p,obj.get("family","")) for p in obj["parts"])
+        pairs={}
+        movable={r["handle"].upper() for r in scope.get("requests",[]) if view in r["required_views"]}
+        for pair in data.get("leader_clearance_pairs",[]):
+            leader,peer=pair["leader"].upper(),pair["fixed"].upper()
+            gap=pair.get("min_gap_mm",0)
+            if (leader not in movable or peer in movable or (leader,peer) in pairs or not math.isfinite(gap)
+                    or gap<0 or not any(p.kind=="dimension_line" for p in objects.get(peer,()))):
+                raise ValueError("指定坐标外引与已定尺寸线缺同幅对象或实线部件："+view)
+            pairs[leader,peer]=gap
+        views[view]["leader_clearance_pairs"]=pairs
         fixed[view]=objects
     return views,fixed
 
@@ -448,7 +459,51 @@ def forecast_parts(native,request,action,raw):
     return tuple(result)
 
 
+def finite_line_gap(leader_parts, dimension_parts):
+    """Finite centreline distance less both printed half-widths, in the same paper units."""
+    gaps=( _segment_distance(p,q,r,s)-(a.stroke+b.stroke)/2
+           for a in leader_parts if a.kind=="leader" for b in dimension_parts if b.kind=="dimension_line"
+           for p,q in _segments(a) for r,s in _segments(b))
+    return min(gaps,default=None)
+
+
+def saved_coordinate_pairs(required, record, view, version):
+    """Check the requested finite printed lines and true coordinate against the original sheet scope."""
+    from cad_saved_file import verify
+    if not required or record.get("drawing_sha256")!=version or record.get("code")!=view:
+        raise ValueError("坐标避线复核版次或图号不符")
+    ref=record["artifact"]
+    if not verify(ref["path"],ref["sha256"])["matches"]:
+        raise ValueError("坐标实印或编辑图面的依据已改变")
+    objects=record["objects"]
+    findings=[]
+    for pair in required:
+        leader,peer=pair["leader"],pair["fixed"]
+        a,b=objects[leader],objects[peer]
+        threshold=pair.get("min_gap_mm",0)
+        if not math.isfinite(threshold) or threshold<0 or leader==peer:
+            raise ValueError("坐标避线对象或净距无效")
+        if (a.get("native_type")!="TDbSymbCoord" or a.get("anchor")!=pair["anchor"]
+                or a.get("xy")!=pair["xy"] or len(pair["anchor"])<2 or len(pair["xy"])!=2):
+            raise ValueError("真实测点或原生坐标值不符")
+        for obj,kind in ((a,"leader"),(b,"dimension_line")):
+            parts=obj["parts"]
+            if not parts or any(p["kind"]!=kind or "stroke" not in p for p in parts):
+                raise ValueError("须给同一图位两对象实际有限线迹及笔宽")
+        gap=finite_line_gap([part(p) for p in a["parts"]],[part(p) for p in b["parts"]])
+        findings.append(dict(leader=leader,fixed=peer,gap_mm=gap,required_mm=threshold,
+                             clear=gap is not None and gap>0 and gap>=threshold))
+    return {"status":"MATCH" if all(r["clear"] for r in findings) else "CROSSING","pairs":findings}
+
+
 def _contacts(a,b,view,left=None,right=None):
+    pairs=view.get("leader_clearance_pairs",{})
+    if (left,right) in pairs or (right,left) in pairs:
+        forward=(left,right) in pairs
+        gap=finite_line_gap(a,b) if forward else finite_line_gap(b,a)
+        required=pairs[(left,right) if forward else (right,left)]
+        if gap is None or gap<=0 or gap<required:
+            return "coordinate_leader","fixed_dimension_stroke"
     contacts=view.get("unchanged_anchor_contacts",())
     if (left,right) in contacts and all(p.kind=="boundary" for p in b):
         a=tuple(p for p in a if p.kind!="anchor_symbol")
@@ -609,6 +664,7 @@ def audit_joint(plan, native_result):
     conflicts=[]
     effective={v:{} for v in views}
     active_views={a["viewport"].upper() for a in plan["actions"]}
+    active_views.update(v for v,info in views.items() if any(h in writes for h,_ in info["leader_clearance_pairs"]))
     if any(scope["views"][v].get("complete") is not True for v in active_views):
         return {"status":"HOLD_NATIVE_READBACK","reason":"ACTIVE_VIEW_INVENTORY_INCOMPLETE","conflicts":[]}
     try:
@@ -621,6 +677,13 @@ def audit_joint(plan, native_result):
                     raise ValueError("Missing actual visible footprint for "+h)
                 if n["viewport"]["handle"].upper()!=v:
                     raise ValueError("Native view identity changed")
+                if any(h==leader for leader,_ in views[v]["leader_clearance_pairs"]):
+                    old=originals.get((h,v)) or {}
+                    if (n.get("profile")!="coord3-model" or not old.get("grips") or not n.get("grips")
+                            or len(n["grips"])!=3 or math.dist(n["grips"][0],old["grips"][0])>1e-8
+                            or any(old.get("properties",{}).get(k) is None or
+                                   n.get("properties",{}).get(k)!=old["properties"][k] for k in ("XValue","YValue"))):
+                        raise ValueError("指定坐标的原测点或轴序值缺证／改变："+h)
                 effective[v][h]=tuple(part(q,request["family"]) for q in display_parts(n,request["family"]))
         for v,members in effective.items():
             all_parts=dict(fixed[v],**members)

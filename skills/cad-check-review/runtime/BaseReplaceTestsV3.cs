@@ -5,7 +5,7 @@ public class BaseReplaceTestsV3 {
  public class Config {public string folder,receipt;}
  static void Need(bool x,string s){BaseReplaceV3.Need(x,s);}
  static string SaveTerrain(string path,double height){using(var db=new Database(true,true)){
-  using(var tr=db.TransactionManager.StartTransaction()){var ms=(BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db),OpenMode.ForWrite);var l=new Line(new Point3d(0,0,height),new Point3d(10,10,height));ms.AppendEntity(l);tr.AddNewlyCreatedDBObject(l,true);tr.Commit();}db.SaveAs(path,DwgVersion.AC1032);}return path;}
+  using(var tr=db.TransactionManager.StartTransaction()){var ms=(BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db),OpenMode.ForWrite);var l=new Line(new Point3d(0,0,height),new Point3d(10,10,height));ms.AppendEntity(l);tr.AddNewlyCreatedDBObject(l,true);tr.Commit();}db.SaveAs(path,DwgVersion.Current);}return path;}
  static BaseReplaceV3.Target[] Fixture(Database db,bool source,string terrain){
   var result=new List<BaseReplaceV3.Target>();
   using(var tr=db.TransactionManager.StartTransaction()){
@@ -35,8 +35,8 @@ public class BaseReplaceTestsV3 {
    string src=Path.Combine(c.folder,"source.dwg"),dest=Path.Combine(c.folder,"old.dwg"),output=Path.Combine(c.folder,"replacement.dwg");
    var newTerrain=SaveTerrain(Path.Combine(c.folder,"new_terrain.dwg"),42);var oldTerrain=SaveTerrain(Path.Combine(c.folder,"old_terrain.dwg"),2);
    BaseReplaceV3.Target[] s,t;
-   using(var a=new Database(true,true)){try{HostApplicationServices.WorkingDatabase=a;s=Fixture(a,true,newTerrain);HostApplicationServices.WorkingDatabase=previous;a.SaveAs(src,DwgVersion.AC1032);}finally{HostApplicationServices.WorkingDatabase=previous;}}
-   using(var b=new Database(true,true)){try{HostApplicationServices.WorkingDatabase=b;t=Fixture(b,false,oldTerrain);HostApplicationServices.WorkingDatabase=previous;b.SaveAs(dest,DwgVersion.AC1032);}finally{HostApplicationServices.WorkingDatabase=previous;}}
+   using(var a=new Database(true,true)){try{HostApplicationServices.WorkingDatabase=a;s=Fixture(a,true,newTerrain);HostApplicationServices.WorkingDatabase=previous;a.SaveAs(src,DwgVersion.Current);}finally{HostApplicationServices.WorkingDatabase=previous;}}
+   using(var b=new Database(true,true)){try{HostApplicationServices.WorkingDatabase=b;t=Fixture(b,false,oldTerrain);HostApplicationServices.WorkingDatabase=previous;b.SaveAs(dest,DwgVersion.Current);}finally{HostApplicationServices.WorkingDatabase=previous;}}
    var job=new BaseReplaceV3.Job{input=dest,input_sha256=BaseReplaceV3.Hash(dest),source=src,source_sha256=BaseReplaceV3.Hash(src),output=output,source_targets=s,protected_targets=new[]{t[0]},old_targets=new[]{t[1],t[2]},deferred_targets=new BaseReplaceV3.Target[0]};
    BaseReplaceV3.Write(Path.Combine(c.folder,"replacement.params.json"),new{source=job.source,source_targets=job.source_targets,old_targets=job.old_targets,protected_targets=job.protected_targets,deferred_targets=job.deferred_targets});
    // A missing classification must leave originals untouched and create no output.

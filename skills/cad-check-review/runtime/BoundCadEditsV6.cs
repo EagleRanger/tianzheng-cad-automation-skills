@@ -16,7 +16,7 @@ using App=Autodesk.AutoCAD.ApplicationServices.Core.Application;
 public class BoundCadEditsV6 {
  public class Target {public string handle,type,layer;public double[] bounds;}
  public class Flags {public bool on,frozen;public short? color;}
- public class DisplayEdit {public Target target;public short before_color,color;public double? before_linetype_scale,linetype_scale;public string target_layer,definition;}
+ public class DisplayEdit {public CadPolylineWidths.Edit polyline_width;public Target target;public short before_color,color;public double? before_linetype_scale,linetype_scale;public string target_layer,definition;}
  public class DisplayDefinition {public string handle,name,space;public string[] instances;}
  public class NewLayer {public string name;public short color;}
  public class ViewportFreeze {public string handle,layer;public bool before,after;}
@@ -283,7 +283,7 @@ public class BoundCadEditsV6 {
     // Reopen verification is part of these new fixed operations, before the
     // existing save/receipt lifecycle publishes a successful business result.
     if(req.kind=="paper_transform"||req.kind=="entity_display"||req.kind=="layer_patch"||req.kind=="paper_note"||req.kind=="viewport_freeze"||req.kind=="text_patch"){
-     var expected=PresentationVerifyV1.Snapshot(doc.Database,job,req.kind);doc.Database.SaveAs(job.output,DwgVersion.AC1032);
+     var expected=PresentationVerifyV1.Snapshot(doc.Database,job,req.kind);doc.Database.SaveAs(job.output,DwgVersion.Current);
      var working=HostApplicationServices.WorkingDatabase;
      try{using(var db=new Database(false,true)){db.ReadDwgFile(job.output,FileOpenMode.OpenForReadAndAllShare,true,null);db.CloseInput(true);HostApplicationServices.WorkingDatabase=db;var actual=PresentationVerifyV1.Snapshot(db,job,req.kind);if(!CadValueCompareV1.Json(actual,expected)){File.WriteAllText(job.receipt+".reopen-diff.json",J.Serialize(new{before=J.DeserializeObject(expected),after=J.DeserializeObject(actual)}));throw new InvalidOperationException("PRESENTATION_REOPEN_CHANGED");}}}
      finally{HostApplicationServices.WorkingDatabase=working;}
@@ -299,7 +299,7 @@ public class BoundCadEditsV6 {
    string emergency=null;
    if(writeStarted&&adapter!=null){
     SetField(adapter,"blocked",true);
-    try{var d=(Document)Field(adapter,"doc");emergency=Path.Combine((string)Field(adapter,"dir"),"module_emergency_"+Guid.NewGuid().ToString("N")+".dwg");using(d.LockDocument())d.Database.SaveAs(emergency,DwgVersion.AC1032);}catch{emergency=null;}
+    try{var d=(Document)Field(adapter,"doc");emergency=Path.Combine((string)Field(adapter,"dir"),"module_emergency_"+Guid.NewGuid().ToString("N")+".dwg");using(d.LockDocument())d.Database.SaveAs(emergency,DwgVersion.Current);}catch{emergency=null;}
    }
    if(job!=null&&!String.IsNullOrEmpty(job.receipt)&&!File.Exists(job.receipt))WriteNew(job.receipt,new{status=writeStarted?"BOUND_MODULE_FAILED":"REJECTED_BEFORE_WRITE",error=error.ToString(),committed=committed,write_started=writeStarted,source_sha256=job.input_sha256,replayed=false,emergency=emergency});
    ed.WriteMessage("\nBOUND_MODULE_FAILED: "+error.Message);

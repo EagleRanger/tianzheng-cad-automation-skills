@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.09-r2",
+  "version": "2026.12.10-r13",
   "kind": "source-integrity-only",
   "files": [
     {
@@ -14,8 +14,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 6537,
-      "sha256": "4f9eb897e72a94bbf45997b09dcb1c0ade495208eb870973c0f626dfd3eb15e6"
+      "bytes": 6765,
+      "sha256": "e05c58f973ad868820d431f8eb35346bf731a3f770ec33d8aafcd20ac0aa2023"
     },
     {
       "path": "LICENSES.md",
@@ -24,8 +24,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 3397,
-      "sha256": "d3ff83bccbb913ae48b3348d8005b30dcf28dd1ceb2c0c4510eccc65326248ae"
+      "bytes": 3398,
+      "sha256": "382a044655c1929d8fe6631b5275ea5fc193696b73350cd092b3f259c37af4cb"
     },
     {
       "path": "install.ps1",
@@ -34,13 +34,13 @@
     },
     {
       "path": "release.json",
-      "bytes": 3585,
-      "sha256": "76093731e7398018a04919a6db3d60929624d26f74f78b64ce1d3c85f9816b55"
+      "bytes": 3586,
+      "sha256": "f2b1d7e449374ea35867cfec071ff41d4840ab369e8f129c98ab5e5d764e0576"
     },
     {
       "path": "skills/cad-area-hatch/SKILL.md",
-      "bytes": 12583,
-      "sha256": "9ef9cd80d3d613d7df8ddcf067052833209dc96d7bc22d7fb174907bff059398"
+      "bytes": 12955,
+      "sha256": "ed4f6d9dde66ac5ab5ea186358ce0c54a211e3be5a8d02ea0faea7a363457d17"
     },
     {
       "path": "skills/cad-area-hatch/agents/openai.yaml",
@@ -64,8 +64,8 @@
     },
     {
       "path": "skills/cad-check-review/SKILL.md",
-      "bytes": 24655,
-      "sha256": "0ac73763d8b9ac16ca6af51819b1fda9e4f99b9614c4f1ae5f9732aa19ab5218"
+      "bytes": 24975,
+      "sha256": "9d67fc535adb94b92b775bb95e5b50cb588cc7164709a9b0772d1d0e656723ff"
     },
     {
       "path": "skills/cad-check-review/agents/openai.yaml",
@@ -434,18 +434,23 @@
     },
     {
       "path": "skills/cad-check-review/references/annotation-control.md",
-      "bytes": 36840,
-      "sha256": "823cdaee96a239db70d548fdb6db34233e32482ba84f7af4bab8386a1b8a7cfc"
+      "bytes": 36834,
+      "sha256": "08b083ea4e5e3dcb6e52c7506c8458e3c59cd1452c47db0374eaea99218387b3"
+    },
+    {
+      "path": "skills/cad-check-review/references/annotation-local-repair.md",
+      "bytes": 4820,
+      "sha256": "df03adca22c03fa00d3c86bbc5e721f28c4179761d9674cc5abe754c7ddbcbd4"
     },
     {
       "path": "skills/cad-check-review/references/approved-plan-tracing.md",
-      "bytes": 51835,
-      "sha256": "b6085879d072ca26904a9d2a19e7fb6ba1ee763459e07a765c203bfdd116f875"
+      "bytes": 55797,
+      "sha256": "0eddf78853abccfb48ac5f1ef98f16de46a8675fbd936441603ceb6c5ffd2fa7"
     },
     {
       "path": "skills/cad-check-review/references/cad-method-index.json",
-      "bytes": 154298,
-      "sha256": "148c6a58924a352baa90777d1e7d0ca4ca65f6d7b8bd6a4e6348f9d8f260ebc3"
+      "bytes": 168001,
+      "sha256": "b5d534ab320b00c9edd3f6ed4e0b3fdc84b19b2bce6fec26a98fbe40106946be"
     },
     {
       "path": "skills/cad-check-review/references/cad-object-relations.md",
@@ -454,13 +459,13 @@
     },
     {
       "path": "skills/cad-check-review/references/cad-project-assembly.json",
-      "bytes": 21263,
-      "sha256": "aae62cf4a7d49ca26ca23263da140b45ee50c23abec7ac5ce356bcbdf911f29f"
+      "bytes": 35363,
+      "sha256": "de268f002579b2183648fb78f6146a73d403afbe0b690bcc4d42585d6a9af4c3"
     },
     {
       "path": "skills/cad-check-review/references/cad-project-assembly.md",
-      "bytes": 11008,
-      "sha256": "686bceb05a27b01b34cca723df41cb4f1245b66abca797e3c09748a94415fbc0"
+      "bytes": 11473,
+      "sha256": "9bfed78d07686770457a8e298514715ba64cb35f81d81a9f312aa29406f6960c"
     },
     {
       "path": "skills/cad-check-review/references/cad-review-scope-inputs.md",
@@ -474,8 +479,8 @@
     },
     {
       "path": "skills/cad-check-review/references/drafting-standard.md",
-      "bytes": 24127,
-      "sha256": "7a1fd9ccc9df5dcde94b536ad255716c8a2e7fcc1ec066f8a6bd9f89391dfeaa"
+      "bytes": 24456,
+      "sha256": "d17ea5d0923789b385ddbc1e441225d0dfa8c74b22a28a30718dbd58cad41a44"
     },
     {
       "path": "skills/cad-check-review/references/drawing-change-workflow.md",
@@ -509,18 +514,23 @@
     },
     {
       "path": "skills/cad-check-review/references/polyline-fitting.md",
-      "bytes": 9463,
-      "sha256": "f92f36507bf7b64f84c41bad7dcd70017876b1fe165e85c34256af4707d47d36"
+      "bytes": 11420,
+      "sha256": "6cdfaffe79f4fe06db6bde4cf27a566e7b88411f84a30b4c0d15d691b2b54b9d"
     },
     {
       "path": "skills/cad-check-review/references/receiver-quickstart.md",
-      "bytes": 3268,
-      "sha256": "f7a97f10540bbe532cfdc8cf0868c2cae36ba251202833ce827b9d65889e872c"
+      "bytes": 4030,
+      "sha256": "b8f33bba32446381086b86b1b1f806b1611080d9f5a46b02bd2fbb339c8b2e50"
     },
     {
       "path": "skills/cad-check-review/references/review-workflow.md",
       "bytes": 3034,
       "sha256": "8c978757c21527895ff69ae3c23391388ee67874e9deb37b693d15c3013b5c55"
+    },
+    {
+      "path": "skills/cad-check-review/references/revision-sheet-checks.md",
+      "bytes": 4303,
+      "sha256": "04974305c98ca9153c1da3a22725e9e9b9ed6f581d4d05fbcafc0688eb394422"
     },
     {
       "path": "skills/cad-check-review/references/runtime-components.md",
@@ -549,28 +559,28 @@
     },
     {
       "path": "skills/cad-check-review/runtime/BaseReplaceTestsV3.cs",
-      "bytes": 8694,
-      "sha256": "070974e428d3b53e2967e1aaf737ef39fd337c4ae97039ea7e48df03f436b08c"
+      "bytes": 8697,
+      "sha256": "328ca6079d75784420598ecfc72f69182a48fc5d2640b13111db06998a03aa14"
     },
     {
       "path": "skills/cad-check-review/runtime/BaseReplaceV3.cs",
-      "bytes": 36127,
-      "sha256": "f769a11c3c8c76e3394b9ec9cfc2260f7134f205c577cd1013f884f5d75c584c"
+      "bytes": 36130,
+      "sha256": "86b2520ea7d85a48db8cce54ea40124e9ff4c774a45c4b7e6792ff85d2365d2b"
     },
     {
       "path": "skills/cad-check-review/runtime/BoundCadEditsTestsV1.cs",
-      "bytes": 10087,
-      "sha256": "b0f2a93f4e4c32c17d6bc82422a02c6963e1a82959a018b977ad5d7a0179b7fc"
+      "bytes": 10090,
+      "sha256": "070401383235ea004308f7a6ebd4be36ea4eaeeb09194087c795a9b3c2fa35d1"
     },
     {
       "path": "skills/cad-check-review/runtime/BoundCadEditsV1.cs",
-      "bytes": 26777,
-      "sha256": "670066aeec5c8a1ff6b3365813fde15feb2a5320ef159f11ef4430ea0c1fb3c8"
+      "bytes": 26780,
+      "sha256": "fbe4221c872ab5c8bef9e8680457d3e086a7df7b9fe05c058fb0f8e30160d922"
     },
     {
       "path": "skills/cad-check-review/runtime/BoundCadEditsV6.cs",
-      "bytes": 24955,
-      "sha256": "14659b1abbab6899b3a49a6927e14963a0d3201828f6acc4d92c890a515d8818"
+      "bytes": 25002,
+      "sha256": "16735910125d35a1c81cbc075cb2e8ba8f68f427eeab673e10ef8ddcfb407788"
     },
     {
       "path": "skills/cad-check-review/runtime/BoundPreflightRecoveryV1.cs",
@@ -596,6 +606,11 @@
       "path": "skills/cad-check-review/runtime/CadCloneLayerNamesV1.cs",
       "bytes": 7433,
       "sha256": "1ce1482fa640c1afc8fe3da4875f91c13ec909527c2e3d3760873e6166ae5267"
+    },
+    {
+      "path": "skills/cad-check-review/runtime/CadPolylineWidths.cs",
+      "bytes": 3699,
+      "sha256": "25b4ab96ad1f328802912041bf1d8fc03c2672caacf94ef6b26248d49b5e02d7"
     },
     {
       "path": "skills/cad-check-review/runtime/CadReferenceRoleV1.cs",
@@ -629,18 +644,18 @@
     },
     {
       "path": "skills/cad-check-review/runtime/EntityDisplayDispatchV30.cs",
-      "bytes": 180,
-      "sha256": "e84c262025d7aa8a789f3b15bf86e3b4f5a79c524589176cdeff21caa8a20474"
+      "bytes": 270,
+      "sha256": "62d4b876744cf80c8b464a10e17a225e5fc3e2edc81d9d30cec36971dd35e050"
     },
     {
       "path": "skills/cad-check-review/runtime/EntityDisplayOpsV1.cs",
-      "bytes": 13535,
-      "sha256": "cff9843fdc9c5d8a8408e79854d18546a4f66f31974eff3a0d60fa5414376625"
+      "bytes": 17171,
+      "sha256": "84c093a9903edfaedcf849764858f01dbe02af71a37015d97649c7683933eb1c"
     },
     {
       "path": "skills/cad-check-review/runtime/EntityScaleTestsV1.cs",
-      "bytes": 4298,
-      "sha256": "e0b2f72e18e4e3ff3b9d9c07cb7b7ab1c830e543ca57b5edadd40a99d099ec4f"
+      "bytes": 4299,
+      "sha256": "fe538e2212d7570bf777dd4ce938e7a688700119c66480c26fe8c0f48f088771"
     },
     {
       "path": "skills/cad-check-review/runtime/GroundcoverSavedRecoveryV1.cs",
@@ -649,18 +664,23 @@
     },
     {
       "path": "skills/cad-check-review/runtime/HatchPatternPatchV1.cs",
-      "bytes": 8312,
-      "sha256": "4fc73ef7ec0770a184bc542db94e1b02f9b6c99016dc0e3d5b0b511e557212f9"
+      "bytes": 8313,
+      "sha256": "5d37f3ba43eaf74d93a8775133c5373bb6296aad4ffe071b489c598f5101bdc6"
     },
     {
       "path": "skills/cad-check-review/runtime/HatchWorkplaneV2.cs",
-      "bytes": 13384,
-      "sha256": "7b817742592a4059e3278697a67772d33446e47b9453609d49b505dc787d8d7f"
+      "bytes": 13387,
+      "sha256": "3ab0926a7b812f95482bb7b2189442467fa6be8c4837c5f9edbc2a2249450d51"
     },
     {
       "path": "skills/cad-check-review/runtime/IndexAnchorV1.cs",
-      "bytes": 8803,
-      "sha256": "0acfb1e834c4365056a107111a16d42d3916f79ec762bf00eaa1896d0c20b4a5"
+      "bytes": 8804,
+      "sha256": "769b1ba7413a588b0d5216a0ae04558aefe788d16e3c5cd8bc9dc07cd810bf14"
+    },
+    {
+      "path": "skills/cad-check-review/runtime/MIGRATION_2018.md",
+      "bytes": 8612,
+      "sha256": "d53989631154ff31037a9b7e8a120f6cedc0fa8ecb2fe7174d0d027d618ceeb2"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeAnnotationLayoutV1.cs",
@@ -669,23 +689,23 @@
     },
     {
       "path": "skills/cad-check-review/runtime/NativeAnnotationUpdateV1.cs",
-      "bytes": 18201,
-      "sha256": "1192ab30dabcf4388297c4e5bff22f4e88ddc73bc1142279b43f6ad78f97d820"
+      "bytes": 18202,
+      "sha256": "25c28daadcaf45f156d3a180817e9e8fa950181e7cfccd79081f1b4c02b61a84"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeBlockEndpointMoveV1.cs",
-      "bytes": 13422,
-      "sha256": "9e0381689ee8360b50ca7cbcd31ee2f7435933b56d95b76cdababb72e50a548b"
+      "bytes": 13424,
+      "sha256": "d313432e2eb1d2ce08e2ca6a8be8a6df0099cb58bbd345c9825dbf6b57d1de4d"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeComposingTextV1.cs",
-      "bytes": 16194,
-      "sha256": "dbd669df3421d7220a8f6084f511404625d48fad9b0baafa8ea16777cf2f2c33"
+      "bytes": 16196,
+      "sha256": "b851257ca1b6e18f4b2a7fa8b6fc693c446a243448d4e6cc1dccf4a07b689d57"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeCoordCreateV1.cs",
-      "bytes": 14673,
-      "sha256": "c104bde2c50eb6bb93be080e8834f120d7661462d158017ad5bb2285f30015f2"
+      "bytes": 14676,
+      "sha256": "67b8e707be9d781f79dfca7b6b3b380aed3c198aebdf63823a269e72eb059828"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeCoordUpdateV1.cs",
@@ -694,8 +714,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/NativeDbTextFormatTestsV1.cs",
-      "bytes": 5359,
-      "sha256": "1d03db1ebf41923b604729f78909d8a7a31754dad4e8b5374ba33ea399b7ff5f"
+      "bytes": 5360,
+      "sha256": "29303870a66db673657793f33631b19c819616e989a1587e8bcb56434bd71b34"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeDbTextFormatV1.cs",
@@ -714,8 +734,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/NativeDimensionEndpointTestV2.cs",
-      "bytes": 4358,
-      "sha256": "e137094222b22932651317f9cd6c5dca2d7092aa68e9bd632ba99b8fc6bb342e"
+      "bytes": 4359,
+      "sha256": "df8dbc11e42ea4c6dd1351094c7e504d9705d33640032285fe7133a4c7a523bb"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeDimensionEndpointsV1.cs",
@@ -749,13 +769,13 @@
     },
     {
       "path": "skills/cad-check-review/runtime/NativeDocumentSwitchV1.cs",
-      "bytes": 4732,
-      "sha256": "2178cb900ffb23bcc30677fb5f4fa57edaef4c82e49742f8901914b637dbfe59"
+      "bytes": 4733,
+      "sha256": "08cd9e8af334ebc8fd0f28309253e65a15b808f8a7f5266d4c9cbe32b2da0572"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeFrameSpaceCopyV1.cs",
-      "bytes": 9458,
-      "sha256": "6ee8a1aacffeaa0a302add08b3bea4d3327b6fb41e1b1b7b6b554ef9d671988f"
+      "bytes": 9459,
+      "sha256": "2326555e676300be3afac5750c7ef03ee5c004d2eb06f23c102ce9b257ec1694"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeGeometryReadV1.cs",
@@ -764,8 +784,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/NativeGroundcoverCreateV1.cs",
-      "bytes": 24784,
-      "sha256": "b41ed4f9423eaef114775da8831e68688e2b311abf01f795030aa926d812e69f"
+      "bytes": 24787,
+      "sha256": "7dab9123f1882101b554ed244392abbcc26140cb2b327233385a4c800dc42d64"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeHatchSplitV1.cs",
@@ -779,8 +799,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/NativeImageRepathV1.cs",
-      "bytes": 6738,
-      "sha256": "b31037df537d5920eab390336cb56551864792ef582edc3f1e2afbceb0c98a23"
+      "bytes": 6740,
+      "sha256": "a13299c984bf747f77f4888622469051f74c992604fc86157c8032fc52594d12"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeImportLayerDiagnosticV1.cs",
@@ -789,18 +809,18 @@
     },
     {
       "path": "skills/cad-check-review/runtime/NativeLayoutDeleteV1.cs",
-      "bytes": 7452,
-      "sha256": "6d058e84900a6c813988fe1e5f5362f3c30bb11a580bb02ec7d5bfcec7d500da"
+      "bytes": 7453,
+      "sha256": "dd0b9bff8e9d7e884a6ae4150d5e59b4e229fcd56f6e7d5f205832d5579dead2"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeLayoutOpsV1.cs",
-      "bytes": 10632,
-      "sha256": "645e93c6c20bb915cdfb8e76d3be87ecac750243b9c6ac4e99b0c0e77fc6356f"
+      "bytes": 10635,
+      "sha256": "e48e9416f0b2fea28b8422a8f48a71453150625f1a0acfe2839e55b010a2ba4b"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeLinearDimensionCreateV1.cs",
-      "bytes": 11898,
-      "sha256": "d0e1fc865fb639c561bcfd54912638ac2b8b2b5cc0bac938863fc80d6c2d9d3e"
+      "bytes": 11900,
+      "sha256": "bc965c291e6f95d57ccde3cd277bfd699c127888ee4d1f0228e2317a92d4c7ba"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeLinearDimensionDiagnosticV1.cs",
@@ -809,13 +829,13 @@
     },
     {
       "path": "skills/cad-check-review/runtime/NativeLinearDimensionPartialRecoveryV1.cs",
-      "bytes": 11430,
-      "sha256": "1f7423d7cda891bcb224ca49fb4026d462869aa450407c921b00c80fb0893117"
+      "bytes": 11431,
+      "sha256": "c7fa09f9c1e894d1c2bdfe6b6bd72fade331f95e13e57381deda97131c82e77a"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeModelBlockMoveV1.cs",
-      "bytes": 7697,
-      "sha256": "b327d40eedab2c11abf0f62e2106186c1d0c7ed96bda3ca1cd0e81108cbe3a62"
+      "bytes": 7698,
+      "sha256": "b929f47b6ccabd6c59267bf126f51a8024103d73122bfe603f70d326be25e941"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeModelCopyV1.cs",
@@ -824,13 +844,13 @@
     },
     {
       "path": "skills/cad-check-review/runtime/NativeModelRootsCopyV1.cs",
-      "bytes": 9652,
-      "sha256": "6d8488ba3bd3df0a75ad36e4d02e7cd4484e1ad82f72929d620313718ab97966"
+      "bytes": 9653,
+      "sha256": "bac8b7f86dbf36616f43bdd0a13f8768fa1c08fcb884d4162d04f96b07f39510"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeModelRootsScaledCopyV1.cs",
-      "bytes": 11999,
-      "sha256": "c2f85dcb2dafc7c0752e3cd0f6d3e971320f9b78f7db3be3b4824660806ee134"
+      "bytes": 12000,
+      "sha256": "4d78607b46c13948f1156c05ac11ee5f03244ed1af19cde39c386013c61db710"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeNestedXrefDiagnosticV1.cs",
@@ -844,8 +864,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/NativePaperIndexCreateV1.cs",
-      "bytes": 13077,
-      "sha256": "09f76da238bac2710e045307e09959342e92951baf353f1f9e6002a1e75a8c7d"
+      "bytes": 13079,
+      "sha256": "040bae41e89e59c8c9243904430b58192f0ccb6860752e8c748d5f23b4dd752a"
     },
     {
       "path": "skills/cad-check-review/runtime/NativePaperLeadersCopyV1.cs",
@@ -854,18 +874,18 @@
     },
     {
       "path": "skills/cad-check-review/runtime/NativePaperPatchV1.cs",
-      "bytes": 52575,
-      "sha256": "45ed54295d33493bccf474fa17e9158762d22bde563282d7077619c018409f24"
+      "bytes": 52581,
+      "sha256": "a5826cbd6a71a1345d4bc58552ef5a2a98b001dccf3bd68ffd5dfc51fca5f888"
     },
     {
       "path": "skills/cad-check-review/runtime/NativePaperRootsCopyV1.cs",
-      "bytes": 22016,
-      "sha256": "0bda75962e2baaf08db2b7ecd408cea816dff53fb0df9cdb080676b23394e5f1"
+      "bytes": 22019,
+      "sha256": "52f4d483811533edd0a7ea54a03a06e0310badc9aa6d31378611bddbeedb403d"
     },
     {
       "path": "skills/cad-check-review/runtime/NativePaperTransferTestsV1.cs",
-      "bytes": 9478,
-      "sha256": "c5252d22a26038e6a49857b183f3e1d51a7c9363c9be8a411be0cf06cad58cf9"
+      "bytes": 9479,
+      "sha256": "cd2d492c9cbc8cc876f9340e65b0239fbf1991c952a18e496f9e50aee88136e2"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeProtectedTextV1.cs",
@@ -889,8 +909,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/NativeSharedBlockTextV1.cs",
-      "bytes": 12015,
-      "sha256": "1b843119bb6d12be9c110a44e809acddaa8e9f4d448e3fb410a5df8421a6b459"
+      "bytes": 12017,
+      "sha256": "f43bbdb9018faaf8cfabbb716fc612d32a30753c5de6ee5aba0908dae4c65dcc"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeSourceRegisterV1.cs",
@@ -899,8 +919,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/NativeTDbTextTestsV1.cs",
-      "bytes": 4417,
-      "sha256": "2917ca2c16178b9da31eca9635518a00c8bbe0755fe09469098ea863f831c518"
+      "bytes": 4418,
+      "sha256": "f68800b1aa46ed87db6b9ea79dcbfa81f93110710ca57c9b87ebd86949939960"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeTDbTextV1.cs",
@@ -909,8 +929,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/NativeTableExpandV1.cs",
-      "bytes": 19339,
-      "sha256": "15e8a6611ec0d216f481a1efdd5e54d471c89aa5a0f407fed44176e48d3f809a"
+      "bytes": 19342,
+      "sha256": "a43f02c90b6ea44ece8640c3f918d4bde066a594ff456dd9bbbb0e7cb4e04bfc"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeTableOutlineV1.cs",
@@ -919,23 +939,23 @@
     },
     {
       "path": "skills/cad-check-review/runtime/NativeTablePatchV1.cs",
-      "bytes": 35531,
-      "sha256": "f60e5ef04b3f57de853b5ae4a5d9ddc089a5659ffde2f20154192eb34bce4612"
+      "bytes": 35534,
+      "sha256": "43186b5bfdefa80855d9c3e8820b8108278ddd16a7f3d8698e8a19ffed3a9277"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeTableReadFormatTestsV1.cs",
-      "bytes": 5210,
-      "sha256": "66d173e9423a8e9834cdf985ef431369054f946c0bb0070bbdf10142c814e505"
+      "bytes": 5211,
+      "sha256": "6fae79f99cd039596790ce4c2c306c1e2b4f057507a095d99d99a99f1b81b1d8"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeTableRowsMoveV1.cs",
-      "bytes": 16240,
-      "sha256": "c3df0a522fc8ee41616f76c330fc46afd3902ee21675daa03354bfe22a48ca60"
+      "bytes": 16242,
+      "sha256": "18ef9a3171ce048c9838d22f04da2045b749b1aae44f231ab3fde41fe41f04cb"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeTextFormatV1.cs",
-      "bytes": 29056,
-      "sha256": "f2c16c7fba81171e72efb47f83f131796a20d806b0847ccc1a4a4e72fedd62a2"
+      "bytes": 29063,
+      "sha256": "56ce7bb241bf0ee7b154cbfecbe27439e3bc1c8207bc65243db9b2a344245e6a"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeTextStylesV1.cs",
@@ -949,8 +969,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/NativeViewV1.cs",
-      "bytes": 14106,
-      "sha256": "2c15a1cd097cf92a79018340c914bb1d0c123e6a5932e50110a7ed822f7f0228"
+      "bytes": 15170,
+      "sha256": "4d5f11fd8cecfc7592c1d9518647c2e9f6b52a20f1fb90b05799ee1e196b99bb"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeViewportRestoreV1.cs",
@@ -964,23 +984,23 @@
     },
     {
       "path": "skills/cad-check-review/runtime/NativeXrefAttachDiagnosticV1.cs",
-      "bytes": 11075,
-      "sha256": "45f770565ca95f00e170c4870552474d145481060279480257f1cd766ddb125f"
+      "bytes": 11076,
+      "sha256": "23996aaae0c2e6301193ba77a5dd839b3f25e43afbef86a6dc8ea034c80ca29c"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeXrefAttachV1.cs",
-      "bytes": 14623,
-      "sha256": "e7519859eb9ce7a2cd357c0a5dc912ceb537af06f35bff5844fd1faf4ca3c5b7"
+      "bytes": 14626,
+      "sha256": "cba4307d59e66a53369e7298f58f9faec2e8f6ee0553551b569299febc337003"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeXrefBindTestV1.cs",
-      "bytes": 8612,
-      "sha256": "9fcead3b3caba0e725d03f6a31aea97ea277ebcf798e979dd84f2235ffff9ebd"
+      "bytes": 8613,
+      "sha256": "3e30899a72d1d749be3532333125abe211985e2f69504df0a2d22f04523a2274"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeXrefBindV1.cs",
-      "bytes": 15917,
-      "sha256": "b620374e85e1c9b97b3a84a00d4ffc6937aa52a0e7839ece761f7ede09216c51"
+      "bytes": 15920,
+      "sha256": "c568ed4bf1ab67273f81bca38f849e606ce9785478eb27aa44978a5d7431118c"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeXrefDiagnosticsV1.cs",
@@ -994,13 +1014,13 @@
     },
     {
       "path": "skills/cad-check-review/runtime/PaperEntitiesTestsV1.cs",
-      "bytes": 8820,
-      "sha256": "9a20da72289fd1f3ca62063976da3eef007190d8b745af95a2d626b20a5ecf0a"
+      "bytes": 8821,
+      "sha256": "1b253dfb06cc71bbe0a4e62e51317178f99ca0037573fcba47539190ec893603"
     },
     {
       "path": "skills/cad-check-review/runtime/PaperGroundcoverTestsV1.cs",
-      "bytes": 11211,
-      "sha256": "7cc1e60f17b309afe36044d7b48e40f49104ecddcc7a54bc937fe3ee94690ccd"
+      "bytes": 11213,
+      "sha256": "3341bfab00f0ac1e6e3c56bba1bce5dc1d8b850dcd4a60f9ad2792b5b18aa389"
     },
     {
       "path": "skills/cad-check-review/runtime/PaperTransformOpsV1.cs",
@@ -1014,8 +1034,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/PaperTransformTestsV1.cs",
-      "bytes": 8078,
-      "sha256": "34655f4b242c29d9c03e4f24418e779ae058c7f57943e932e1a9c2077a6ca9b8"
+      "bytes": 8080,
+      "sha256": "184514b2612825e1c888b06b56d8941a49b341ecb7093d72346cfccb85fe0694"
     },
     {
       "path": "skills/cad-check-review/runtime/PaperViewportWindowCompareV1.cs",
@@ -1024,18 +1044,18 @@
     },
     {
       "path": "skills/cad-check-review/runtime/PlantLayerSplitV1.cs",
-      "bytes": 17482,
-      "sha256": "9bdbee3cbf78873d872d631eb320847fea9d72a2d01695e1bfb08c6dc9535460"
+      "bytes": 17485,
+      "sha256": "e3b492dd3439bad5f46ff2da477188d3bcec67a1ab392a751da0397119f12a31"
     },
     {
       "path": "skills/cad-check-review/runtime/PolylineEndpointTestsV1.cs",
-      "bytes": 5796,
-      "sha256": "0244deecf1b9c70a3411094f0452b451f8757074f85db212a04fcff4b35fbbe0"
+      "bytes": 5797,
+      "sha256": "7c1beb53d6fe5e3c7fa9f10961b694982d2b85c6b1bf31d022fdaaae764df530"
     },
     {
       "path": "skills/cad-check-review/runtime/PolylineGeometryTestsV1.cs",
-      "bytes": 9552,
-      "sha256": "f4ff20da5cf9c05a6112628b0768dc8fdc755cf412bd82ed71862969ed225bff"
+      "bytes": 9553,
+      "sha256": "35a21fe236efa5f709af6333d76394a5b089cf4487d91960ba5050f172197a9a"
     },
     {
       "path": "skills/cad-check-review/runtime/PolylineGeometryV1.cs",
@@ -1044,13 +1064,13 @@
     },
     {
       "path": "skills/cad-check-review/runtime/PresentationPatchV1.cs",
-      "bytes": 22372,
-      "sha256": "bb8b408fa76f9d12b566388c6e3997ab8a21600dc6df7617ebc13d3c02d6245d"
+      "bytes": 22373,
+      "sha256": "ce033143646a41108c82f616b8ec4bde9547cb2e5eb22208c741cb8c03b4d99d"
     },
     {
       "path": "skills/cad-check-review/runtime/PresentationTestsV1.cs",
-      "bytes": 13101,
-      "sha256": "b5ac943d0468a969fdc3c1168f9cc6fa6e3c8d7c0d2c0df9a5e021ef86bd29c6"
+      "bytes": 13104,
+      "sha256": "a7a6f9162f41695936393b608255ebe41eeffa428e6f7ffbc6f6ff167af916ce"
     },
     {
       "path": "skills/cad-check-review/runtime/README.md",
@@ -1069,8 +1089,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/SafeCadSessionLifecycleV42.cs",
-      "bytes": 6011,
-      "sha256": "b2363fe934cd4f52160696e53d71ee5b1ef371e932084650abde9e50319f6bf9"
+      "bytes": 6012,
+      "sha256": "b07102b0e117ea33eb2733960d30085b6554e85fbb4309198eeb6ab243e565d3"
     },
     {
       "path": "skills/cad-check-review/runtime/Session客户端说明.md",
@@ -1084,8 +1104,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/V736BaseSession.cs",
-      "bytes": 33428,
-      "sha256": "b63d63a6c2661921857b8619751957400118e912659ebc39a257f632b66781ab"
+      "bytes": 33432,
+      "sha256": "98e9bec876cec81542d7426878fcb56895a9c5626f3a068a10dc7a617546fdf5"
     },
     {
       "path": "skills/cad-check-review/runtime/ViewportAlphaEntryV1.cs",
@@ -1099,8 +1119,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/ViewportDocumentV2.cs",
-      "bytes": 48144,
-      "sha256": "24680e5658944dc264bb07df353cf0904e31f31311c39c16673579747fca3e41"
+      "bytes": 48146,
+      "sha256": "c1c1e87f8b093b9784f6f580870263b7faaa532d153199f5b70e04ec4502cdeb"
     },
     {
       "path": "skills/cad-check-review/runtime/ViewportFreezeDispatchV1.cs",
@@ -1114,8 +1134,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/cad_components.py",
-      "bytes": 19129,
-      "sha256": "5cdffb454fdbf42b4834b5142b0f4ebb3eff2ebb26ea35d0912a113b5e9e157b"
+      "bytes": 22965,
+      "sha256": "7d311c89a333fcdff4953e511f106b3d69758acef9d7c3f5318f64fe7ca7e2d0"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_geometry_read.py",
@@ -1149,8 +1169,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/bound_edits.py",
-      "bytes": 10971,
-      "sha256": "0405e6ea863f5a5d30cbba3857e052fafc4ce24b663eda584ed1c2dc923e05b3"
+      "bytes": 12833,
+      "sha256": "b9f9b8d0188578f7d06c8219536d749649a9eb2f4d8639b339f00a39b5a23a5f"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/common.py",
@@ -1189,8 +1209,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/layers.py",
-      "bytes": 3208,
-      "sha256": "425e3b840fd45d5742520dbbe6f7f8dca07cde0026cb6d622e2700174189bd79"
+      "bytes": 3218,
+      "sha256": "22189b6c64e4958113bd31cb01ed6a82a36e6f1928c1a4d86c0c95242fc933ad"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/lifecycle.py",
@@ -1199,13 +1219,18 @@
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/machine.py",
-      "bytes": 6025,
-      "sha256": "683e6642cb426fbd7738acfd89522faa27beb02021a7a0430703892c14137714"
+      "bytes": 10885,
+      "sha256": "8bb20b4902d6e9c6590c2501b447d1b2aeb528d37d122d0a565d1dbb61202422"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/management_receipts.py",
       "bytes": 6527,
       "sha256": "8e773807f0f8eced82572996c3702e943a712eb1dd5c34e3689dd693c51fa7d3"
+    },
+    {
+      "path": "skills/cad-check-review/runtime/cad_runtime/migration.py",
+      "bytes": 15847,
+      "sha256": "95687895206e0395cc27f9d06e9c2bd2c0087f3bcb362150ca57ea2aec48c0cc"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/model_block_move.py",
@@ -1249,8 +1274,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/protocol.py",
-      "bytes": 127183,
-      "sha256": "b8a5cf328319eba8926cf6dc8be390e77cf0bf86984f148092acf6a592ec28b0"
+      "bytes": 133372,
+      "sha256": "2f5954f3885d1c23872cc4281d791c734e86aca31aed98cde630563ea6018a75"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/receipts.py",
@@ -1261,6 +1286,11 @@
       "path": "skills/cad-check-review/runtime/cad_runtime/reference_diagnostic_receipts.py",
       "bytes": 1833,
       "sha256": "74f7378b4f0638c71e1efa940be5cc69aba1712fbce8877acc3f8ffa6462f350"
+    },
+    {
+      "path": "skills/cad-check-review/runtime/cad_runtime/release_entries.json",
+      "bytes": 19245,
+      "sha256": "d9e8013cb8d08ebe7ecbc5c5fde863386a634d907f121e7c9f42647ec9d79779"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/review_contract.py",
@@ -1294,8 +1324,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/submission.py",
-      "bytes": 4120,
-      "sha256": "2b2049cf649f64d41d85a38ee9b1ddca1240d61f8d52e89bd09242f3d183c533"
+      "bytes": 6390,
+      "sha256": "33d8e338d731acd15ed25323c6501eb685261e2409df699c2b106d5998782ee4"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/table_expand.py",
@@ -1309,8 +1339,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/workflow.py",
-      "bytes": 13657,
-      "sha256": "342c44feac782b548779f52c74063b01855b9630b1b8b60846d8b6e9517f790e"
+      "bytes": 13865,
+      "sha256": "d64a9083d49e9cca981c42d99c7d5c9cf487f2119b9320342b72615fdf220061"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/xref_recovery.py",
@@ -1319,13 +1349,13 @@
     },
     {
       "path": "skills/cad-check-review/runtime/cad_session_client.py",
-      "bytes": 6022,
-      "sha256": "9e32e1ab2702f1d6420d5b7b60824cb35bd8c599fc2113cb806cd8d89c36a2f2"
+      "bytes": 6140,
+      "sha256": "634b2d8c2dca5dc1b34bd9d3288d6b24a49b2a4dcf48a2471f63126238398325"
     },
     {
       "path": "skills/cad-check-review/runtime/capture_private_session.ps1",
-      "bytes": 2119,
-      "sha256": "3e182bda4e7e05bd0dde7d07839db9b6ea3b8262d61bef66c2235742556200f0"
+      "bytes": 2175,
+      "sha256": "c5e681e12865e30ce9aac851cdc9af760609bc82b82f130bb162e7841bbeac6e"
     },
     {
       "path": "skills/cad-check-review/runtime/close_owned_after_receipt_utf8.ps1",
@@ -1334,18 +1364,23 @@
     },
     {
       "path": "skills/cad-check-review/runtime/diagnose_xref_attach.py",
-      "bytes": 3162,
-      "sha256": "5c354a17480438976386804540ac91e9696643492f98c00f3b34895c58435585"
+      "bytes": 3193,
+      "sha256": "e920553594eb7e38db758f562fd0a993c92bc0bbd71eb7a7cc2721d86bec67f1"
     },
     {
       "path": "skills/cad-check-review/runtime/finalize_document_switch.py",
-      "bytes": 3990,
-      "sha256": "c4d8b073b217d67eacd4e0e1e50bd80eca1fb864245b6a19a23e3aa7bf68026e"
+      "bytes": 4073,
+      "sha256": "08b564d569163f298c42a5c9470f3f800ba3dad80a7de228b91ba035efa48a1f"
     },
     {
       "path": "skills/cad-check-review/runtime/handle_cad_startup.ps1",
       "bytes": 1944,
       "sha256": "72bafdf1dfdcec639ef262d8d780018d046183fbf6dedb4ad4f02689b009d2d9"
+    },
+    {
+      "path": "skills/cad-check-review/runtime/host_com.ps1",
+      "bytes": 1202,
+      "sha256": "05b18960001e2de148ec17ac5b4cd00bc3d2e4a30a86388033ed38171e6e097f"
     },
     {
       "path": "skills/cad-check-review/runtime/inspect_cad_dialogs.ps1",
@@ -1354,18 +1389,18 @@
     },
     {
       "path": "skills/cad-check-review/runtime/invoke_bound_cad_module.ps1",
-      "bytes": 5684,
-      "sha256": "994601d522064ef04483f0019b691be128eccbc1e562f36ab2d651fa8531ec02"
+      "bytes": 6424,
+      "sha256": "5356cd8b11ce899ffc2626dc2a907c73a37b48363c541d052d8dd9dc04dd4eae"
     },
     {
       "path": "skills/cad-check-review/runtime/read_cad_layers.ps1",
-      "bytes": 3783,
-      "sha256": "83233969be91f3be142d135044524e55720b3c631ec382733489862945478cdf"
+      "bytes": 3854,
+      "sha256": "f44f1cf891e163e5173d54a9353e0ed9b16b579454844c788e9f94b565cd044c"
     },
     {
       "path": "skills/cad-check-review/runtime/recover_cad_checkpoint.py",
-      "bytes": 7354,
-      "sha256": "0aa10968d371cf51d93b27252639bc96aeff522da9aede9882878ec2e0bf292e"
+      "bytes": 7575,
+      "sha256": "daac9aa043f61a0016e5072aa9fc9641e6802f73a4bdeb3fe4c02d05ff1b9e62"
     },
     {
       "path": "skills/cad-check-review/runtime/recover_cad_paper_checkpoint.py",
@@ -1404,13 +1439,13 @@
     },
     {
       "path": "skills/cad-check-review/runtime/source-manifest.json",
-      "bytes": 56353,
-      "sha256": "ce60261449dff0fab1766374887009853cca190d9e44daf858a58202d9e19b75"
+      "bytes": 58436,
+      "sha256": "55579432848c721a43b6ebc079f8b5c0149dffa5024c45ff7208372010001e2a"
     },
     {
       "path": "skills/cad-check-review/runtime/start_cad_module.ps1",
-      "bytes": 13629,
-      "sha256": "193fe6fabf2d8e37988c7d676b9b391ed3e7da52a5e32f1954449e1dca4a31be"
+      "bytes": 13728,
+      "sha256": "c2b9d1731e6cfaf8ff5299c5de0bf87251d41c6a9b9986316c774810df6c0dfe"
     },
     {
       "path": "skills/cad-check-review/runtime/test_bound_cad_edits.py",
@@ -1419,8 +1454,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/test_cad_components.py",
-      "bytes": 3436,
-      "sha256": "e7b006ef1dc91e4cf5a7a839793e38ab2d32f032445e160425162ca082d5330d"
+      "bytes": 3655,
+      "sha256": "192c273eef58fa1b05d2071906d5447b018f1853cf05731d6e68423a02f3c9d7"
     },
     {
       "path": "skills/cad-check-review/runtime/test_cad_diagnostic.py",
@@ -1474,8 +1509,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/test_delivery_lifetime.py",
-      "bytes": 1436,
-      "sha256": "016e8116078e8c5fcb55b9d539d0ac6daf2b92169a00368cfc2ecd64d5df2f7e"
+      "bytes": 1471,
+      "sha256": "3f6d55ac8a88dc4443b31d0783139357cd0fd34cca3cb9d7eeb576e1c9ff836f"
     },
     {
       "path": "skills/cad-check-review/runtime/test_dimension_rollback.py",
@@ -1516,6 +1551,16 @@
       "path": "skills/cad-check-review/runtime/test_groundcover_update.py",
       "bytes": 5620,
       "sha256": "97a7a6df9c214e823aa69b995da87dacda2b107e104bb8c08ea66881aa623f2e"
+    },
+    {
+      "path": "skills/cad-check-review/runtime/test_host_profiles.py",
+      "bytes": 3853,
+      "sha256": "e807f6500c52029d38c69b6af9c9567d5098a0dcb834d831a1a05ee9290a9871"
+    },
+    {
+      "path": "skills/cad-check-review/runtime/test_hsx_scope.py",
+      "bytes": 1665,
+      "sha256": "f6b812fb2fc5fe3bbc689dabe036d5f07c4db34ad6a1fbb1df7dd35823d97fb1"
     },
     {
       "path": "skills/cad-check-review/runtime/test_index_bearing7.py",
@@ -1591,6 +1636,16 @@
       "path": "skills/cad-check-review/runtime/test_read_hold_recovery.py",
       "bytes": 1264,
       "sha256": "66e24d01dcf6529cecf2864acae8dee27fd14ef1702bbbf149276c40d0340eb8"
+    },
+    {
+      "path": "skills/cad-check-review/runtime/test_receiver_inputs.py",
+      "bytes": 3225,
+      "sha256": "1b0d213b0fcb752cde502d7184ec53fdb188313da9bce1d1d446b69f68a4c96f"
+    },
+    {
+      "path": "skills/cad-check-review/runtime/test_receiver_migration.py",
+      "bytes": 7435,
+      "sha256": "8b6937b3fa28f82c06a29f74fd1d37eed52b03586d805e2c03064e3af067a769"
     },
     {
       "path": "skills/cad-check-review/runtime/test_reference_switch_recovery.py",
@@ -1714,13 +1769,13 @@
     },
     {
       "path": "skills/cad-check-review/scripts/annotation_clearance.py",
-      "bytes": 14403,
-      "sha256": "3e6c41c9fee99b4b6805b0d330aa2a7cbe5aa56f5c1275ce53c5ec08d1008015"
+      "bytes": 16545,
+      "sha256": "e1634617ec63be2de8bb4707af1a4b9f6d3ac50ec5c7b61735f6ad5525bf9f15"
     },
     {
       "path": "skills/cad-check-review/scripts/annotation_paper_vectors.py",
-      "bytes": 3962,
-      "sha256": "3842156e16cd1d234f1fd18c71fc66a85018075f46c1d244755cf8a1b2777ea6"
+      "bytes": 6957,
+      "sha256": "6509890ea95cf9c5bebbfbc2e2689914dc54ec15b05e60d1d9a15af272d4f513"
     },
     {
       "path": "skills/cad-check-review/scripts/annotation_recheck.py",
@@ -1728,9 +1783,19 @@
       "sha256": "72dd36987299ba373da2ba742762298bcb146a147bb23f063b33006fa5092b6b"
     },
     {
+      "path": "skills/cad-check-review/scripts/annotation_repair.py",
+      "bytes": 12244,
+      "sha256": "911d85e0c0f989fc149f4e994e9baf1d78d0f29b628dbc409a1fd7d9d459f928"
+    },
+    {
       "path": "skills/cad-check-review/scripts/biarc_kernel.py",
       "bytes": 1534,
       "sha256": "77fe09659a3b13f9e3d5025f57fdb7886d5b1c9dfc6794b8a358e385b07581b2"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/cad_canvas_evidence.py",
+      "bytes": 1916,
+      "sha256": "382a7d38d3e2fa324af97710045ffcf7836b9ce1ddb3272bb05c101e7595c4f5"
     },
     {
       "path": "skills/cad-check-review/scripts/cad_capture_compat.ps1",
@@ -1744,8 +1809,8 @@
     },
     {
       "path": "skills/cad-check-review/scripts/cad_drawing_plan.py",
-      "bytes": 31967,
-      "sha256": "a7c2452ad85665286fb67a6ee7e6a898f324b6f0da599860e12d94faaae9dea4"
+      "bytes": 32207,
+      "sha256": "3581e018a8842beb8091ad834601606e9116eb2d91bf4579377088b1e4003f2f"
     },
     {
       "path": "skills/cad-check-review/scripts/cad_object_relations.py",
@@ -1759,8 +1824,8 @@
     },
     {
       "path": "skills/cad-check-review/scripts/cad_project_assembly.py",
-      "bytes": 27166,
-      "sha256": "18614f0cb01e474f993421abadd526972e923448b8eb599ae2ca7aeefa57d50a"
+      "bytes": 34872,
+      "sha256": "2c16da5532e9122a6403660f7f3f1b775bc4f31dca3a4c918f113c03dba49296"
     },
     {
       "path": "skills/cad-check-review/scripts/cad_reference_write.py",
@@ -1779,13 +1844,13 @@
     },
     {
       "path": "skills/cad-check-review/scripts/cad_sheet_review.py",
-      "bytes": 41648,
-      "sha256": "c40b15fd2d98fa6d776d686e3dca7de641b07be2fec05b313b39bcee98c7a8ad"
+      "bytes": 46355,
+      "sha256": "e47cd5e0fecc1cba09c482344a52dbac097123f2b22963ee1712814f366d6633"
     },
     {
       "path": "skills/cad-check-review/scripts/cad_sheet_template.py",
-      "bytes": 17733,
-      "sha256": "e768dfedf1c70db26996d84d3aafc1e8f6144090389a4ed780842485c3166c54"
+      "bytes": 31872,
+      "sha256": "bfc3c5e5b54a2f20a5fa4e6f505be0ee388dcb1a2562722c1e2b6b6ef539be26"
     },
     {
       "path": "skills/cad-check-review/scripts/capture_private_cad.ps1",
@@ -1796,6 +1861,11 @@
       "path": "skills/cad-check-review/scripts/check_paving_road_context.py",
       "bytes": 2853,
       "sha256": "539ecb73abbe79fabfe2e7cde25adcb56a42043c8b4147bbfeba803772566446"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/coordinate_clearance.py",
+      "bytes": 1100,
+      "sha256": "9e6fed11b3db77ecaea94badb79a59d85de615943406444a651eea29aa5d3dd8"
     },
     {
       "path": "skills/cad-check-review/scripts/diagnose_polyline_joins.py",
@@ -1809,13 +1879,18 @@
     },
     {
       "path": "skills/cad-check-review/scripts/fit_source_edges.py",
-      "bytes": 11659,
-      "sha256": "b9b811dddc1e4a52107f533e9eab73f69e6be2fc3bac60cb692beb91f0e34aee"
+      "bytes": 21463,
+      "sha256": "e0f24da2f36a6297f32ad290f1d74e1c607528894d570fb63887a645033f13d0"
     },
     {
       "path": "skills/cad-check-review/scripts/generate_markup_bundle.py",
       "bytes": 20466,
       "sha256": "070990ee65d9cb41ffc1a3cfad55e900c2a2532173c27c3799bea7bae2e6d3ee"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/measure_cad_canvas.ps1",
+      "bytes": 1764,
+      "sha256": "9b0314a206c7704514acc091d3e210b95612b128a66b235b083c21dc20e170f0"
     },
     {
       "path": "skills/cad-check-review/scripts/native_curve_parts.py",
@@ -1829,8 +1904,8 @@
     },
     {
       "path": "skills/cad-check-review/scripts/plan_native_leaders.py",
-      "bytes": 41555,
-      "sha256": "5e730a3ea21c56b6d1c3df463cb62e4eef8e05ce9567a8f9c0e7d9ffb97e7029"
+      "bytes": 45816,
+      "sha256": "b53f4c2fa48ffb0533c8dc52a6fcd8c99b641106cc0b461965464d0b9896fe22"
     },
     {
       "path": "skills/cad-check-review/scripts/plan_trace_geometry.py",
@@ -1849,8 +1924,8 @@
     },
     {
       "path": "skills/cad-check-review/scripts/resolve_cad_method.py",
-      "bytes": 30139,
-      "sha256": "f9ccbf44308285746c8ab0d5c1c8f68a7de4ca8a2f10fb6b96c8ba07d33310b7"
+      "bytes": 40213,
+      "sha256": "76fd0688d80cf0b97fb74cb72d0be9d332b8b8f8c31775a08a12970a79cffa67"
     },
     {
       "path": "skills/cad-check-review/scripts/road_endpoint_contacts.py",
@@ -1873,14 +1948,24 @@
       "sha256": "d0f22f1dc99538b50606f0a83f9e0eb45dd32412099248d4831922f2549be870"
     },
     {
+      "path": "skills/cad-check-review/scripts/test_annotation_repair.py",
+      "bytes": 2206,
+      "sha256": "4cdcffa2f8685c6afc34c6d95e0c6532ceb2c6f689285462e8fd3b5dc33fd312"
+    },
+    {
       "path": "skills/cad-check-review/scripts/test_cad_dispatch_contract.py",
       "bytes": 11964,
       "sha256": "582f5097c2cacc214e15ff9c4cba685dd5fb30138c474a25d91552a91467bd93"
     },
     {
+      "path": "skills/cad-check-review/scripts/test_drafting_feedback.py",
+      "bytes": 5410,
+      "sha256": "5f6163707e83c19cbd712faa03373bb6e3dd9bc901a5cefe2896800fd7759473"
+    },
+    {
       "path": "skills/cad-check-review/scripts/test_plan_native_leaders.py",
-      "bytes": 4220,
-      "sha256": "62c2539fb18dc452ce7f00a4172047fefca569d2be16688ceb8a1ae81511b9e6"
+      "bytes": 18760,
+      "sha256": "b4064170fe6361891728b274876831e4db5c46b1bff62766e51e384c976d79b0"
     },
     {
       "path": "skills/cad-check-review/scripts/test_portable_geometry_tools.py",
@@ -1893,9 +1978,19 @@
       "sha256": "2f35496d87470e1efaf92e9cadaf90b66e2b3049364f3b2197f9c1a8a82a9c83"
     },
     {
+      "path": "skills/cad-check-review/scripts/test_sheet_text_scope.py",
+      "bytes": 5863,
+      "sha256": "fe53fe6e490977cf5f772c13adcb74a378b1b6e20ce77db0aef9ffd4dcff3a35"
+    },
+    {
       "path": "skills/cad-check-review/scripts/trace_outline_audit.py",
-      "bytes": 13626,
-      "sha256": "db28d72b0c3572a2967460bb332a798d64a651ef510b8f8dbfb6c5e34fa8aa15"
+      "bytes": 14975,
+      "sha256": "6185dd71613be1c129a11eda76419cb046e57c95aad7cf18d383b69587066dd4"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/trace_road_edges.py",
+      "bytes": 15608,
+      "sha256": "531a408e23f26ccbc11de5dd1cbe3dd118f9bd8ad2862733e4de037493cef137"
     },
     {
       "path": "skills/cad-check-review/scripts/verify_review_run.ps1",
@@ -1904,8 +1999,8 @@
     },
     {
       "path": "skills/cad-dimension-annotation/SKILL.md",
-      "bytes": 38659,
-      "sha256": "d22a52f8a6e940952e89566d096319a2de6331d176d9405fdd069858a56a7c8d"
+      "bytes": 40096,
+      "sha256": "453f9014e02e48827fd1267b9eb95e2d595101767ccf1c1791b32ad83d2992cc"
     },
     {
       "path": "skills/cad-dimension-annotation/agents/openai.yaml",
@@ -1933,14 +2028,19 @@
       "sha256": "ccb7e9838935064828949d3950b19899efd70feedfba4d7bfa1db8fcca681e73"
     },
     {
+      "path": "skills/cad-dimension-annotation/scripts/dimension_repair.py",
+      "bytes": 14422,
+      "sha256": "4e4244d51de3795e69d19ce33b31fc1fbe819246ebc341ebd358f8e928055ace"
+    },
+    {
       "path": "skills/cad-dimension-annotation/scripts/issued_dimension_coverage.py",
       "bytes": 20174,
       "sha256": "652e234eb83b0a53b12c0ffdc6848d1f443654407f1d7e71e2ef09826b7015e0"
     },
     {
       "path": "skills/cad-dimension-annotation/scripts/local_dimension_layout.py",
-      "bytes": 23324,
-      "sha256": "a03ba3a081095a6371332d6d67a24dea8cd2b7f3efdcdb913aaf1fc3610069fa"
+      "bytes": 30299,
+      "sha256": "33318b39a6d4ba04595cd892c6e1d586f3c392af60579f9cbc63c2d51462356b"
     },
     {
       "path": "skills/cad-dimension-annotation/scripts/mixed_dimension_layout.py",
@@ -1959,8 +2059,8 @@
     },
     {
       "path": "skills/cad-dimension-annotation/scripts/radius_text_spacing.py",
-      "bytes": 18473,
-      "sha256": "59dd4bd7548328cf5df55a892f0df586b7457bbbf8b191a2cb0fc6b58dcff240"
+      "bytes": 20155,
+      "sha256": "e8e60344b65207e57333241d5e9d218e54c569dff9e2c12471c61b38de9e2c6a"
     },
     {
       "path": "skills/cad-dimension-annotation/scripts/road_chain_layout.py",
@@ -1969,8 +2069,13 @@
     },
     {
       "path": "skills/cad-dimension-annotation/scripts/sheet_annotation_roles.py",
-      "bytes": 21561,
-      "sha256": "e5d86954404aa008c342d1479115d787f0961538744ca4ff69615f0bb3d7b979"
+      "bytes": 23169,
+      "sha256": "e502e3cfb3a8c3e5f1f028008b06bdf2f72f39de06b50ca70828faad8315b232"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/test_dimension_repair.py",
+      "bytes": 4842,
+      "sha256": "47eea2cff8acfdceafa7e79c63797c22be74eb332618bc586b76ed775302ea09"
     },
     {
       "path": "skills/cad-dimension-annotation/scripts/viewport_dimension_ink.py",
@@ -1994,8 +2099,8 @@
     },
     {
       "path": "skills/cad-layout-sheet/SKILL.md",
-      "bytes": 16640,
-      "sha256": "6d9fe3b87c42309b577a529e61ac0afb09fa724476dc6b009e98a886309cc8a2"
+      "bytes": 19817,
+      "sha256": "f4bcb3166209cbc1fc43cc7a11a118b5d7e35e16d0bb2a55166d526514ef0161"
     },
     {
       "path": "skills/cad-layout-sheet/agents/openai.yaml",
@@ -2004,13 +2109,18 @@
     },
     {
       "path": "skills/cad-layout-sheet/references/sheet-frame-templates.json",
-      "bytes": 12493,
-      "sha256": "075f9febb9a3f5ecb57d33dfa891d581745a7cff8bd94661896a8ec8c532c2d6"
+      "bytes": 20596,
+      "sha256": "0d9d895a8daa3fda22ed0183129ebdfda04c7a1d6a01812a0bb3d7457d6559eb"
     },
     {
       "path": "skills/cad-layout-sheet/references/sheet-frame-templates.md",
-      "bytes": 7067,
-      "sha256": "99520c701089f938722fbdb493bfd5db05081091ec4702f0f87355bdaa4c2013"
+      "bytes": 8644,
+      "sha256": "6c817714d52f4d43592d50ee35ef11c25479aa0def76fc47ddb53cde5df5f871"
+    },
+    {
+      "path": "skills/cad-layout-sheet/references/verified-frame-readbacks.json",
+      "bytes": 1467,
+      "sha256": "0bb683f52e06c93a0f97f8d58e83473ab1a2c7aae09e4fe281360d8d4d9549c1"
     },
     {
       "path": "skills/cad-layout-sheet/references/word-sheet-catalog.md",
@@ -2074,8 +2184,8 @@
     },
     {
       "path": "skills/cad-terrain-reference/SKILL.md",
-      "bytes": 14042,
-      "sha256": "4336c7395abbce3295bdd892dfe0e8f528b84bf59316cd619490f6422fb431a5"
+      "bytes": 14402,
+      "sha256": "4abbd95a402da1a694bf08b7ee12b0bb0988f8fb18bd5865d65234ff358aef9f"
     },
     {
       "path": "skills/cad-terrain-reference/references/template-contracts.md",
@@ -2104,8 +2214,8 @@
     },
     {
       "path": "skills/cad-tianzheng-automation/SKILL.md",
-      "bytes": 5025,
-      "sha256": "ecb5884756238396b31da153a318d2ab5dc6e064c09fdeb789badd095dfda118"
+      "bytes": 8475,
+      "sha256": "89711f03d4f561330497d35188eb23d66462672b31dac67150c3f8c16835e6cb"
     },
     {
       "path": "skills/cad-tianzheng-automation/agents/openai.yaml",
@@ -2179,13 +2289,13 @@
     },
     {
       "path": "skills/cad-tianzheng-automation/scripts/cad.py",
-      "bytes": 11078,
-      "sha256": "29f58decaf995ac8184e84991f4032277ef4aa55262927f3b662f6225a1c16be"
+      "bytes": 16323,
+      "sha256": "5c38d424a61f9dc3174dc15d92f39c77b9275b1e9e46de628431748689e177c9"
     },
     {
       "path": "skills/cad-tianzheng-automation/scripts/cad_collaboration.py",
-      "bytes": 36191,
-      "sha256": "87b1203c22afdd42a2da41aeb2dac165102d3bc35375b399ac74e330c1e739c1"
+      "bytes": 38573,
+      "sha256": "7dbdb941c7509af78550394d8045ded84183b1dbc4dc3ae5e5b419e32c0da75c"
     },
     {
       "path": "skills/cad-tianzheng-automation/scripts/test_cad_collaboration.py",
@@ -2194,8 +2304,8 @@
     },
     {
       "path": "skills/cad-tree-group-annotation/SKILL.md",
-      "bytes": 13298,
-      "sha256": "0f40c48338db48b895f97cf04d9e3a8b817c642e31919504acdb1ad1ef172ed6"
+      "bytes": 14081,
+      "sha256": "172d9a722163b5fcc54313c98326126f6a6d8f97c78aa6580b51aa64f78e6e6d"
     },
     {
       "path": "skills/cad-tree-group-annotation/agents/openai.yaml",
@@ -2203,19 +2313,34 @@
       "sha256": "6da6de2f1aae1c80ea459f3a34f7263b69e2e63deffaedb910d2da0c67f82f4a"
     },
     {
+      "path": "skills/cad-tree-group-annotation/examples/planting-batch.json",
+      "bytes": 6311,
+      "sha256": "0a963bade1946752239fa7c0e08177b5fc0e31c2a3d137b5a325f8c892a2befb"
+    },
+    {
       "path": "skills/cad-tree-group-annotation/scripts/groundcover_quantities.py",
-      "bytes": 5769,
-      "sha256": "5aa2bb5855a4030cf922b5abfeb03a723563ab66af644e815d34ae15651fbbf1"
+      "bytes": 9105,
+      "sha256": "ae95337e86a3ec89b832a2b6aff8e2024ce75c51cdfd20122ac134557a7abf23"
+    },
+    {
+      "path": "skills/cad-tree-group-annotation/scripts/planting_batch.py",
+      "bytes": 7682,
+      "sha256": "419106df5420337bb0761f9e2af77fd06253bd1479a46bb694d572c0f932237f"
     },
     {
       "path": "skills/cad-tree-group-annotation/scripts/preflight_tree_groups.py",
-      "bytes": 42332,
-      "sha256": "c214295b3a909c06118e12200de5cb403fd7ac957d09911f5099c17783eb0e1d"
+      "bytes": 47803,
+      "sha256": "838b4a4510d48c2277a4eded2f2c51932431b7e4ab38b0d6bd3ab274c9434aac"
     },
     {
       "path": "skills/cad-tree-group-annotation/scripts/review_planting_layout.py",
-      "bytes": 19007,
-      "sha256": "9211d97c10a3754d445c0157ad9f411ed12d9a38663bed78a12153ccc29717a8"
+      "bytes": 19981,
+      "sha256": "257d56b5c24b7dd2f9bfafabf173602c18bcba35d769036a02a8f745b3b9b0e2"
+    },
+    {
+      "path": "skills/cad-tree-group-annotation/scripts/test_planting_batch.py",
+      "bytes": 5641,
+      "sha256": "5fb0777281bd3dc198f4d03da7b73b581c20b3a281b5931a3b26d44f742ffe45"
     },
     {
       "path": "skills/cad-tree-group-annotation/scripts/test_preflight_tree_groups.py",
@@ -3944,8 +4069,8 @@
     },
     {
       "path": "skills/tianzheng-coordinate-annotation/SKILL.md",
-      "bytes": 8643,
-      "sha256": "eb79aec9738d251a1adc8ac6030fbdffb3b6d525a97f6baeaf88edbeacacc151"
+      "bytes": 8939,
+      "sha256": "e3691fba266dbb94f830483115ed643a185355e828e2cadd92aec1709745cdd6"
     },
     {
       "path": "skills/tianzheng-coordinate-annotation/agents/openai.yaml",
@@ -3969,8 +4094,8 @@
     },
     {
       "path": "skills/tianzheng-elevation-annotation/SKILL.md",
-      "bytes": 23160,
-      "sha256": "d2c60261fc343f992efe792b694f6e756fedf6493bf7bb5528854ae387390e6a"
+      "bytes": 24019,
+      "sha256": "ea266b40648e4ce29db478a338075a4cefa30d278e006952089cdf26bd25478f"
     },
     {
       "path": "skills/tianzheng-elevation-annotation/agents/openai.yaml",
@@ -3984,8 +4109,8 @@
     },
     {
       "path": "skills/tianzheng-groundcover-annotation/SKILL.md",
-      "bytes": 7187,
-      "sha256": "181cd8831f1dc38a6398b9321693145698cb93bc27fe8e56a300530bc11fd250"
+      "bytes": 7690,
+      "sha256": "21dd5ce50a52546a0e91de7cdecf1e1be53beed05693794b1dab842c6586b0d0"
     },
     {
       "path": "skills/tianzheng-groundcover-annotation/agents/openai.yaml",
@@ -4009,13 +4134,18 @@
     },
     {
       "path": "skills/tianzheng-planting-annotation/SKILL.md",
-      "bytes": 3628,
-      "sha256": "6a4a546d86e2fc96998cf6f618a1abddc5f64c084b1746f613f2864fc6226ec3"
+      "bytes": 3904,
+      "sha256": "d1bfba25267443c60718feb24fda1147d0c8de77fa3c20c446c7196abfae4ace"
     },
     {
       "path": "skills/tianzheng-planting-annotation/agents/openai.yaml",
       "bytes": 162,
       "sha256": "4f3f80f5bb8c1d683250bd0352c9b9ec6e113f919ee305c3a985722f1fff240a"
+    },
+    {
+      "path": "skills/tianzheng-planting-annotation/references/planting-batch.md",
+      "bytes": 3578,
+      "sha256": "29e2e517b99a8f2226cb69009bdbe70099d61cfad1ca28ed5b2ef3900fcba35e"
     }
   ]
 }

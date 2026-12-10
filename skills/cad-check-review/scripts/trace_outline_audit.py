@@ -80,7 +80,7 @@ def absolute_registration(ref, transform, image_sha):
 
 
 def deviations(trace, pieces, limit):
-    from fit_source_edges import dense, distances_to_polyline
+    from fit_source_edges import dense
     from road_endpoint_contacts import closest
     # Primitives are independent. A road opening between two pieces is not a chord.
     error = [min(math.dist(closest(piece, point)[0], point) for piece in pieces) for point in trace]
@@ -93,23 +93,67 @@ def deviations(trace, pieces, limit):
     trace_line = [(x, y, 0.) for x, y in measured]
     reference = dense(trace_line, step)
     sampled = [dense(piece, step, sag) for piece in pieces]
-    backward = max(distances_to_polyline(piece, measured) for piece in sampled)
+    reverse_peaks = []
     # Forward intermediate points use sampled finite curves; include chord sag in the bound.
     forward = np.full(len(reference), np.inf)
     for piece in sampled:
-        a = piece[:-1]
-        v = np.diff(piece, axis=0)
-        den = np.sum(v*v, axis=1)
-        for lo in range(0, len(reference), 128):
-            w = reference[lo:lo+128, None, :] - a
-            factor = np.clip(np.sum(w*v, axis=2)/den, 0., 1.)
-            dist = np.linalg.norm(w - factor[:, :, None]*v, axis=2).min(axis=1)
-            forward[lo:lo+len(dist)] = np.minimum(forward[lo:lo+len(dist)], dist)
-    bound = max(float(max(forward)) + sag, backward) + step/2
+        forward = np.minimum(forward, point_to_polyline(reference, piece))
+        reverse = point_to_polyline(piece, measured)
+        index = int(np.argmax(reverse))
+        reverse_peaks.append((float(reverse[index]), piece[index].tolist()))
+    reverse_part = max(range(len(reverse_peaks)), key=lambda i: reverse_peaks[i][0])
+    backward, reverse_xy = reverse_peaks[reverse_part]
+    forward_idx = int(np.argmax(forward))
+    forward_peak = float(forward[forward_idx])
+    forward_upper = forward_peak + sag + step/2
+    reverse_upper = backward + step/2
+    bound = max(forward_upper, reverse_upper)
     peak = int(np.argmax(error))
     return {"sample_count": len(trace), "raw_peak_m": error[peak], "raw_peak_index": peak,
-            "raw_peak_xy": trace[peak].tolist(), "reverse_peak_m": backward,
+            "raw_peak_xy": trace[peak].tolist(), "forward_sample_peak_m": forward_peak,
+            "forward_peak_xy": reference[forward_idx].tolist(), "forward_upper_m": forward_upper,
+            "reverse_peak_m": backward, "reverse_peak_xy": reverse_xy, "reverse_part_index": reverse_part,
+            "reverse_upper_m": reverse_upper,
             "two_way_upper_m": bound, "within_budget": bound <= limit}
+
+
+def point_to_polyline(points, line):
+    starts = line[:-1]
+    vectors = np.diff(line, axis=0)
+    lengths = np.sum(vectors*vectors, axis=1)
+    if (lengths == 0).any():
+        raise ValueError("Degenerate sample in the finite comparison")
+    result = np.empty(len(points))
+    for lo in range(0, len(points), 128):
+        delta = points[lo:lo+128, None, :] - starts
+        along = np.clip(np.sum(delta*vectors, axis=2)/lengths, 0., 1.)
+        distance = np.linalg.norm(delta-along[:, :, None]*vectors, axis=2).min(axis=1)
+        result[lo:lo+len(distance)] = distance
+    return result
+
+
+def saved_parts(parts, curves):
+    pieces = []
+    for part in parts:
+        handle = part["handle"]
+        cv = curves[handle]
+        vertices = np.asarray(cv["vertex"], dtype=float)
+        if vertices.ndim != 2 or vertices.shape[1] != 3 or len(vertices) < 2 or not np.isfinite(vertices).all():
+            raise ValueError("Need XY and bulge for each saved vertex")
+        if cv.get("Closed"):
+            vertices = np.vstack((vertices, vertices[0]))
+        if "segment_range" in part:
+            start, stop = part["segment_range"]
+            if type(start) is not int or type(stop) is not int or not 0 <= start < stop < len(vertices):
+                raise ValueError("Invalid native half-open segment range in " + handle)
+            vertices = vertices[start:stop+1]
+        if (np.linalg.norm(np.diff(vertices[:, :2],axis=0),axis=1) <= 1e-10).any():
+            raise ValueError("Degenerate saved primitive in " + handle)
+        if "end_fractions" in part:
+            from trace_road_edges import trim_native_ends
+            vertices = trim_native_ends(vertices, part["end_fractions"])
+        pieces.append(vertices)
+    return pieces
 
 
 def audit_saved_outline(case):
@@ -145,14 +189,18 @@ def audit_saved_outline(case):
     samples = {row["id"]: row for row in observations["curves"]}
     curves = {row["h"]: row for row in native["curves"]}
     scope = case["runs"]
-    if not scope or len(samples) != len(observations["curves"]) or len(curves) != len(native["curves"]):
+    if len(samples) != len(observations["curves"]) or len(curves) != len(native["curves"]):
         raise ValueError("Empty scope or ambiguous source/native identity")
-    required = set(case.get("required_source_ids", samples))
-    if not required or not required <= samples.keys() or set(scope) - required:
-        raise ValueError("Source scope conflicts with the archived observations")
     limit = case["tolerance_m"]
     if not math.isfinite(limit) or limit <= 0:
         raise ValueError("Supply the project's edge tolerance")
+    if "road_edge_scope" in case:
+        from trace_road_edges import audit_road_edges
+        return audit_road_edges(case, image_sha, native, native_version, observed_sha, samples,
+                                curves, project, registration)
+    required = set(case.get("required_source_ids", samples))
+    if not scope or not required or not required <= samples.keys() or set(scope) - required:
+        raise ValueError("Source scope conflicts with the archived observations")
     review = bound_json(case["review"]) if case.get("review") else {}
     review_current = (review.get("drawing_sha256") == version and review.get("image_sha256") == image_sha
                       and review.get("observations_sha256") == case["observations"]["sha256"])
@@ -166,23 +214,7 @@ def audit_saved_outline(case):
         if not parts or len({json.dumps(p, sort_keys=True) for p in parts}) != len(parts):
             raise ValueError("Need named finite native portions for " + key)
         raw = project(samples[key]["pixels"])
-        pieces = []
-        for part in parts:
-            handle = part["handle"]
-            cv = curves[handle]
-            vertices = np.asarray(cv["vertex"], dtype=float)
-            if vertices.ndim != 2 or vertices.shape[1] != 3 or len(vertices) < 2 or not np.isfinite(vertices).all():
-                raise ValueError("Need XY and bulge for each saved vertex")
-            if cv.get("Closed"):
-                vertices = np.vstack((vertices, vertices[0]))
-            if "segment_range" in part:
-                start, stop = part["segment_range"]
-                if type(start) is not int or type(stop) is not int or not 0 <= start < stop < len(vertices):
-                    raise ValueError("Invalid native half-open segment range in " + handle)
-                vertices = vertices[start:stop+1]
-            if (np.linalg.norm(np.diff(vertices[:, :2],axis=0),axis=1) <= 1e-10).any():
-                raise ValueError("Degenerate saved primitive in " + handle)
-            pieces.append(vertices)
+        pieces = saved_parts(parts, curves)
         original = deviations(raw, pieces, limit)
         rec = review.get("runs", {}).get(key, {}) if review_current else {}
         reviewed_parts = rec.get("parts", [dict(handle=h) for h in rec.get("handles", ())])

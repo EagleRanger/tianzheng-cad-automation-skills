@@ -2,7 +2,7 @@
 from pathlib import Path
 import json
 from .common import check
-from .protocol import KINDS,SUCCESS,OPERATION_CONTRACTS
+from .protocol import KINDS,SUCCESS,OPERATION_CONTRACTS,parameter_contract
 
 def describe(kind=None):
     if kind in ('polyline_edit','polyline_offset'):
@@ -78,4 +78,6 @@ def describe(kind=None):
     if kind=='groundcover_update':
         result['dual_line_display_variant']={'items':[{'handle':'<current native handle>','layer':'<current layer>','layout':'<exact paper layout; omit for Model>','expected':{'up':'<current upper text>','down':'<current nonempty lower text>','height':'<current Height string>','scale':'<current Scale>','rotation':'<current LayoutRotation>','grips':'<all 5 current native grips>'},'display_delta':['<dx>','<dy>',0]}]}
         result['dual_line_display_scope']='Single-anchor two-line TDbSymbMultiLeader only: native two-segment connectivity, g2 anchor dot and two display texts are verified. Translate g0/g1 and text followers; g2 stays fixed. Do not combine with text, scale, rotation, grips or text_grip. Full current expected required; native topology alone decides whether a five-grip object qualifies. Actual final placement belongs to execution/review.'
+    if kind in ("coord_create","coord_update"):
+        result["input_contract"]=parameter_contract(kind)
     return result

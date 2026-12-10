@@ -53,7 +53,7 @@ KINDS = {
     "plant_layers": ({"roles"}, set()),
     "native_details": ({"handles"}, set()),
     "viewport_details": ({"handles","layers"}, set()),
-    "inspect": ({"space"}, {"handles", "bounds", "view"}),
+    "inspect": ({"space"}, {"handles", "bounds", "view","polyline_widths","width_layers"}),
     "page_map": ({"layout", "title_contains", "frame_block_prefix", "grid_block_name"}, set()),
     "erase": ({"targets"}, set()),
     "hatch": ({"template", "template_layer", "expected_pattern", "parts"}, {"expected_color", "replace_target"}),
@@ -232,6 +232,44 @@ def targets(values, empty=False):
     check(isinstance(values, list) and (values or empty), "TARGET_LIST_EMPTY")
     for value in values: target(value)
     check(len({v["handle"].upper() for v in values}) == len(values), "TARGET_DUPLICATE")
+
+
+COORD_CREATE_FIELDS = {"template_handle", "expected_template_rotation", "grips", "layer"}
+COORD_UPDATE_DISPLAY = {"template_handle", "layout", "layer", "expected", "grips"}
+COORD_UPDATE_VALUE = COORD_UPDATE_DISPLAY | {"world_xy"}
+COORD_EXPECTED_FIELDS = {"x_value", "y_value", "rotation", "grips"}
+COORD_LAYER_FIELDS = {"name", "color"}
+
+
+def parameter_contract(kind):
+    required, optional = KINDS[kind]
+    result = {"required":sorted(required), "optional":sorted(optional)}
+    if kind == "inspect":
+        result.update(width_read={"polyline_widths":True,"width_layers_example":["DGX"],"output":"width_info contains native vertex_widths, defaults for old 2D, layer/entity lineweight, model elevation. Plot overrides and unresolved block inheritance remain separate."},bounds_example={"space":"Model","bounds":[100,200,120,220]},
+            scope="未知句柄时直接给模型空间 WCS 矩形；省略 handles 和 view。范围匹配有包围框并与矩形相交的模型根对象。回执 entities 可按层和类型筛选；这是候选清单。")
+    if kind == "coord_create":
+        result.update(item_fields={"items[]":{"required":sorted(COORD_CREATE_FIELDS),
+                      "not_accepted":["layout","world_xy"]},
+                      "new_layers[]":{"required":sorted(COORD_LAYER_FIELDS),"optional":["freeze_viewports"]}},
+            scope="使用模型空间中实际的三夹点 TDbSymbCoord 作母样。以 grips[0] 取新测点，YX 对应 XValue=Y、YValue=X。layout 和 world_xy 不传。")
+    elif kind == "coord_update":
+        result.update(item_fields={"items[] (display_only=true)":{"required":sorted(COORD_UPDATE_DISPLAY),
+                                   "not_accepted":["world_xy"]},
+                      "items[] (display_only=false or omitted)":{"required":sorted(COORD_UPDATE_VALUE)},
+                      "items[].expected":{"required":sorted(COORD_EXPECTED_FIELDS)}},
+            scope="Model 仅支持 display_only=true 并固定第一个夹点；移动测点或改数值只适用于实际纸空间布局，并显式提供 world_xy。")
+    if kind in ("coord_create","coord_update"):
+        result["grips"]="三个有限 XYZ 点，依次为测点、折点、文本控制点。两段有长度，夹角为直角或钝角。axis_order 为 YX。"
+    return result
+
+
+def exact_fields(row, required, code, where, optional=()):
+    check(isinstance(row,dict), f"{code} at {where}: expected JSON object")
+    missing = sorted(required - row.keys())
+    extra = sorted(row.keys() - required - set(optional))
+    if missing or extra:
+        check(False, f"{code} at {where}: missing={missing}, unexpected={extra}, "
+                     f"required={sorted(required)}, optional={sorted(optional)}")
 
 
 def validate(kind, params):
@@ -598,29 +636,34 @@ def validate(kind, params):
         check(type(params.get('display_only',False)) is bool,'BOOLEAN_DISPLAY_ONLY_REQUIRED')
         display_only=params.get('display_only',False)
         check(params['axis_order']=='YX' and isinstance(params['items'],list) and params['items'],'YX_COORD_ITEMS_REQUIRED');seen=set()
-        for row in params['items']:
-            check(isinstance(row,dict) and set(row)==({'template_handle','layout','layer','expected','grips'} if display_only else {'template_handle','layout','layer','expected','world_xy','grips'}),'PAPER_COORD_UPDATE_FIELDS')
+        for i,row in enumerate(params['items']):
+            where=f"items[{i}]"
+            if not display_only and isinstance(row,dict) and str(row.get("layout","")).casefold()=="model":
+                check(False, f'EXACT_PAPER_LAYOUT_REQUIRED / MODEL_UPDATE_DISPLAY_ONLY at {where}.layout: Model 只支持调显示且第一个夹点固定；改数值须取实际纸空间对象。')
+            exact_fields(row,COORD_UPDATE_DISPLAY if display_only else COORD_UPDATE_VALUE,'PAPER_COORD_UPDATE_FIELDS',where)
             h=row['template_handle'];check(isinstance(h,str) and re.fullmatch(r'[0-9A-Fa-f]+',h) and h.upper() not in seen,'UNIQUE_COORD_UPDATE_HANDLES');seen.add(h.upper())
-            check(all(isinstance(row[k],str) and row[k].strip() for k in ('layout','layer')) and (display_only or row['layout']!='Model'),'EXACT_PAPER_LAYOUT_REQUIRED')
-            e=row['expected'];check(isinstance(e,dict) and set(e)=={'x_value','y_value','rotation','grips'} and all(number(e[k]) for k in ('x_value','y_value','rotation')),'EXPECTED_COORD_VALUES_REQUIRED')
+            check(all(isinstance(row[k],str) and row[k].strip() for k in ('layout','layer')),f'EXACT_PAPER_LAYOUT_REQUIRED at {where}')
+            e=row['expected'];exact_fields(e,COORD_EXPECTED_FIELDS,'EXPECTED_COORD_VALUES_REQUIRED',where+'.expected')
+            check(all(number(e[k]) for k in ('x_value','y_value','rotation')),f'EXPECTED_COORD_VALUES_REQUIRED at {where}.expected')
             if not display_only:
-                w=row['world_xy'];check(isinstance(w,list) and len(w)==2 and all(number(v) for v in w),'EXPLICIT_WORLD_XY_REQUIRED')
-            for g in (e['grips'],row['grips']):check(isinstance(g,list) and len(g)==3 and all(isinstance(p,list) and len(p)==3 and all(number(v) for v in p) for p in g),'THREE_FINITE_GRIPS')
-            if display_only:check(row['grips'][0]==e['grips'][0],'DISPLAY_ONLY_MEASURE_POINT_FIXED')
-            g=row['grips'];u=[a-b for a,b in zip(g[0],g[1])];v=[a-b for a,b in zip(g[2],g[1])];nu=math.hypot(*u);nv=math.hypot(*v);check(nu>1e-6 and nv>1e-6,'ZERO_LENGTH_LEADER');dot=sum(a*b for a,b in zip(u,v))/(nu*nv);check(-1+1e-8<dot<=1e-8,'LEADER_MUST_BE_RIGHT_OR_OBTUSE')
+                w=row['world_xy'];check(isinstance(w,list) and len(w)==2 and all(number(v) for v in w),f'EXPLICIT_WORLD_XY_REQUIRED at {where}.world_xy')
+            for label,g in (('expected.grips',e['grips']),('grips',row['grips'])):check(isinstance(g,list) and len(g)==3 and all(isinstance(p,list) and len(p)==3 and all(number(v) for v in p) for p in g),f'THREE_FINITE_GRIPS at {where}.{label}')
+            if display_only:check(row['grips'][0]==e['grips'][0],f'DISPLAY_ONLY_MEASURE_POINT_FIXED at {where}.grips[0]')
+            g=row['grips'];u=[a-b for a,b in zip(g[0],g[1])];v=[a-b for a,b in zip(g[2],g[1])];nu=math.hypot(*u);nv=math.hypot(*v);check(nu>1e-6 and nv>1e-6,f'ZERO_LENGTH_LEADER at {where}.grips');dot=sum(a*b for a,b in zip(u,v))/(nu*nv);check(-1+1e-8<dot<=1e-8,f'LEADER_MUST_BE_RIGHT_OR_OBTUSE at {where}.grips')
     elif kind == "coord_create":
         check(params['axis_order']=='YX' and isinstance(params['items'],list) and params['items'],'YX_COORD_ITEMS_REQUIRED')
-        for row in params['items']:
-            check(isinstance(row,dict) and set(row)=={'template_handle','expected_template_rotation','grips','layer'},'COORD_ITEM_FIELDS')
+        for i,row in enumerate(params['items']):
+            where=f"items[{i}]"
+            exact_fields(row,COORD_CREATE_FIELDS,'COORD_ITEM_FIELDS',where)
             check(isinstance(row['template_handle'],str) and re.fullmatch(r'[0-9A-Fa-f]+',row['template_handle']) and number(row['expected_template_rotation']) and isinstance(row['layer'],str) and row['layer'].strip(),'COORD_TEMPLATE_AND_LAYER')
-            g=row['grips'];check(isinstance(g,list) and len(g)==3 and all(isinstance(p,list) and len(p)==3 and all(number(v) for v in p) for p in g),'THREE_FINITE_GRIPS')
-            u=[a-b for a,b in zip(g[0],g[1])];v=[a-b for a,b in zip(g[2],g[1])];nu=math.hypot(*u);nv=math.hypot(*v);check(nu>1e-6 and nv>1e-6,'ZERO_LENGTH_LEADER')
-            dot=sum(a*b for a,b in zip(u,v))/(nu*nv);check(-1+1e-8<dot<=1e-8,'LEADER_MUST_BE_RIGHT_OR_OBTUSE')
+            g=row['grips'];check(isinstance(g,list) and len(g)==3 and all(isinstance(p,list) and len(p)==3 and all(number(v) for v in p) for p in g),f'THREE_FINITE_GRIPS at {where}.grips')
+            u=[a-b for a,b in zip(g[0],g[1])];v=[a-b for a,b in zip(g[2],g[1])];nu=math.hypot(*u);nv=math.hypot(*v);check(nu>1e-6 and nv>1e-6,f'ZERO_LENGTH_LEADER at {where}.grips')
+            dot=sum(a*b for a,b in zip(u,v))/(nu*nv);check(-1+1e-8<dot<=1e-8,f'LEADER_MUST_BE_RIGHT_OR_OBTUSE at {where}.grips')
         if 'new_layers' in params:
             layers=params['new_layers'];check(isinstance(layers,list) and layers,'COORD_LAYERS_REQUIRED')
             names=set()
-            for layer in layers:
-                check(isinstance(layer,dict) and {'name','color'}<=set(layer)<= {'name','color','freeze_viewports'},'COORD_LAYER_FIELDS')
+            for i,layer in enumerate(layers):
+                exact_fields(layer,COORD_LAYER_FIELDS,'COORD_LAYER_FIELDS',f'new_layers[{i}]',{'freeze_viewports'})
                 name=layer['name'];check(isinstance(name,str) and name.strip() and name not in ('0','Defpoints') and name not in names and any(i['layer']==name for i in params['items']),'ONLY_USED_COORD_LAYER_ALLOWED');names.add(name)
                 check(type(layer['color']) is int and 1<=layer['color']<=255,'COORD_LAYER_ACI')
                 vp=layer.get('freeze_viewports',[]);check(isinstance(vp,list) and all(isinstance(h,str) and re.fullmatch(r'[0-9A-Fa-f]+',h) for h in vp) and len(set(h.upper() for h in vp))==len(vp),'COORD_FREEZE_VIEWPORTS')
@@ -639,6 +682,10 @@ def validate(kind, params):
         check(isinstance(params["handles"],list) and params["handles"] and all(isinstance(h,str) and re.fullmatch(r"[0-9A-Fa-f]+",h) for h in params["handles"]),"HANDLES_REQUIRED")
         check(len({h.upper() for h in params["handles"]})==len(params["handles"]),"DUPLICATE_HANDLES")
     elif kind == "inspect":
+        check(type(params.get("polyline_widths",False)) is bool,"BOOLEAN_POLYLINE_WIDTHS_REQUIRED")
+        if "width_layers" in params:
+            layers=params["width_layers"]
+            check(params.get("polyline_widths") and isinstance(layers,list) and layers and all(isinstance(n,str) and n.strip() for n in layers),"WIDTH_LAYERS_REQUIRE_POLYLINE_WIDTHS")
         check(params["space"] == "Model", "INSPECT_SPACE: 本适配器只按模型WCS查询；纸空间用page_map；不能把DCS/ViewCenter当WCS")
         check(bool(params.get("handles")) or params.get("bounds") is not None, "SCOPED_INSPECTION_REQUIRED: x/y/width/height不是查询边界")
         if "handles" in params:
@@ -679,8 +726,21 @@ def validate(kind, params):
     elif kind=='entity_display':
         rows=params['entities'];check(isinstance(rows,list) and rows,'ENTITY_DISPLAY_REQUIRED')
         for row in rows:
-            check(isinstance(row,dict) and {'target','before_color','target_layer','color'}<=set(row)<={'target','before_color','target_layer','color','definition','before_linetype_scale','linetype_scale'},'ENTITY_DISPLAY_FIELDS')
-            target(row['target']);check(row['target']['type'] in ('AcDbPolyline','AcDbArc','AcDbLine','AcDbHatch','TDbSymbCoord') or row['target']['type']=='AcDbBlockReference' and 'definition' in row,'DISPLAY_NATIVE_TYPE_UNSUPPORTED')
+            check(isinstance(row,dict) and {'target','before_color','target_layer','color'}<=set(row)<={'target','before_color','target_layer','color','definition','before_linetype_scale','linetype_scale','polyline_width'},'ENTITY_DISPLAY_FIELDS')
+            target(row['target'])
+            entity_type=row['target']['type']
+            root_layer_only=entity_type in ('AcDbText','AcDbRotatedDimension','AcDbCircle','AcDbPoint','AcDbRasterImage','AcDbSpline') or (entity_type=='AcDbBlockReference' and 'definition' not in row)
+            width_edit="polyline_width" in row
+            if width_edit:
+                w=row["polyline_width"]
+                keys={"before","after"} | ({"default_start","default_end"} if entity_type=="AcDb2dPolyline" else set())
+                check(entity_type in ("AcDbPolyline","AcDb2dPolyline") and isinstance(w,dict) and set(w)==keys,"WIDTH_FIELDS_OR_TYPE")
+                check(row["target_layer"]==row["target"]["layer"] and row["color"]==row["before_color"] and not {"definition","linetype_scale","before_linetype_scale"}&set(row),"WIDTH_EDIT_ONLY")
+                check(isinstance(w["before"],list) and len(w["before"])>=2 and all(isinstance(pair,list) and len(pair)==2 and all(number(x) and x>=0 for x in pair) for pair in w["before"]),"WIDTH_EXPECTED_PER_VERTEX")
+                check(all(number(w[k]) and w[k]>=0 for k in keys-{"before"}),"WIDTH_NONNEGATIVE_REQUIRED")
+            check(width_edit or root_layer_only or entity_type in ('AcDbPolyline','AcDbArc','AcDbLine','AcDbHatch','TDbSymbCoord','AcDbBlockReference'),'DISPLAY_NATIVE_TYPE_UNSUPPORTED')
+            if root_layer_only:
+                check('definition' not in row and row['color']==row['before_color'] and not {'before_linetype_scale','linetype_scale'}&set(row),'ROOT_DISPLAY_LAYER_ONLY')
             if row['target']['type']=='TDbSymbCoord':check('definition' not in row and row['color']==row['before_color'] and not {'before_linetype_scale','linetype_scale'}&set(row),'COORD_DISPLAY_LAYER_ONLY')
             check(('before_linetype_scale' in row)==('linetype_scale' in row),'LINETYPE_SCALE_BEFORE_AFTER_REQUIRED')
             if 'linetype_scale' in row:check(all(number(row[k]) and row[k]>0 for k in ('before_linetype_scale','linetype_scale')),'POSITIVE_FINITE_LINETYPE_SCALE_REQUIRED')
@@ -975,3 +1035,5 @@ OPERATION_CONTRACTS['xref_instantiate']={'native_source':'NativeXrefAttachV1.cs'
 
 OPERATION_CONTRACTS['model_import']['scope']+='; optional unused_layer_colors:[{name,before_color,source_color}] admits only exact ACI differences after native proof that the original unlocked/noncurrent layer is unused by all existing entities and attributes; keep original ID/name and all viewport overrides, reject other differences'
 OPERATION_CONTRACTS['xref_instantiate']['scope']='relative_path/xref_sha256/name/existing local layer/reuse_definition exact handle; no direct/layout/multiple references; optionally one exact nested_instance plus full container identity of its unique WCS model xref owner. Add one direct Model instance, retain nested predecessor until model_import removes that declared container; source file and name preserved.'
+
+OPERATION_CONTRACTS["entity_display"]["scope"] += "; root TEXT, rotated dimension, circle, point, raster image, spline and block instance can move layers with original color. Definition-child edits still require complete definition scope."

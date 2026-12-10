@@ -57,3 +57,5 @@ description: 在AutoCAD或天正中修改、补充和核对原生坐标定位标
 证据参考`runs/20261020_garden42/coord_keypoint_plan.json`、同run最终读回，及`runs/20261026_sample_renovation_coord19/runtime/Coord19.cs`、`fix19.py`与其reports。后者75处原生十字/样式重开核验只证明那次样本；不重放固定对象列表。
 
 新意见按“测点/值、符号、排版、图种密度”归类，项目轴序和数值留项目；通用联动失败和核验修复更新本Skill。未知原生属性只停该类局部，不换成普通文字或阻塞其他类型。
+
+**坐标外引与指定尺寸的有限线实墨复验。** 连续尺寸及半径通过后固定原对象，按本幅原要求移动坐标显示。用 `cad.py coordinate-clearance` 核真实坐标、有限尺寸弧和半径杆。[接口和工序](../cad-check-review/references/revision-sheet-checks.md)。

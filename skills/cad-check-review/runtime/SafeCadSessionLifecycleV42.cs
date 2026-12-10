@@ -32,7 +32,7 @@ public static class SafeCadSessionLifecycleV42 {
     App.DocumentManager.MdiActiveDocument=d;var row=new Dictionary<string,object>{{"document",d.Name},{"dbmod_before",App.GetSystemVariable("DBMOD")}};rows.Add(row);
     string snapshot=Path.Combine(recoveryDirectory,"protected_"+Guid.NewGuid().ToString("N")+".dwg");
     if(File.Exists(snapshot))throw new InvalidOperationException("RECOVERY_ALREADY_EXISTS");
-    using(d.LockDocument()){d.Database.SaveAs(snapshot,DwgVersion.AC1032);}
+    using(d.LockDocument()){d.Database.SaveAs(snapshot,DwgVersion.Current);}
     string hash=Hash(snapshot);int roots=0;
     using(var check=new Database(false,true)){check.ReadDwgFile(snapshot,FileOpenMode.OpenForReadAndAllShare,true,null);check.CloseInput(true);using(var tr=check.TransactionManager.StartTransaction()){var bt=(BlockTable)tr.GetObject(check.BlockTableId,OpenMode.ForRead);var ms=(BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace],OpenMode.ForRead);foreach(ObjectId id in ms)roots++;tr.Commit();}}
     if(Hash(snapshot)!=hash)throw new InvalidOperationException("RECOVERY_HASH_CHANGED");

@@ -91,3 +91,60 @@ def _coverage_delta(required_keys, observations, tolerance, key_size):
     return {"missing": sorted(required-matched.keys()), "matched": sorted(required & matched.keys()),
             "unexpected": sorted(matched.keys()-required), "rejected": rejected,
             "duplicates": sorted(k for k, ids in matched.items() if len(ids)>1)}
+
+def paper_north_angle(center, datum_tip, north_tip):
+    """Signed CCW angle from the paper datum to projected survey north; both in one paper XY system."""
+    from math import atan2, degrees
+    c=xy(center)
+    a=tuple(x-y for x,y in zip(xy(datum_tip),c))
+    b=tuple(x-y for x,y in zip(xy(north_tip),c))
+    if min(hypot(*a),hypot(*b))==0:
+        raise ValueError("north or datum direction missing")
+    return degrees(atan2(a[0]*b[1]-a[1]*b[0],a[0]*b[0]+a[1]*b[1]))
+
+
+def north_label_position(center, radius_to_label, direction):
+    """Radius is the approved label anchor radius, not a global paper-mm offset."""
+    c=xy(center);u=xy(direction);length=hypot(*u)
+    if not isfinite(radius_to_label) or radius_to_label<=0 or length==0:
+        raise ValueError("need positive measured radius and a label direction")
+    return [c[0]+radius_to_label*u[0]/length,c[1]+radius_to_label*u[1]/length]
+
+
+def native_style_delta(required, observations):
+    """required maps each in-scope handle to its mother layer and resolved plotted colour."""
+    by_handle={}
+    for row in observations:
+        handle=row["handle"]
+        if handle in by_handle:raise ValueError("duplicate object in model inventory")
+        by_handle[handle]=row
+    issues={}
+    for h,rule in required.items():
+        row=by_handle.get(h,{})
+        delta=[key for key in ("layer","effective_colour") if rule.get(key) is None or row.get(key)!=rule[key]]
+        if delta:issues[h]=delta
+    return issues
+
+
+def map_target_delta(required, observations):
+    """For each coverage frame compare the target sequence and symbol topology to the approved donor."""
+    seen={}
+    for row in observations:
+        seen.setdefault(row["frame"],[]).append((row["symbol_type"],tuple(row["target_codes"])))
+    errors={}
+    for frame in required.keys() | seen.keys():
+        rule=required.get(frame)
+        if rule is None or seen.get(frame)!=[(rule["symbol_type"],tuple(rule["target_codes"]))]:
+            errors[frame]=seen.get(frame,[])
+    return errors
+
+def colour_chain_result(donor, actual):
+    """Two distinct observations. Missing colour view or print evidence cannot produce a full match."""
+    keys=("colour_method","raw_colour","layer_colour","block_inheritance","viewport_override","display_parts","effective_screen","printed")
+    missing=[k for k in keys if k not in donor or k not in actual]
+    if any(not row.get(k) for row in (donor,actual) for k in ("screen_evidence","plot_evidence")):
+        missing.append("colour_view_and_plot_evidence")
+    if any(row.get("screen_evidence")==row.get("plot_evidence") for row in (donor,actual)):
+        missing.append("distinct_colour_view")
+    different=[k for k in keys if k not in missing and donor[k]!=actual[k]]
+    return {"missing":missing,"different":different,"matches":not missing and not different}

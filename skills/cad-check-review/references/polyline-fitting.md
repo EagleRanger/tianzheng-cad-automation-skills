@@ -87,3 +87,9 @@ C=\frac{P+Q}{2}+\frac{1-b^2}{4b}J(d),
 3. 检查自交、连接和闭合；用于填充的边界按任务要求处理标高、闭合及新道路/平台扣除，不能继续沿旧密点边界填充。
 4. 偏差可作为选择不同简化方案的证据，但不自行将某个案例数值当成用户精度要求。过度简化已明显改变形态或实际连接时，调整局部分段。
 5. 保存到目标DWG，在当前文档读回受影响线的顶点、凸度与接口即可。仅有保存异常、跨文档持久性疑点或约定交付检查时，才在副本独立重开。
+
+
+**先按两侧实边和必要控制简化中线，再生成道路标注。** 从真实两侧实边和有效接口核路中线。相邻短弧若无独立接入、放样或真实变曲作用，先试更少的连续直弧；需一弧顺到底时以真接口、切向、两侧实际偏差和各控制断面净宽检验。仅相邻、近同圆或半径相近不足以合并。几何变化后重算两侧边、草坪闭区、面积和尺寸，保留已验未变段；不得靠挪 R 字遮掩碎弧。
+
+闭合验收采用同版结果：对每一条有真实控制端的连续开放区间，先按端点和有向切线试整段直线、单圆弧，再在候选图内最少分段。需要保护的真实接入口、硬折或构造边界先分开，每个输入区间声明内部无必留断点及依据。普通采样点不强行分段。已有保存稿用 `fit_source_edges.py 比较.json 结果.json --review-segments`，绑定 drawing、native、reopen、source 四份 path/sha256、bindings 的 handle/segment_range、本案 tolerance_m、endpoint_tolerance_m 和 endpoint_angle_tolerance_degrees。source.runs 每项须有 id、source_kind=visible_plan_edge、原始 points、endpoint_tangents、internal_controls、controls_basis。此项只查指定区间是否仍有更少且满足几何预算的方案；最终道路净宽、双侧原图实边、红线、闭区和标注继续由原同版核验覆盖。不得把一次局部最少段当作全路数学最优。
+最简段数在项目规格的 segment_review_contract 固定 source、bindings 和三种容差（source 内 controls_basis 引已核依据的 path/sha256）。描图所用两侧源边按原合同继续核，直接处理已有 CAD 的局部线形不另要求重新配准彩平。正式回执的 segment_review_input 引本次保存图与原生读回绑定的输入 JSON。一次绘多个模型可指定 segment_review_models。不得将控制点数或某起工程的米数作为通用上限。

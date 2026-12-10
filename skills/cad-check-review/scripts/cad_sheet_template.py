@@ -67,6 +67,8 @@ def render_sheet(sheet, project=None, *, resources=None):
         assigned.append("vertical")
     if family=="division" and ("索引" in title or sheet.get("has_coverage_frames")) and "navigation" not in assigned:
         assigned.append("navigation")
+    if family in ("plant","division") and any(t in title for t in ("种植分幅索引图","绿化分幅索引图")):
+        family="division";definition=data["families"][family];assigned=["navigation"]
     assigned = sheet.get("annotation_families", assigned)
     depth = sheet.get("dimension_mode", basis.get("dimension_mode"))
     modes = {"轻量":"light", "全量":"full", "连续及坐标":"full"}
@@ -142,7 +144,7 @@ def render_sheet(sheet, project=None, *, resources=None):
     if not frame: missing.append("frame_profile")
     return {"id":page_key(sheet),"family":family,"frame_profile":frame_key,"frame":frame,"fields":fields,
             "paper_mm":sheet.get("paper_mm") or (frame.get("paper_mm") if frame else None),
-            "content":definition["content"],"conditional":definition["conditional"],"check":definition["check"],
+            "text_policy":text_policy(sheet, (roles,fields,notes)),"first_sheet":definition.get("first_sheet",{}),"content":definition["content"],"conditional":definition["conditional"],"check":definition["check"],
             "annotation_roles":roles,"notes":notes,"drawing_views":views,"stroke":style,
             "template":str(TEMPLATES),"needs_basis":sorted(set(missing))}
 
@@ -283,6 +285,198 @@ def link_delta(before, after):
     return result
 
 
+def text_policy(sheet, card=None):
+    """The project supplies the resolved slots in the sheet specification, before generation."""
+    if card is None and sheet.get("family") and sheet.get("title"):
+        return render_sheet(sheet)["text_policy"]
+    symbols=sheet.get("approved_symbol_slots",{})
+    if not isinstance(symbols,dict):raise ValueError("图例和符号须按实际图位声明")
+    for slot,row in symbols.items():
+        if not slot or not all(row.get(k) for k in ("role","native_type","layer","basis_ref")):
+            raise ValueError("批准的图符须有角色、类型、有效归层和母样依据")
+        ref=row["basis_ref"]
+        if ref.get("kind") not in ("user_instruction","sheet_template","approved_sample") or not ref.get("location"):
+            raise ValueError("图符依据未定位")
+        path=Path(ref["path"])
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()!=ref.get("sha256"):
+            raise ValueError("图符母样依据无法复核")
+    slots=sheet.get("approved_text_slots", {})
+    if not isinstance(slots,dict):
+        raise ValueError("每个允许的新增文字或标注须有本幅唯一位置")
+    source_hashes={}
+    for key,row in slots.items():
+        if not key or not isinstance(row,dict) or not all(isinstance(row.get(k),str) and row[k].strip()
+                for k in ("text","native_type","basis","method")) or not isinstance(row.get("presentation"),dict) or not row["presentation"] or any(v is None for v in row["presentation"].values()):
+            raise ValueError("图页文字位置须有准确内容、对象类型、来源和做法")
+        if card is not None:
+            roles,fields,notes=card
+            allowed=set(roles.get("required_if_present",[])) | set(roles.get("optional",[]))
+            role=row.get("role","")
+            ref_kind=(row.get("basis_ref") or {}).get("kind")
+            if role.startswith("note.") or role.startswith("field."):
+                keyname=role.split(".",1)[1]
+                value=(notes.get(keyname) or {}).get("text") if role.startswith("note.") else fields.get(keyname)
+                if value is None or str(value)!=row["text"]:raise ValueError("文字不符本幅模板字段："+role)
+            elif role in roles.get("forbidden",[]) or (role not in allowed and not (
+                    role=="user_text" and ref_kind=="user_instruction" or
+                    role=="sample_content" and ref_kind=="approved_sample")):
+                raise ValueError("该图种未列此标注角色："+role)
+        ref=row.get("basis_ref",{})
+        if (ref.get("kind") not in ("sheet_template","approved_sample","user_instruction")
+                or not ref.get("location") or not re.fullmatch(r"[0-9a-fA-F]{64}", str(ref.get("sha256","")))
+                or not ref.get("path")):
+            raise ValueError("文字位置须绑定图种模板、认可母样读回或用户指令的原文件、指纹及位置")
+        path=Path(ref["path"])
+        if path not in source_hashes:
+            with path.open("rb") as stream: source_hashes[path]=hashlib.file_digest(stream,"sha256").hexdigest()
+        if source_hashes[path]!=ref["sha256"].lower():
+            raise ValueError("图幅文字依据已改变")
+    return {"visibility_check":sheet.get("visibility_check"),"code":sheet["code"],"slots":slots,"symbol_slots":symbols,"require_symbols":bool(symbols or sheet.get("check_symbols")),"baseline":sheet.get("accepted_text_baseline"),
+            "forbidden_text":list(sheet.get("withdrawn_text",[]))}
+
+
+def bound_text_json(ref):
+    if not isinstance(ref,dict) or not ref.get("path") or not ref.get("sha256"):
+        raise ValueError("图面文字核对缺保存回执或指纹")
+    raw=Path(ref["path"]).read_bytes()
+    if hashlib.sha256(raw).hexdigest()!=ref["sha256"]:
+        raise ValueError("图页文字回执已改变")
+    return json.loads(raw)
+
+
+def check_text_items(policy, items, *, saved_version=None):
+    baseline={}
+    if policy["baseline"]:
+        base=bound_text_json(policy["baseline"])
+        if base.get("code")!=policy["code"] or not base.get("complete") or not re.fullmatch(r"[0-9a-fA-F]{64}",str(base.get("drawing_sha256",""))):
+            raise ValueError("保留文字须来自已认可的同图位版本")
+        baseline={x["id"]:x for x in base["objects"]}
+        if len(baseline)!=len(base["objects"]):raise ValueError("基准图有重复文字身份")
+    slots=policy["slots"]; used=set(); seen=set(); extra=[]
+    if not isinstance(items,list):
+        raise ValueError("需要本图位的实际文字对象")
+    for item in items:
+        key=item["id"]
+        if not isinstance(key,str) or not key.strip() or key in seen:raise ValueError("图位文字对象身份缺失或重复")
+        seen.add(key)
+        old=baseline.get(key)
+        if (item.get("text") in policy["forbidden_text"] or physical_annotation_role(item) in (policy.get("visibility_check") or {}).get("excluded",())):
+            extra.append(key);continue
+        if old and old.get("native_type") and isinstance(old.get("text"),str) and old.get("presentation") and not (item.get("slot") in slots) and all(old.get(k)==item.get(k) for k in ("native_type","text","slot","presentation")):
+            continue
+        slot=item.get("slot"); rule=slots.get(slot)
+        if (not rule or slot in used or (rule["text"],rule["native_type"])!=(item.get("text"),item.get("native_type"))):
+            extra.append(key);continue
+        if any((item.get("presentation") or {}).get(k)!=v for k,v in rule["presentation"].items()):
+            extra.append(key);continue
+        used.add(slot)
+    missing=sorted(k for k,v in slots.items() if v.get("required") and k not in used)
+    return {"status":"UNLISTED_TEXT" if extra else "MISSING_REQUIRED_TEXT" if missing else "MATCH","unlisted_objects":extra,"missing_slots":missing,
+            "objects_checked":len(seen),"drawing_sha256":saved_version}
+
+
+def check_symbols(policy,rows, *, saved=False):
+    """Only semantic sheet symbols (legends, north, navigation) in the declared scope."""
+    slots=policy.get("symbol_slots",{});used=set();seen=set();bad=[]
+    for row in rows:
+        ident=row["id"];slot=row.get("slot");rule=slots.get(slot)
+        if not ident or ident in seen:raise ValueError("图符清单有重复或缺失身份")
+        seen.add(ident)
+        if not rule or slot in used or any(row.get(k)!=rule[k] for k in ("role","native_type","layer")):
+            bad.append(ident);continue
+        if saved and rule["role"]=="north" and rule["native_type"]=="TDbSymbNorthThumb":
+            # These are the top-level entities at this symbol slot; exploded display children stay on the root.
+            roots=row.get("north_elements",[])
+            if (len(roots)!=1 or roots[0].get("rx")!=rule["native_type"] or roots[0].get("layer")!=rule["layer"]
+                    or str(roots[0].get("h","")).upper()!=str(row.get("handle",ident)).upper()):
+                bad.append(ident);continue
+        if any(row.get("presentation",{}).get(k)!=v for k,v in rule.get("presentation",{}).items()):
+            bad.append(ident);continue
+        used.add(slot)
+    missing=sorted(k for k,r in slots.items() if r.get("required") and k not in used)
+    return {"status":"SYMBOL_SCOPE_MISMATCH" if bad or missing else "MATCH","unlisted_symbols":bad,"missing_symbols":missing}
+
+
+def physical_annotation_role(row):
+    native=row.get("native_type",row.get("rx"))
+    if native=="TDbSymbCoord":return "coordinate"
+    if native in ("AcDbRadialDimension","AcDbRadialDimensionLarge"):return "radius"
+    return row.get("role")
+
+
+def visibility_role_result(policy, observation, version):
+    """Apply an explicit sheet-specific zero-visible instruction to both display and plotted evidence."""
+    scope=policy.get("visibility_check")
+    if not scope:return {"status":"NOT_REQUESTED"}
+    banned=set(scope["excluded"]); keep=set(scope.get("preserve",()))
+    if banned & keep:raise ValueError("角色同时要求清退与保留")
+    evidence=observation.get("visibility_observations",{})
+    issues=[]
+    hashes=[]; expected_by_channel=[]
+    for channel in ("screen","plot"):
+        ref=evidence.get(channel)
+        if not ref:
+            issues.append([channel,"missing_view"]);continue
+        packet=bound_text_json(ref)
+        if (packet.get("channel")!=channel or packet.get("code")!=policy["code"]
+            or packet.get("drawing_sha256")!=version or packet.get("complete") is not True or
+            any(packet.get(k)!=scope[k] for k in ("layout","viewport","named_view"))):
+            issues.append([channel,"wrong_version_or_view"]);continue
+        artifact=packet.get("artifact",{})
+        if not artifact.get("path") or not artifact.get("sha256"):issues.append([channel,"missing_capture"]);continue
+        path=Path(artifact["path"])
+        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()!=artifact["sha256"]:
+            issues.append([channel,"capture_changed"]);continue
+        if channel=="screen":
+            from cad_canvas_evidence import canvas_has_drawing
+            try:
+                rect=tuple(packet.get("canvas_box_px",()))
+                if not rect and packet.get("capture_kind")!="canvas":
+                    issues.append([channel,"canvas_extent_unverified"]);continue
+                if not canvas_has_drawing(str(path),artifact["sha256"],rect):
+                    issues.append([channel,"blank_canvas"]);continue
+            except (OSError,ValueError,TypeError):
+                issues.append([channel,"canvas_unreadable"]);continue
+        hashes.append(artifact["sha256"])
+        marks=packet.get("visible_marks")
+        if not isinstance(marks,list) or any(not isinstance(m,dict) or not m.get("role") or not m.get("id") for m in marks):
+            issues.append([channel,"incomplete_visible_marks"]);continue
+        for m in marks:
+            role=physical_annotation_role(m)
+            if role in banned:issues.append([channel,"forbidden_mark",role,m["id"]])
+        required=packet.get("required_visible")
+        if not isinstance(required,dict) or set(required)!=keep:
+            issues.append([channel,"missing_retained_scope"]);continue
+        expected_by_channel.append(required)
+        seen={(physical_annotation_role(m),m["id"]) for m in marks}
+        for role,ids in required.items():
+            if not isinstance(ids,list) or not ids:issues.append([channel,"no_retained_witness",role]);continue
+            for ident in ids:
+                if (role,ident) not in seen:issues.append([channel,"retained_mark_missing",role,ident])
+    if len(expected_by_channel)==2 and any(set(expected_by_channel[0][role])!=set(expected_by_channel[1][role]) for role in keep if isinstance(expected_by_channel[0][role],list) and isinstance(expected_by_channel[1][role],list)):issues.append(["screen/plot","retained_scope_changed"])
+    if len(hashes)==2 and hashes[0]==hashes[1]:issues.append(["screen/plot","same_capture"])
+    return {"status":"VISIBILITY_NOT_VERIFIED" if issues else "MATCH","issues":issues}
+
+
+def saved_text_result(policy, ref, version):
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", str(version)):
+        raise ValueError("缺少待核保存稿指纹")
+    obs=bound_text_json(ref)
+    if (obs.get("drawing_sha256")!=version or obs.get("code")!=policy["code"] or obs.get("complete") is not True):
+        raise ValueError("需同一保存版、同图位的完整文字读回")
+    result=check_text_items(policy,obs["objects"],saved_version=version)
+    if policy.get("require_symbols") or "symbols" in obs:
+        if obs.get("symbol_scope_complete") is not True or not isinstance(obs.get("symbols"),list):
+            raise ValueError("该图幅图例、指北针与导航符号须核实际可见集合")
+        symbols=check_symbols(policy,obs["symbols"],saved=True)
+        result["symbol_result"]=symbols
+        if symbols["status"]!="MATCH":result["status"]="SYMBOL_SCOPE_MISMATCH"
+    if policy.get("visibility_check"):
+        result["visibility"]=visibility_role_result(policy,obs,version)
+        if result["visibility"]["status"]!="MATCH":result["status"]="VISIBILITY_NOT_VERIFIED"
+    return result
+
+
 def audit(sheet, expected, observation):
     """Compare selected same-version readbacks, or the entire declared field set."""
     if not re.fullmatch(r"[0-9a-fA-F]{64}", str(observation.get("dwg_sha256",""))) or not observation.get("source"):
@@ -312,11 +506,23 @@ def audit(sheet, expected, observation):
         elif k in ("stage","discipline") or not isinstance(desired[k],str):
             if actual[k]!=desired[k]: mismatched.append(k)
         elif normalized(actual[k])!=normalized(desired[k]): mismatched.append(k)
-    return {"status":"DIFFERENT" if mismatched else "MISSING_EVIDENCE" if missing else "SAMPLED_FIELDS_MATCH" if limited else "DECLARED_FIELDS_MATCH",
+    text_result=(saved_text_result(text_policy(sheet),observation["text_inventory"],observation["dwg_sha256"])
+                 if "text_inventory" in observation else {"status":"NOT_CHECKED"})
+    return {"text_result":text_result,"status":"DIFFERENT" if mismatched or text_result["status"] in ("UNLISTED_TEXT","MISSING_REQUIRED_TEXT","SYMBOL_SCOPE_MISMATCH","VISIBILITY_NOT_VERIFIED") else "MISSING_EVIDENCE" if missing else "SAMPLED_FIELDS_MATCH" if limited else "DECLARED_FIELDS_MATCH",
             "checked":len(names),"missing":missing,"different":mismatched, "scope":names}
 
 
 def template_request(request):
+    if "proposed_symbols" in request:
+        policy=text_policy(request["sheet"]);symbols=check_symbols(policy,request["proposed_symbols"])
+        if "proposed_text" in request:
+            texts=check_text_items(policy,request["proposed_text"])
+            return {"status":"MATCH" if texts["status"]==symbols["status"]=="MATCH" else "CONTENT_SCOPE_MISMATCH","text_result":texts,"symbol_result":symbols}
+        return symbols
+    if "proposed_text" in request:
+        return check_text_items(text_policy(request["sheet"]),request["proposed_text"])
+    if "saved_text" in request:
+        return saved_text_result(text_policy(request["sheet"]),request["saved_text"],request["sheet"]["drawing_sha256"])
     if "before" in request or "after" in request:
         return {"changes":link_delta(request["before"],request["after"])}
     sheet=request["sheet"]

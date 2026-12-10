@@ -149,6 +149,42 @@ def first_operation_methods(index, task_text, skill_root=SKILL_ROOT, *, include_
     return selected
 
 
+def locate_method(index, key, skill_root=SKILL_ROOT):
+    """Resolve a sender's portable module/method key against this receiver's installed files."""
+    module, sep, ident = key.partition("/")
+    if not sep:
+        ident, module = module, None
+    modules={module} if module is not None else None
+    rows=first_operation_methods(index,"",skill_root,modules=modules,method_ids={ident},include_model_work=False)
+    if not rows:
+        return {"status":"METHOD_NOT_INDEXED","key":key,"methods":[]}
+    for row in rows:
+        path=Path(row["source"])
+        if row.get("source_error"):
+            row["availability"]="SOURCE_MISSING" if not path.is_file() else "SOURCE_UNREADABLE_OR_ANCHOR_CHANGED"
+        else:
+            unavailable=[v["path"] for v in row.get("implementations",[]) if not Path(v["path"]).is_file()]
+            row["availability"]="IMPLEMENTATION_MISSING" if unavailable else "READY"
+            if unavailable: row["missing_implementations"]=unavailable
+    if any(row["availability"]!="READY" for row in rows):
+        return {"status":"METHOD_RESOURCE_GAP","key":key,"methods":rows}
+    # Use portable references in the key; a relocated installation can contain identical bytes.
+    revisions=[]
+    for row in rows:
+        item=index["modules"][row["module"]]
+        spec=next(s for s in item["first_use"] if s["id"]==row["method"])
+        sources=[spec["source"]]+[r["path"] for r in item.get("implementations",())
+                                  if r.get("entry") in spec.get("implementation_entries",())]
+        digests={}
+        for ref in sources:
+            path=expand_path(ref,index,skill_root)
+            stat=path.stat()
+            digests[ref]=_implementation_digest(path,stat.st_mtime_ns,stat.st_size)
+        revisions.append([row["module"],spec,digests])
+    method_key=hashlib.sha256(json.dumps(revisions,ensure_ascii=False,sort_keys=True).encode()).hexdigest()
+    return {"status":"METHOD_READY","key":key,"method_key":method_key,"methods":rows}
+
+
 @lru_cache(maxsize=1)
 def _current_index(path, mtime_ns, size):
     return json.loads(path.read_bytes())
@@ -390,6 +426,92 @@ def scenario_catalog(index):
             for key, item in index["modules"].items()]
 
 
+def short_directory(index):
+    stage_titles={"inputs":"起稿","base":"底图与几何","regions":"区域","sheet_style":"图幅",
+                  "annotations":"标注","reconciliation":"核量与联动","major_review":"独审","deliver":"交付"}
+    modules=index["modules"]
+    stages=[(stage_titles.get(row["id"],row["id"]),row["modules"]) for row in index["workflow"]]
+    assigned={key for _,keys in stages for key in keys}
+    stages.append(("按需专项",[k for k in modules if k not in assigned]))
+    return [{"stage":title,"modules":{k:(modules[k].get("tags") or [modules[k]["label"]])[0] for k in keys}}
+            for title,keys in stages if keys]
+
+
+@lru_cache(maxsize=3)
+def _sheet_data(template_path, template_stamp, recipe_path, recipe_stamp):
+    return json.loads(template_path.read_bytes()),json.loads(recipe_path.read_bytes())
+
+
+def sheet_documents(skill_root=SKILL_ROOT):
+    template=skill_root/"cad-layout-sheet/references/sheet-frame-templates.json"
+    recipes=skill_root/"cad-check-review/references/cad-project-assembly.json"
+    return _sheet_data(template,template.stat().st_mtime_ns,recipes,recipes.stat().st_mtime_ns)
+
+
+def sheet_candidates(query, skill_root=SKILL_ROOT):
+    templates,recipes=sheet_documents(skill_root)
+    words="".join(query.casefold().split())
+    hits=[]
+    for key, row in templates["families"].items():
+        if words==key: return [key]
+        aliases={row["title"],recipes["operations"][key]["title"],*row.get("first_sheet",{}).get("aliases",())}
+        aliases.update(n for n,k in recipes["family_aliases"].items() if k==key)
+        for name in aliases:
+            term="".join(name.casefold().split())
+            start=words.find(term)
+            while term and start>=0:
+                hits.append((start,start+len(term),key))
+                start=words.find(term,start+len(term))
+    # Discard shorter embedded titles, but retain separate requested sheets as separate choices.
+    # A planting navigation sheet carries coverage frames; its discipline does not add planting labels.
+    for name in ("种植分幅索引图","绿化分幅索引图"):
+        if name in words:
+            start=words.index(name);end=start+len(name)
+            hits=[h for h in hits if not (start<=h[0] and h[1]<=end)]
+            hits.append((start,end,"division"))
+    return list(dict.fromkeys(k for a,b,k in sorted(hits)
+                if not any(c<=a and b<=d and (a,b)!=(c,d) for c,d,_ in hits)))
+
+
+def sheet_guide(index, query, skill_root=SKILL_ROOT, practice=None):
+    found=sheet_candidates(query,skill_root)
+    if len(found)!=1:
+        return {"status":"CHOOSE_SHEET_TYPE" if found else "SHEET_TYPE_UNKNOWN","families":found,
+                "catalogue":list(sheet_documents(skill_root)[0]["families"])}
+    key=found[0]
+    templates,recipes=sheet_documents(skill_root)
+    spec=templates["families"][key];procedure=recipes["operations"][key];first=spec["first_sheet"]
+    groups={k:recipes["practice_groups"][k] for k in dict.fromkeys([*procedure.get("practice_groups",[]),*recipes.get("common_practice_groups",[])])}
+    if practice:
+        if practice not in groups:
+            return {"status":"PRACTICE_NOT_APPLICABLE","family":key,"available":list(groups)}
+        g=groups[practice]
+        methods=[locate_method(index,ref,skill_root) for ref in g["methods"]]
+        missing=[m["key"] for m in methods if m["status"]!="METHOD_READY"]
+        return {"status":"METHOD_RESOURCE_GAP" if missing else "PRACTICE_GUIDE","family":key,"practice":practice,
+                "when":g["when"],"counterexample":g["counterexample"],"missing":missing,"methods":methods}
+    refs=[m+"/"+method for method in procedure.get("method_ids",[]) for m in procedure.get("modules",[procedure["module"]])
+          if any(r["id"]==method for r in index["modules"][m].get("first_use",()))]
+    stages=([{"phase":phase,"methods":v["method_ids"]} for phase,v in recipes["dimension_phases"].items()] if key=="dimensions" else [])
+    return {"status":"SHEET_GUIDE","family":key,"title":spec["title"],"first_input":first["start"],
+            "practices":{k:v["title"] for k,v in groups.items()},"draw":first["draw"],"order":procedure["actions"],"content":spec["content"],"conditional":spec["conditional"],
+            "check":first["check"],"steps_by_phase":stages,"method_ids":refs,"modules":procedure.get("modules",[procedure["module"]]),
+            "reference":"选本项目认可的同图种、同角色、同尺度成图。未给出可核母样时，标明待取母样及位置。",
+            "sample_evidence":templates.get("portable_sample_evidence"),"professional_input_required":key=="specialty",
+            "next":"按当前阶段用 --method-id 模块/方法；用 --sheet-template 核本幅输入与允许内容。"}
+
+def short_query(index, query):
+    matches=match_modules(index,query)
+    hits=list(dict.fromkeys(module+"/"+spec["id"] for module,entry in index["modules"].items()
+                             for spec in _matched_recipes(entry,query)))
+    families=sheet_candidates(query)
+    return {"status":"CANDIDATES" if hits or matches or families else "NO_MATCH","query":query,"sheet_types":families,
+            "methods":hits[:5],"method_count":len(hits),
+            "modules":[r["module"] for r in matches[:3]],"module_count":len(matches),
+            "next":("先用 --sheet-kind 和命中的图种读做法。" if families else "按当前对象与工序选取 --method-id 或 --module。索引未命中时核图种入口及安装版本。"),
+            "executed":False}
+
+
 def workflow(index):
     """Dependencies are a method map, not a second completion/scheduling ledger."""
     modules = index["modules"]
@@ -405,6 +527,12 @@ def workflow(index):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
+    parser.add_argument("--if-method-key", help="Reuse the same method only after this chat read that method_key")
+    parser.add_argument("--expect-rule", help="Expected SHA-256 of the indicated method paragraph")
+    mode.add_argument("--method-id", help="Resolve an exact module/method id on the receiver")
+    parser.add_argument("--compact",action="store_true",help="仅输出当前目录或查询候选")
+    parser.add_argument("--practice",help="在所选图种内读取一个场景的原公式、方法和反例")
+    mode.add_argument("--sheet-kind", help="用正式图名或图种编号读取完整制图做法")
     mode.add_argument("--module", help="Stable module id from --workflow")
     mode.add_argument("--query", help="Object/task words; ambiguous results are returned, not executed")
     mode.add_argument("--t3-composite", choices=("execution","review"), help="按角色读取天正复合标注转T3的同层与图面等价要求")
@@ -435,6 +563,13 @@ def main():
                     "reference": str(INDEX_PATH.parent / "construction-drawing-workflow.md") + "#lean-cad-execution-v3",
                     "read_when": "Actual CAD execution/review: first adoption or changed version; reuse if unchanged. For shared fixes, cover all applicable current CLI, compatibility, generator and direct consumers; verify arguments, loaded component and final result. Project Loops reference one shared method and retain local evidence, not divergent rules. No runtime authority or new per-batch gate."
                 }}
+    if args.if_method_key and (not args.method_id or not re.fullmatch(r"[a-fA-F0-9]{64}",args.if_method_key)):
+        parser.error("--if-method-key requires --method-id and a method_key")
+    if args.practice and not args.sheet_kind:parser.error("--practice requires --sheet-kind")
+    if args.compact and not (args.workflow or args.query):
+        parser.error("--compact applies to --workflow or --query")
+    if args.expect_rule and (not args.method_id or not re.fullmatch(r"[a-fA-F0-9]{64}",args.expect_rule)):
+        parser.error("--expect-rule requires --method-id and a SHA-256")
     if args.plan_node and (not args.sheet_key or not args.sheet_template):
         parser.error("--plan-node 须同时给项目记录及图页键")
     if args.sheet_key is not None and args.sheet_template is None:
@@ -506,6 +641,10 @@ def main():
         result = {**identity, **t3_composite_method(args.t3_composite)}
     elif args.scenes:
         result = {**identity, "status":"SCENARIO_CATALOG", "scenarios":scenario_catalog(index)}
+    elif args.workflow and args.compact:
+        result={"status":"CAD_DIRECTORY","stages":short_directory(index),"executed":False}
+    elif args.query and args.compact:
+        result=short_query(index,args.query)
     elif args.workflow:
         result = {**identity, "status": "WORKFLOW_MAP", "stages": workflow(index),
                   "project_assembly": {"entry":"--assemble-project", "recipes":str(INDEX_PATH.with_name("cad-project-assembly.json")),
@@ -513,6 +652,17 @@ def main():
                   "sheet_template":{"entry":"--sheet-template","catalogue":str(SKILL_ROOT/"cad-layout-sheet/references/sheet-frame-templates.json")},
                   "parallel_edits":{"entry":"--parallel-edits","module":"object_relations","read_only":True},
                   "object_change":{"entry":"--object-change","module":"object_relations","read_only":True}}
+    elif args.method_id:
+        result={**identity,**locate_method(index,args.method_id)}
+        if args.expect_rule and result["status"]=="METHOD_READY":
+            if not all(row.get("sha256")==args.expect_rule.lower() for row in result["methods"]):
+                result["status"]="METHOD_REVISION_CHANGED"
+                result["expected_rule_sha256"]=args.expect_rule
+        if args.if_method_key and result["status"]=="METHOD_READY" and args.if_method_key.lower()==result["method_key"]:
+            result={**identity,"status":"METHOD_UNCHANGED","key":result["key"],"method_key":result["method_key"]}
+
+    elif args.sheet_kind:
+        result={**identity,**sheet_guide(index,args.sheet_kind,practice=args.practice)}
     elif args.module:
         if args.module not in index["modules"]:
             parser.error("Unknown module; use --workflow for stable ids")
@@ -523,12 +673,13 @@ def main():
         if "annotation_common" in batch:
             batch["annotation_common"].pop("text")
         first_operations = first_operation_methods(index, args.query, include_model_work="annotation_common" not in batch)
-        result = {**identity, "status": "MATCHES_REQUIRE_OBJECT_CHECK" if matches else "NO_MATCH",
+        families=sheet_candidates(args.query)
+        result = {**identity,"sheet_types":families,"status": "MATCHES_REQUIRE_OBJECT_CHECK" if matches or first_operations or families else "NO_MATCH",
                   "query": args.query, "matches": matches[:5],
                   **batch, "first_operation": first_operations,
                   "next": "Read matched current Skill/sections and verify real object/type. No match is not no experience; use existing project CAD recall. Never replay historical jobs."}
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    return 1 if result.get("status") == "METHOD_PATH_GAPS" else 0
+    return 1 if result.get("status") in ("METHOD_PATH_GAPS","METHOD_NOT_INDEXED","METHOD_RESOURCE_GAP","METHOD_REVISION_CHANGED","PRACTICE_NOT_APPLICABLE") else 0
 
 
 if __name__ == "__main__":

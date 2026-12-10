@@ -2,6 +2,7 @@
 from collections import Counter
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import re
+import math
 
 UNIT = r"(?:㎡|m²|m2|m\^U2\^U)"
 AREA = re.compile(r"(?<![\d.])([+-]?\d+(?:\.\d+)?)\s*"+UNIT+r"(?![a-zA-Z0-9²])",re.IGNORECASE)
@@ -27,6 +28,54 @@ def compact(text):
     return "".join(text.split())
 
 
+def check_area_partitions(partitions, regions, issue):
+    """Compare unrounded native areas with the independently approved outer domain."""
+    for part in partitions:
+        ids = part["region_ids"]
+        if (not part.get("basis") or not ids or len(set(ids)) != len(ids)
+                or any(rid not in regions or regions[rid].get("net_m2") is None for rid in ids)):
+            issue("AREA_PARTITION_INCOMPLETE", partition=part["id"])
+            continue
+        total = sum((number(regions[rid]["net_m2"]) for rid in ids), Decimal(0))
+        delta = total - number(part["area_m2"])
+        if abs(delta) > number(part["tolerance_m2"]):
+            issue("AREA_PARTITION_MISMATCH", partition=part["id"], difference_m2=str(delta))
+
+
+def check_pa(region, label, view, parts, issue, loc):
+    # Rings are supplied by the same native export, in model XY, including islands.
+    from preflight_tree_groups import _point, _inside, _point_segment
+    boundary = region.get("anchor_boundary", {})
+    rings = [[_point(p) for p in ring] for ring in boundary.get("rings", [])]
+    point = label.get("world_anchor")
+    if (not boundary.get("basis") or not rings or any(len(set(r)) < 3 for r in rings)
+            or point is None or boundary.get("error") is None):
+        issue("PA_ANCHOR_GEOMETRY_MISSING", **loc)
+    else:
+        anchor = _point(point)
+        error = float(number(boundary["error"]))
+        dist = min(_point_segment(anchor,a,b) for ring in rings for a,b in zip(ring,ring[1:]+ring[:1]))
+        if dist <= error or sum(_inside(anchor, ring) for ring in rings) % 2 != 1:
+            issue("PA_ANCHOR_OUTSIDE_OR_ON_EDGE", **loc)
+    expected = view.get("pa_direction") or {}
+    if not expected.get("basis") or not parts:
+        issue("PA_PAPER_DIRECTION_MISSING", **loc)
+        return
+    target = float(expected["degrees"])
+    tolerance = float(number(expected["tolerance_deg"]))
+    if not math.isfinite(target) or tolerance >= 180:
+        raise ValueError("PA 纸面读向及母样角差范围无效")
+    for part in parts:
+        baseline = part.get("paper_baseline")
+        if not baseline or len(baseline) != 2:
+            issue("PA_BASELINE_MISSING", **loc)
+            continue
+        a, b = map(_point, baseline)
+        angle = math.degrees(math.atan2(b[1]-a[1], b[0]-a[0]))
+        if a == b or abs(math.remainder(angle-target,360)) > tolerance + 1e-9:
+            issue("PA_PAPER_DIRECTION_MISMATCH", **loc)
+
+
 def audit_groundcover(scope, views, version):
     if scope is None:
         return {"status":"NOT_CHECKED","issues":[]}
@@ -49,6 +98,15 @@ def audit_groundcover(scope, views, version):
             issue("NET_AREA_BASIS_MISSING",region=rid)
         else:
             formatted(number(row["net_m2"]),row["decimals"])
+    check_area_partitions(scope.get("area_partitions", []), regions, issue)
+    for rid,row in regions.items():
+        sample = row.get("sample_hatch")
+        if sample is not None:
+            fields = sample.get("fields", {})
+            if not sample.get("basis") or not fields or not {"pattern", "layer"} <= fields.keys():
+                issue("HATCH_SAMPLE_MISSING", region=rid)
+            elif any(row.get("actual_hatch", {}).get(k) != v for k,v in fields.items()):
+                issue("HATCH_DIFFERS_FROM_SAMPLE", region=rid)
     observed = Counter()
     view_ids = [v["id"] for v in views]
     if len(view_ids) != len(set(view_ids)):
@@ -71,6 +129,10 @@ def audit_groundcover(scope, views, version):
             observed[rid,vid] += 1
             row = regions[rid]
             parts = [x for x in label["parts"] if x["kind"]=="text"]
+            if scope.get("native_pa"):
+                check_pa(row, label, view, parts, issue, loc)
+            if row.get("sample_hatch") is not None and rid not in view.get("visible_hatch_ids", []):
+                issue("HATCH_NOT_VISIBLE_IN_ASSIGNED_VIEW", **loc)
             area_text = "".join(x.get("display_text","") for x in parts if "area" in x.get("roles",()))
             name_text = "".join(x.get("display_text","") for x in parts if "name" in x.get("roles",()))
             found = AREA.findall(area_text)

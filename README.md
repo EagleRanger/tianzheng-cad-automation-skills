@@ -1,4 +1,4 @@
-# 天正 CAD 制图自动化工作流套件 · 2026.12.09-r2
+# 天正 CAD 制图自动化工作流套件 · 2026.12.10-r13
 
 供 AI Agent 调用的天正 CAD 制图、校审与交付工作流。包内有总入口和 16 个 CAD 专项，共 17 个 Skill。从 [总入口](<skills/cad-tianzheng-automation/SKILL.md>) 选择任务，再读 [CAD 生产工作流](<skills/cad-tianzheng-automation/references/production-model.md>)、[项目协作](<skills/cad-tianzheng-automation/references/collaboration.md>) 和 [配套 Skill 索引](<skills/cad-tianzheng-automation/references/companion-skills.json>)。
 

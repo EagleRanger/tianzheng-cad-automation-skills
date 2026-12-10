@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$Manifest,[switch]$ProbeOnly,[string]$ProbeReceipt)
+﻿param([Parameter(Mandatory=$true)][string]$Manifest,[switch]$ProbeOnly,[string]$ProbeReceipt)
 $ErrorActionPreference='Stop'
 $env:PSModulePath=$env:WINDIR+'\System32\WindowsPowerShell\v1.0\Modules'
 $m=ConvertFrom-Json ([IO.File]::ReadAllText($Manifest))
@@ -28,12 +28,25 @@ public static class BoundCadDispatchIdentity {
  if($entry -notmatch '^HLCAD[A-Z0-9]+$'){throw 'INVALID_FIXED_ENTRY'}
  $moduleMetadata=[Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($m.dll))
  if(-not [Regex]::IsMatch($moduleMetadata,'(?<![A-Z0-9])'+[Regex]::Escape($entry)+'(?![A-Z0-9])')){throw ('MODULE_ENTRY_NOT_FOUND:'+ $entry)}
- $stage='bind_com';$app=Read-Rpc {[Runtime.InteropServices.Marshal]::GetActiveObject('AutoCAD.Application.24')}
+ $stage='bind_com';. (Join-Path $PSScriptRoot 'host_com.ps1')
+ $progid=Get-HostProgId $proc $m.com_progid
+ $app=Read-Rpc {[Runtime.InteropServices.Marshal]::GetActiveObject($progid)}
  $stage='host_window';$hwnd=Read-Rpc {$app.HWND}
  [uint32]$windowPid=0
  [void][BoundCadDispatchIdentity]::GetWindowThreadProcessId([IntPtr][int64]$hwnd,[ref]$windowPid)
  if($windowPid -ne [uint32]$m.host.pid){throw 'COM_HOST_MISMATCH'}
- $stage='active_document';$doc=Read-Rpc {$app.ActiveDocument};$fullName=Read-Rpc {$doc.FullName}
+ $stage='active_document';$doc=Read-Rpc {$app.ActiveDocument};$fullName=if($doc){Read-Rpc {$doc.FullName}}
+ $want=[IO.Path]::GetFullPath($m.document)
+ $isTarget=$fullName -and [String]::Equals([IO.Path]::GetFullPath($fullName),$want,[StringComparison]::OrdinalIgnoreCase)
+ if(-not $isTarget){
+  if($doc -and [int](Read-Rpc {$doc.GetVariable('CMDACTIVE')}) -ne 0){throw 'COMMAND_ACTIVE_ON_OTHER_DOCUMENT'}
+  $matches=@(foreach($item in $app.Documents){
+   $path=Read-Rpc {$item.FullName}
+   if($path -and [string]::Equals([IO.Path]::GetFullPath($path),[IO.Path]::GetFullPath($m.document),[StringComparison]::OrdinalIgnoreCase)){,$item}
+  })
+  if($matches.Count -ne 1){throw 'DOCUMENT_CHANGED'}
+  $doc=$matches[0];$fullName=Read-Rpc {$doc.FullName}
+ }
  if(-not [String]::Equals([IO.Path]::GetFullPath($fullName),[IO.Path]::GetFullPath($m.document),[StringComparison]::OrdinalIgnoreCase)){throw 'DOCUMENT_CHANGED'}
  $stage='command_idle';$active=Read-Rpc {$doc.GetVariable('CMDACTIVE')};$names=Read-Rpc {$doc.GetVariable('CMDNAMES')}
  if([int]$active -ne 0){throw ('COMMAND_ACTIVE:'+ $names)}

@@ -373,6 +373,50 @@ def _surface_relation(part, rings, clearance):
     return any(inside), all(inside)
 
 
+def leader_pieces(label):
+    """Return real free legs and the supporting segment, omitting the latter only from own-letter tests."""
+    legs=[];supports=[]
+    for raw in label["parts"]:
+        if raw["kind"]!="leader":continue
+        _,pts,w=_element(raw)
+        role=raw.get("line_role")
+        if role=="bearing":
+            supports.append(("leader",pts,w))
+        elif role=="free":
+            legs.append(("leader",pts,w))
+        elif len(pts)>2:
+            legs.append(("leader",pts[:-1],w));supports.append(("leader",pts[-2:],w))
+        elif role=="direct":
+            # A qualified straight callout can support its own letters; neighbours still see the entire stroke.
+            supports.append(("leader",pts,w))
+    return legs,supports
+
+
+def own_leader_findings(label):
+    free,supports=leader_pieces(label)
+    ink=[_element(raw) for raw in label["parts"] if raw["kind"]=="text"]
+    chains=[_element(raw) for raw in label["parts"] if raw["kind"]=="chain"]
+    errors=[]
+    if any(_conflict(word,line,0) for word in ink for line in free+chains):
+        errors.append("OWN_FREE_LEADER_OR_CHAIN_HITS_TEXT")
+    # A tree-chain end and the beginning of its free leader meet deliberately.
+    # Skip only that point, not a return along the same segment or a crossing later in the chain.
+    if label["family"]=="tree":
+        for line in free+supports:
+            for a,b in zip(line[1],line[1][1:]):
+                for chain in chains:
+                    for c,d in zip(chain[1],chain[1][1:]):
+                        if _distance(a,b,c,d)>1e-8:continue
+                        common=[(u,v,w) for u,v in ((a,b),(b,a)) for q,w in ((c,d),(d,c))
+                                if math.dist(u,q)<=1e-8 and min(math.dist(u,chain[1][0]),math.dist(u,chain[1][-1]))<=1e-8]
+                        if len(common)==1:
+                            u,v,w=common[0]
+                            dot=(v[0]-u[0])*(w[0]-u[0])+(v[1]-u[1])*(w[1]-u[1])
+                            if abs(_side(u,v,w))>1e-8 or dot<=0:continue
+                        return errors+["OWN_LEADER_RECROSSES_TREE_CHAIN"]
+    return errors
+
+
 def audit_views(views, *, groundcover_scope=None, drawing_sha256=None):
     """Check already projected visible components, independently for each actual view."""
     findings, missing, terrain_hits, fixed_hits, placement = [], [], [], [], {}
@@ -389,7 +433,14 @@ def audit_views(views, *, groundcover_scope=None, drawing_sha256=None):
         surface_input=view.get("placement_surfaces") or {}
         surface_known=bool(surface_input.get("basis")) and isinstance(surface_input.get("areas"),list)
         surfaces=[_surface_geometry(area) for area in surface_input["areas"]] if surface_known else []
-        fixed_parts = [(part.get("id"), fixed_element(part)) for part in view.get("fixed_annotation_parts", [])]
+        fixed_rows=view.get("fixed_annotation_parts", [])
+        boundary_rows=[p for p in fixed_rows if p.get("role")=="design_limit"]
+        boundary_ids=set(view.get("required_boundary_ids",[]))
+        measured={p["id"] for p in boundary_rows if p.get("kind")=="stroke" and len(p.get("points",[]))>=2}
+        for boundary in sorted(boundary_ids-measured):
+            missing.append([vid,boundary,"REQUIRED_BOUNDARY_STROKE_MISSING"])
+        fixed_parts = [(p.get("id"), fixed_element(p)) for p in fixed_rows if p.get("role")!="design_limit"]
+
         labels={}
         placement[vid]={}
         for item in view["labels"]:
@@ -412,6 +463,25 @@ def audit_views(views, *, groundcover_scope=None, drawing_sha256=None):
             elif not required<=roles or "leader" not in kinds or (family=="tree" and not item.get("single_tree") and "chain" not in kinds):
                 missing.append([vid,owner,"INCOMPLETE_DISPLAY_COMPONENTS"])
             labels[owner]=(family,[_element(p) for p in parts])
+            for reason in own_leader_findings(item):
+                missing.append([vid,owner,reason])
+            if boundary_rows and family=="groundcover":
+                _,bearings=leader_pieces(item)
+                if not bearings:
+                    missing.append([vid,owner,"PA_BEARING_NOT_IDENTIFIED"])
+                ink=[p for p in labels[owner][1] if p[0]=="text"]+bearings
+                for boundary in boundary_rows:
+                    if boundary.get("kind")!="stroke":
+                        raise ValueError("范围线需提供实显有限线段")
+                    for piece in ink:
+                        if _conflict(piece,fixed_element(boundary),gap):
+                            fixed_hits.append(dict(view=vid,label=owner,part="bearing" if piece[0]=="leader" else "text",
+                                                   fixed_id=boundary["id"]))
+            elif boundary_rows:
+                for boundary in boundary_rows:
+                    for piece in labels[owner][1]:
+                        if _conflict(piece,fixed_element(boundary),gap):
+                            fixed_hits.append(dict(view=vid,label=owner,part=piece[0],fixed_id=boundary["id"]))
             for fixed_id, fixed in fixed_parts:
                 for part in labels[owner][1]:
                     if _conflict(part, fixed, gap):
@@ -526,6 +596,10 @@ def audit_batch(plan):
     held = [r["id"] for r in checks if r["status"] == "HOLD"]
     failed = [r["id"] for r in checks if r["status"] == "FAIL"]
     status = "READY" if checks and len(ready) == len(checks) and not absent and not unassigned else "PARTIAL" if ready else "BLOCKED"
+    # A groundcover-only batch can have an independently surveyed empty tree scope.
+    if (strict and not checks and (plan.get("groundcover_scope") or {}).get("regions")
+            and not plan["source_groups"] and coverage["status"] == "MATCH"):
+        status = "READY"
     if strict and status=="READY" and (coverage["status"] != "MATCH" or view_report["road_paving_hits"]
                                      or view_report["missing"] or view_report["conflicts"] or view_report["fixed_annotation_hits"]):
         status="PARTIAL"  # Eligible targets may continue; the whole planting view still has an issue.
@@ -574,13 +648,17 @@ def choose_placement(group_id, candidates, views, required_views):
     return best
 
 
-def review_saved(plan, observed, saved_path):
+def review_saved(plan, observed, saved_path, verify_file=None):
     """Re-audit actual native export for this saved DWG, using original memberships and view scope."""
-    digest=hashlib.sha256()
-    with Path(saved_path).open("rb") as stream:
-        for chunk in iter(lambda:stream.read(1024*1024),b""):
-            digest.update(chunk)
-    if observed.get("drawing_sha256")!=digest.hexdigest() or observed.get("basis")!="saved_native_export":
+    if verify_file is None:
+        with Path(saved_path).open("rb") as stream:
+            digest = hashlib.sha256()
+            for chunk in iter(lambda: stream.read(1024*1024), b""):
+                digest.update(chunk)
+            matches = digest.hexdigest() == observed.get("drawing_sha256")
+    else:
+        matches = verify_file(saved_path, observed.get("drawing_sha256"))
+    if not matches or observed.get("basis")!="saved_native_export":
         raise ValueError("Saved native export version does not match drawing")
     expected={row["id"]:row for row in plan["tree_groups"]}
     groups=[dict(row,required_views=expected.get(row["id"], {}).get("required_views", []),
@@ -590,6 +668,13 @@ def review_saved(plan, observed, saved_path):
     if set(view_scope)!={v["id"] for v in observed["planting_views"]}:
         raise ValueError("Saved and planned view coverage differ")
     views=[dict(v,expected_labels=view_scope[v["id"]]["expected_labels"],clearance=view_scope[v["id"]]["clearance"],continuations=view_scope[v["id"]].get("continuations",{})) for v in observed["planting_views"]]
+    for view in views:
+        planned_view=view_scope[view["id"]]
+        declared=set(planned_view.get("required_boundary_ids",[]))
+        declared.update(p["id"] for p in planned_view.get("fixed_annotation_parts",[]) if p.get("role")=="design_limit")
+        if declared:view["required_boundary_ids"]=sorted(declared)
+        if "pa_direction" in view_scope[view["id"]]:
+            view["pa_direction"] = view_scope[view["id"]]["pa_direction"]
     final = dict(plan,phase="saved",drawing_sha256=observed["drawing_sha256"],tree_groups=groups,planting_views=views)
     if "groundcover_scope" in plan:
         actual = observed.get("groundcover_scope")
@@ -605,6 +690,13 @@ def review_saved(plan, observed, saved_path):
         final["groundcover_scope"] = dict(actual,regions=[
             dict(row, required_views=by_id[row["id"]]["required_views"],decimals=by_id[row["id"]]["decimals"],
                  name=by_id[row["id"]]["name"]) for row in actual["regions"]])
+        checked = final["groundcover_scope"]
+        for key in ("native_pa", "area_partitions"):
+            if key in wanted:
+                checked[key] = wanted[key]
+        for row in checked["regions"]:
+            if "sample_hatch" in by_id[row["id"]]:
+                row["sample_hatch"] = by_id[row["id"]]["sample_hatch"]
         if "table_rows" in wanted or "table_region_ids" in wanted:
             final["groundcover_scope"]["table_region_ids"] = wanted.get("table_region_ids",list(by_id))
     result = audit_batch(final)
@@ -684,6 +776,16 @@ def prepare_regroup(plan):
 
 
 def validate_writer_job(job):
+    if job.get("planting_scope") == "planting_batch":
+        from planting_batch import check_write
+        report = check_write(job)
+        if report["status"] != "READY":
+            raise ValueError("种植批次写前校验未通过：" + report["status"])
+        return report
+    return validate_tree_payload(job)
+
+
+def validate_tree_payload(job):
     """Bind the existing native creator's actual payload to exactly the checked targets."""
     guard=job.get("guard_input",{})
     strict = "source_groups" in guard or "planting_views" in guard or guard.get("phase") in ("plan","write","saved")

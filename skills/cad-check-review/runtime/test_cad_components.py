@@ -20,8 +20,9 @@ class ComponentTests(unittest.TestCase):
         self.root=Path(self.tmp.name)
 
     def profile(self):
-        p=discover(bundle.ROOT)
+        p=discover(bundle.ROOT, 2021)
         for k in PATH_KEYS: p[k]="deps/"+k
+        p["manual_dialog_registry"]=r"HKCU:\Software\Autodesk\AutoCAD\R24.0\ACAD-4101:804\FixedProfile\General Configuration"
         path=self.root/"machine.json";path.write_bytes(encode(p))
         return path
 
@@ -38,7 +39,7 @@ class ComponentTests(unittest.TestCase):
         with self.assertRaisesRegex(ClientError,"ENV_BACKEND_UNVALIDATED"):load_profile(path)
 
     def test_existing_wrong_binary_is_not_accepted_as_autocad(self):
-        profile=discover(bundle.ROOT);profile['acad_exe']=sys.executable
+        profile=discover(bundle.ROOT, 2021);profile['acad_exe']=sys.executable
         self.assertIn("AutoCAD binary ABI is not verified as 24.0",doctor(profile)["issues"])
 
     def test_project_paths_cannot_enter_machine_profile(self):
@@ -46,7 +47,7 @@ class ComponentTests(unittest.TestCase):
         with self.assertRaisesRegex(ClientError,"ENV_PROFILE_FIELDS"):load_profile(path)
 
     def test_export_uses_explicit_file_allowlist_and_real_hashes(self):
-        profile=discover(bundle.ROOT)
+        profile=discover(bundle.ROOT, 2021)
         out=self.root/"bundle.zip";bundle.export_bundle(profile,out)
         with zipfile.ZipFile(out) as z:
             names=z.namelist();manifest=json.loads(z.read("package-manifest.json"))
@@ -62,7 +63,7 @@ class ComponentTests(unittest.TestCase):
 
     def test_export_never_overwrites_package(self):
         p=self.root/"keep.zip";p.write_bytes(b"existing")
-        with self.assertRaisesRegex(ClientError,"EXPORT_EXISTS"):bundle.export_bundle(discover(bundle.ROOT),p)
+        with self.assertRaisesRegex(ClientError,"EXPORT_EXISTS"):bundle.export_bundle(discover(bundle.ROOT, 2021),p)
         self.assertEqual(p.read_bytes(),b"existing")
 
 if __name__=="__main__":unittest.main()

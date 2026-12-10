@@ -58,7 +58,7 @@ public class PolylineGeometryTestsV1 {
      }catch(System.Exception){failed=true;if(!reject)throw;}
      Need(failed==reject,"EXPECTED_REJECTION:"+mode);if(reject)Need(Records(db)==before,"FAILURE_NOT_ATOMIC");
      using(var tr=db.TransactionManager.StartTransaction()){var ms=(BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db),OpenMode.ForRead);var l=ms.Cast<ObjectId>().Select(id=>tr.GetObject(id,OpenMode.ForRead)).OfType<Line>().Single();Need(l.StartPoint==new Point3d(-5,-7,9)&&l.EndPoint==new Point3d(-2,-1,9),"NON_TARGET_CHANGED");}
-     if((!mode.StartsWith("offset")&&!mode.StartsWith("create"))||reject)Need(Count(db)==2,"OBJECT_SET_CHANGED");expected=Records(db);db.SaveAs(output,DwgVersion.AC1032);
+     if((!mode.StartsWith("offset")&&!mode.StartsWith("create"))||reject)Need(Count(db)==2,"OBJECT_SET_CHANGED");expected=Records(db);db.SaveAs(output,DwgVersion.Current);
     }
     using(var db=new Database(false,true)){db.ReadDwgFile(output,FileOpenMode.OpenForReadAndAllShare,true,null);db.CloseInput(true);HostApplicationServices.WorkingDatabase=db;Need(Records(db)==expected,"SAVE_REOPEN_CHANGED");}
     HostApplicationServices.WorkingDatabase=original;results.Add(new{mode,output,saved_reopened=true,changes=receipt});

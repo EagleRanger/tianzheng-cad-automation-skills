@@ -29,7 +29,7 @@ public class PolylineEndpointTestsV1 {
      bool rejected=false;try{BoundCadEditsV1.ApplyPolylineGeometry(source,dest,new BoundCadEditsV1.Job{pairs=new[]{new BoundCadEditsV1.Pair{source=s,target=t,preserve_target_endpoints=ends}}});}catch(InvalidOperationException){rejected=true;}
      Need(rejected==mode.EndsWith("reject"),"REJECTION_RESULT:"+mode);
      if(rejected)expected=old;else{if(ends!=null&&ends.Contains("start"))expected[0]=old[0];if(ends!=null&&ends.Contains("end"))expected[expected.Length-1]=old[old.Length-1];}
-     Verify(dest,target,expected);using(var tr=source.TransactionManager.StartTransaction())Need(J.Serialize(Rows(Open(source,tr,s.handle,OpenMode.ForRead)))==sourceBefore,"SOURCE_VERTICES_CHANGED");dest.SaveAs(output,DwgVersion.AC1032);
+     Verify(dest,target,expected);using(var tr=source.TransactionManager.StartTransaction())Need(J.Serialize(Rows(Open(source,tr,s.handle,OpenMode.ForRead)))==sourceBefore,"SOURCE_VERTICES_CHANGED");dest.SaveAs(output,DwgVersion.Current);
     }
     using(var reopened=new Database(false,true)){reopened.ReadDwgFile(output,FileOpenMode.OpenForReadAndAllShare,true,null);reopened.CloseInput(true);HostApplicationServices.WorkingDatabase=reopened;Verify(reopened,target,expected);}
     HostApplicationServices.WorkingDatabase=work;results.Add(new{mode,output,saved_reopened=true});

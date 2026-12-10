@@ -49,3 +49,10 @@ python -B -X utf8 ./scripts/resolve_cad_method.py --sheet-template CURRENT_TASK.
 单页输入用 `sheet`（`sheet_id, family, title, code`），工程依据用 `project`，逐页不同参数放在 `sheet.frame_parameters`。选用母样时填 `frame_profile`、`stroke_profile`。网格参数填 `grid_x, grid_y, grid_unit`。坐标、高程、尺寸单位在 `basis_refs` 内按 `grid, coordinate, elevation, dimension_unit` 分别指向依据。返回可用备注、缺项、图种角色、母样和目标图位。单卷自绘页暂未设稳定键时可用本版图号取页，跨版本改号先沿原目录绑定稳定键。选页读回附 `observation`，以保存版、图页键和来源核已读字段。传 `before,after` 两份目录可列变动涉及的页和位置，`target_sheet_ids` 登记真实来向。
 
 可直接运行的样例园区甲 B29 输入与实印字段（工程侧资料） · [14 图种与纸面参数](<sheet-frame-templates.json>) · [工程实务与组装入口](<../../cad-check-review/references/cad-project-assembly.md>) · 成熟母样原生与纸面实测（工程侧资料）
+
+
+## 新增或改写文字的准入范围
+
+所有图种（含说明页、总平、分幅、竖向、定位、种植、断面和详图）按本幅的用途确定内容。把允许增改的位置写在原 sheet.approved_text_slots；每个位置记 role、text、native_type、basis、method、presentation；role 取本幅已列标注角色、field.字段或 note.备注，按原用户文字或母样本体补充的角色用 user_text 或 sample_content；basis_ref 以 kind（sheet_template / approved_sample / user_instruction）、path、sha256 和 location 指向已有模板、母样读回或原指令。引用小份原生读回可复用同一文件。公式值按本幅的实物数据渲染，方法和纸面属性从认可母样提取。自建备注、“方便查阅”的话、待办说明或把标注换成参数表，都须有该图种及原要求的明确依据。无对应位置的候选不生成。清退项放 withdrawn_text。正式图签和已审图面可用 accepted_text_baseline={path,sha256} 引用原受验同图位记录。
+
+同一入口计算两次：写前传 proposed_text 及 sheet；签结读 saved_text={path,sha256} 和该版 sheet.drawing_sha256。文件字段为 code、drawing_sha256、complete、objects，每项有 id、slot、text、native_type、presentation。图位内可见的纸空间和模型标注一并核，普通文字与原生符号分开。项目整批回执用 text_inventory_by_page 按图号引用。用原变更集与有效同版证据合成受影响图位清单，未变图位可复用。范围不全只报告已核范围。

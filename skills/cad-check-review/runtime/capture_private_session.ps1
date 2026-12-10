@@ -10,7 +10,8 @@ public static class CaptureHostIdentity {
  public static uint Pid(long h){uint p;GetWindowThreadProcessId(new IntPtr(h),out p);return p;}
 }
 '@
- $progid=if($m.com_progid){[string]$m.com_progid}else{'AutoCAD.Application.24'}
+ . (Join-Path $PSScriptRoot 'host_com.ps1')
+ $progid=Get-HostProgId ([Diagnostics.Process]::GetProcessById([int]$m.pid)) $m.com_progid
  $c=[Runtime.InteropServices.Marshal]::GetActiveObject($progid)
  if([CaptureHostIdentity]::Pid([long]$c.HWND) -ne [uint32]$m.pid -or -not $c.GetAcadState().IsQuiescent){throw 'CAPTURE_HOST_BUSY_OR_CHANGED'}
  $d=$c.ActiveDocument

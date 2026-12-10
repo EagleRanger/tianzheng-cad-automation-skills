@@ -155,7 +155,8 @@ def _check_result(root, proof, signature, step, input_version, checked, inputs=N
             or any(c not in "0123456789abcdef" for c in version.lower())
             or version != proof.get("version")):
         return None
-    if not sheet_reviews().review_result(step,data,signature,input_version):return None
+    if not sheet_reviews().review_result(step,data,signature,input_version,saved_version=version):return None
+    if step.get("segment_review_required") and not sheet_reviews().segment_recheck(step,data,version):return None
     if step.get("required_dimension_text_review") and (version != input_version or
             not sheet_reviews().targeted_dimension_text_result(step, data, version)):
         return None
@@ -303,7 +304,7 @@ def resume(plan, root, *, _checked=None):
                         "ordered_entries": step.get("ordered_entries", []), "inherited_duplicate_codes":step.get("inherited_duplicate_codes", {}),
                         "stage_depth": step.get("stage_depth"), "evidence_pending": bool(step.get("evidence_pending")),
                         "modules": step.get("modules"), "skills": step.get("skills"), "guide": step.get("guide"),
-                        **({key:step[key] for key in ("method_baseline","implementation_baseline","procedure_module","phase","procedure_text","review_stage","required_dimension_text_review","case_id","issues","resume_case","resume_step","superseded_by","sheet_positions","workstream","branch_merge","branch_reconcile","branch_writers","deferred_nodes","affected_nodes","session_dir","writer_thread_id","read_prerequisite","after_merge_node","required_method_audit","dimension_pages","viewport_policy","final_outline","trace_from","trace_image_sha256") if key in step}),
+                        **({key:step[key] for key in ("method_baseline","implementation_baseline","procedure_module","phase","procedure_text","review_stage","required_dimension_text_review","case_id","issues","resume_case","resume_step","superseded_by","sheet_positions","workstream","branch_merge","branch_reconcile","branch_writers","deferred_nodes","affected_nodes","session_dir","writer_thread_id","read_prerequisite","after_merge_node","required_method_audit","dimension_pages","viewport_policy","final_outline","trace_from","trace_image_sha256","road_edge_contract","road_edge_contract_required","segment_review_required","segment_review_contract") if key in step}),
                         "state": ("reconcile_request" if step.get("outstanding_request") else
                                   "reconcile_result" if proof else "waiting_source" if step.get("awaiting_source")
                                   else "bind_receipt" if step.get("evidence_pending") else "ready"),

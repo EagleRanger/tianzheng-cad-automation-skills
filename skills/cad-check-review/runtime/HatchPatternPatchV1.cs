@@ -54,7 +54,7 @@ public class HatchPatternPatchV1 {
       var h=Open(db,tr,handle);Need(Protected(h)==protectedBefore&&Math.Abs(h.Area-area)<1e-8,"PROTECTION_FAILED");Need(h.PatternName==(rejected?"ANGLE":edit.after.pattern)&&h.PatternScale==(rejected?1:2.5),"ACTUAL_PATTERN_SCALE");
       var ms=(BlockTableRecord)tr.GetObject(BoundCadEditsV1.Space(tr,db,layout),OpenMode.ForRead);Need(ms.Cast<ObjectId>().Count(id=>!(tr.GetObject(id,OpenMode.ForRead) is Viewport))==2,"OBJECT_COUNT_CHANGED");var l=ms.Cast<ObjectId>().Select(id=>tr.GetObject(id,OpenMode.ForRead)).OfType<Line>().Single();Need(l.StartPoint==new Point3d(-3,-2,7)&&l.EndPoint==new Point3d(-1,-2,7),"NON_TARGET_CHANGED");
      }
-     db.SaveAs(output,DwgVersion.AC1032);
+     db.SaveAs(output,DwgVersion.Current);
     }
     using(var db=new Database(false,true)){db.ReadDwgFile(output,FileOpenMode.OpenForReadAndAllShare,true,null);db.CloseInput(true);HostApplicationServices.WorkingDatabase=db;using(var tr=db.TransactionManager.StartTransaction()){var h=Open(db,tr,handle);Need(Protected(h)==protectedBefore&&Math.Abs(h.Area-area)<1e-8,"REOPEN_PROTECTION_FAILED");Need(h.PatternScale==(rejected?1:2.5),"REOPEN_SCALE_CHANGED");}}
     HostApplicationServices.WorkingDatabase=original;results.Add(new{mode,output,rejected,result});

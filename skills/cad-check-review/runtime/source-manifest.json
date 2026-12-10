@@ -32,29 +32,29 @@
       "adapted": false
     },
     "BaseReplaceTestsV3.cs": {
-      "sha256": "070974e428d3b53e2967e1aaf737ef39fd337c4ae97039ea7e48df03f436b08c",
+      "sha256": "328ca6079d75784420598ecfc72f69182a48fc5d2640b13111db06998a03aa14",
       "source_sha256": "070974e428d3b53e2967e1aaf737ef39fd337c4ae97039ea7e48df03f436b08c",
-      "adapted": false
+      "adapted": true
     },
     "BaseReplaceV3.cs": {
-      "sha256": "f769a11c3c8c76e3394b9ec9cfc2260f7134f205c577cd1013f884f5d75c584c",
+      "sha256": "86b2520ea7d85a48db8cce54ea40124e9ff4c774a45c4b7e6792ff85d2365d2b",
       "source_sha256": "f769a11c3c8c76e3394b9ec9cfc2260f7134f205c577cd1013f884f5d75c584c",
-      "adapted": false
+      "adapted": true
     },
     "BoundCadEditsTestsV1.cs": {
-      "sha256": "b0f2a93f4e4c32c17d6bc82422a02c6963e1a82959a018b977ad5d7a0179b7fc",
+      "sha256": "070401383235ea004308f7a6ebd4be36ea4eaeeb09194087c795a9b3c2fa35d1",
       "source_sha256": "b0f2a93f4e4c32c17d6bc82422a02c6963e1a82959a018b977ad5d7a0179b7fc",
-      "adapted": false
+      "adapted": true
     },
     "BoundCadEditsV1.cs": {
-      "sha256": "670066aeec5c8a1ff6b3365813fde15feb2a5320ef159f11ef4430ea0c1fb3c8",
+      "sha256": "fbe4221c872ab5c8bef9e8680457d3e086a7df7b9fe05c058fb0f8e30160d922",
       "source_sha256": "670066aeec5c8a1ff6b3365813fde15feb2a5320ef159f11ef4430ea0c1fb3c8",
-      "adapted": false
+      "adapted": true
     },
     "BoundCadEditsV6.cs": {
-      "sha256": "14659b1abbab6899b3a49a6927e14963a0d3201828f6acc4d92c890a515d8818",
+      "sha256": "16735910125d35a1c81cbc075cb2e8ba8f68f427eeab673e10ef8ddcfb407788",
       "source_sha256": "14659b1abbab6899b3a49a6927e14963a0d3201828f6acc4d92c890a515d8818",
-      "adapted": false
+      "adapted": true
     },
     "BoundPreflightRecoveryV1.cs": {
       "sha256": "f033441170765221b2edd8348066bfc6869d88c9d606c4eb3b68ab760228e7a2",
@@ -67,7 +67,7 @@
       "adapted": false
     },
     "cad_components.py": {
-      "sha256": "5cdffb454fdbf42b4834b5142b0f4ebb3eff2ebb26ea35d0912a113b5e9e157b",
+      "sha256": "7d311c89a333fcdff4953e511f106b3d69758acef9d7c3f5318f64fe7ca7e2d0",
       "source_sha256": "407466e8ced56ad2efe7615a934a60cc6919c38be70d76a60c8dabc4ec6dbb0f",
       "adapted": true
     },
@@ -102,7 +102,7 @@
       "adapted": false
     },
     "cad_runtime/bound_edits.py": {
-      "sha256": "0405e6ea863f5a5d30cbba3857e052fafc4ce24b663eda584ed1c2dc923e05b3",
+      "sha256": "b9f9b8d0188578f7d06c8219536d749649a9eb2f4d8639b339f00a39b5a23a5f",
       "source_sha256": "62ccff25a72f86799cf71ec893917f42e373c2acbc583f3e7106966ef1c5faea",
       "adapted": true
     },
@@ -142,9 +142,9 @@
       "adapted": false
     },
     "cad_runtime/layers.py": {
-      "sha256": "425e3b840fd45d5742520dbbe6f7f8dca07cde0026cb6d622e2700174189bd79",
+      "sha256": "22189b6c64e4958113bd31cb01ed6a82a36e6f1928c1a4d86c0c95242fc933ad",
       "source_sha256": "425e3b840fd45d5742520dbbe6f7f8dca07cde0026cb6d622e2700174189bd79",
-      "adapted": false
+      "adapted": true
     },
     "cad_runtime/lifecycle.py": {
       "sha256": "d4523ae8d35e88f5f242d093d1d9e9507d1618673a6b87af9e0e14c5076b67d9",
@@ -152,9 +152,9 @@
       "adapted": false
     },
     "cad_runtime/machine.py": {
-      "sha256": "683e6642cb426fbd7738acfd89522faa27beb02021a7a0430703892c14137714",
+      "sha256": "8bb20b4902d6e9c6590c2501b447d1b2aeb528d37d122d0a565d1dbb61202422",
       "source_sha256": "683e6642cb426fbd7738acfd89522faa27beb02021a7a0430703892c14137714",
-      "adapted": false
+      "adapted": true
     },
     "cad_runtime/management_receipts.py": {
       "sha256": "8e773807f0f8eced82572996c3702e943a712eb1dd5c34e3689dd693c51fa7d3",
@@ -202,7 +202,7 @@
       "adapted": true
     },
     "cad_runtime/protocol.py": {
-      "sha256": "b8a5cf328319eba8926cf6dc8be390e77cf0bf86984f148092acf6a592ec28b0",
+      "sha256": "2f5954f3885d1c23872cc4281d791c734e86aca31aed98cde630563ea6018a75",
       "source_sha256": "c671c38c9297e8e04c2187a1433248c8966ecd5722ff668e0a64cac49e8f1d4b",
       "adapted": true
     },
@@ -247,7 +247,7 @@
       "adapted": false
     },
     "cad_runtime/submission.py": {
-      "sha256": "2b2049cf649f64d41d85a38ee9b1ddca1240d61f8d52e89bd09242f3d183c533",
+      "sha256": "33d8e338d731acd15ed25323c6501eb685261e2409df699c2b106d5998782ee4",
       "source_sha256": "37a420b975ec6352e774e2782c8e93c82447a3d44158991583a7bb9a3375110b",
       "adapted": true
     },
@@ -262,9 +262,9 @@
       "adapted": false
     },
     "cad_runtime/workflow.py": {
-      "sha256": "342c44feac782b548779f52c74063b01855b9630b1b8b60846d8b6e9517f790e",
+      "sha256": "d64a9083d49e9cca981c42d99c7d5c9cf487f2119b9320342b72615fdf220061",
       "source_sha256": "342c44feac782b548779f52c74063b01855b9630b1b8b60846d8b6e9517f790e",
-      "adapted": false
+      "adapted": true
     },
     "cad_runtime/xref_recovery.py": {
       "sha256": "8e916de6d9291b60adb9db394c00033c9cdef64ded90df5e6c17b5f593f44647",
@@ -272,9 +272,9 @@
       "adapted": false
     },
     "cad_session_client.py": {
-      "sha256": "9e32e1ab2702f1d6420d5b7b60824cb35bd8c599fc2113cb806cd8d89c36a2f2",
+      "sha256": "634b2d8c2dca5dc1b34bd9d3288d6b24a49b2a4dcf48a2471f63126238398325",
       "source_sha256": "9e32e1ab2702f1d6420d5b7b60824cb35bd8c599fc2113cb806cd8d89c36a2f2",
-      "adapted": false
+      "adapted": true
     },
     "CadAdapterContractV1.cs": {
       "sha256": "426e2cbb631bf410ba5e488a426fc72aa2af861db218b7c3f418030d29959848",
@@ -302,9 +302,9 @@
       "adapted": true
     },
     "capture_private_session.ps1": {
-      "sha256": "3e182bda4e7e05bd0dde7d07839db9b6ea3b8262d61bef66c2235742556200f0",
+      "sha256": "c5e681e12865e30ce9aac851cdc9af760609bc82b82f130bb162e7841bbeac6e",
       "source_sha256": "3e182bda4e7e05bd0dde7d07839db9b6ea3b8262d61bef66c2235742556200f0",
-      "adapted": false
+      "adapted": true
     },
     "close_owned_after_receipt_utf8.ps1": {
       "sha256": "8b0bc19b1fc55c16d709e63d4dca59cb9e8d5635455ef2f2207c8dfba93ad735",
@@ -327,9 +327,9 @@
       "adapted": false
     },
     "diagnose_xref_attach.py": {
-      "sha256": "5c354a17480438976386804540ac91e9696643492f98c00f3b34895c58435585",
+      "sha256": "e920553594eb7e38db758f562fd0a993c92bc0bbd71eb7a7cc2721d86bec67f1",
       "source_sha256": "5c354a17480438976386804540ac91e9696643492f98c00f3b34895c58435585",
-      "adapted": false
+      "adapted": true
     },
     "EntityDisplayDispatchV29.cs": {
       "sha256": "c01b4801d0f76138bb3e6004aab8d76ce7e2140ba728facf5cccd76e5f30575b",
@@ -337,24 +337,24 @@
       "adapted": false
     },
     "EntityDisplayDispatchV30.cs": {
-      "sha256": "e84c262025d7aa8a789f3b15bf86e3b4f5a79c524589176cdeff21caa8a20474",
+      "sha256": "62d4b876744cf80c8b464a10e17a225e5fc3e2edc81d9d30cec36971dd35e050",
       "source_sha256": "e84c262025d7aa8a789f3b15bf86e3b4f5a79c524589176cdeff21caa8a20474",
-      "adapted": false
+      "adapted": true
     },
     "EntityDisplayOpsV1.cs": {
-      "sha256": "cff9843fdc9c5d8a8408e79854d18546a4f66f31974eff3a0d60fa5414376625",
+      "sha256": "84c093a9903edfaedcf849764858f01dbe02af71a37015d97649c7683933eb1c",
       "source_sha256": "cff9843fdc9c5d8a8408e79854d18546a4f66f31974eff3a0d60fa5414376625",
-      "adapted": false
+      "adapted": true
     },
     "EntityScaleTestsV1.cs": {
-      "sha256": "e0b2f72e18e4e3ff3b9d9c07cb7b7ab1c830e543ca57b5edadd40a99d099ec4f",
+      "sha256": "fe538e2212d7570bf777dd4ce938e7a688700119c66480c26fe8c0f48f088771",
       "source_sha256": "e0b2f72e18e4e3ff3b9d9c07cb7b7ab1c830e543ca57b5edadd40a99d099ec4f",
-      "adapted": false
+      "adapted": true
     },
     "finalize_document_switch.py": {
-      "sha256": "c4d8b073b217d67eacd4e0e1e50bd80eca1fb864245b6a19a23e3aa7bf68026e",
+      "sha256": "08b564d569163f298c42a5c9470f3f800ba3dad80a7de228b91ba035efa48a1f",
       "source_sha256": "c4d8b073b217d67eacd4e0e1e50bd80eca1fb864245b6a19a23e3aa7bf68026e",
-      "adapted": false
+      "adapted": true
     },
     "GroundcoverSavedRecoveryV1.cs": {
       "sha256": "ff1d5abb1498a4e2d4f3fbb96400d0dae0197c888320ffcdc324835126b47678",
@@ -367,19 +367,19 @@
       "adapted": false
     },
     "HatchPatternPatchV1.cs": {
-      "sha256": "4fc73ef7ec0770a184bc542db94e1b02f9b6c99016dc0e3d5b0b511e557212f9",
+      "sha256": "5d37f3ba43eaf74d93a8775133c5373bb6296aad4ffe071b489c598f5101bdc6",
       "source_sha256": "4fc73ef7ec0770a184bc542db94e1b02f9b6c99016dc0e3d5b0b511e557212f9",
-      "adapted": false
+      "adapted": true
     },
     "HatchWorkplaneV2.cs": {
-      "sha256": "7b817742592a4059e3278697a67772d33446e47b9453609d49b505dc787d8d7f",
+      "sha256": "3ab0926a7b812f95482bb7b2189442467fa6be8c4837c5f9edbc2a2249450d51",
       "source_sha256": "7b817742592a4059e3278697a67772d33446e47b9453609d49b505dc787d8d7f",
-      "adapted": false
+      "adapted": true
     },
     "IndexAnchorV1.cs": {
-      "sha256": "0acfb1e834c4365056a107111a16d42d3916f79ec762bf00eaa1896d0c20b4a5",
+      "sha256": "769b1ba7413a588b0d5216a0ae04558aefe788d16e3c5cd8bc9dc07cd810bf14",
       "source_sha256": "0acfb1e834c4365056a107111a16d42d3916f79ec762bf00eaa1896d0c20b4a5",
-      "adapted": false
+      "adapted": true
     },
     "inspect_cad_dialogs.ps1": {
       "sha256": "5fd2699242fd4478953a6f1e77fa9dda707a73098254e0664ea263c117eb201f",
@@ -387,9 +387,9 @@
       "adapted": false
     },
     "invoke_bound_cad_module.ps1": {
-      "sha256": "994601d522064ef04483f0019b691be128eccbc1e562f36ab2d651fa8531ec02",
+      "sha256": "5356cd8b11ce899ffc2626dc2a907c73a37b48363c541d052d8dd9dc04dd4eae",
       "source_sha256": "994601d522064ef04483f0019b691be128eccbc1e562f36ab2d651fa8531ec02",
-      "adapted": false
+      "adapted": true
     },
     "NativeAnnotationLayoutV1.cs": {
       "sha256": "e4d52d973ee8938c1dd46216be42bff4999f482944f7b7a565649c65e531a6c6",
@@ -397,24 +397,24 @@
       "adapted": false
     },
     "NativeAnnotationUpdateV1.cs": {
-      "sha256": "1192ab30dabcf4388297c4e5bff22f4e88ddc73bc1142279b43f6ad78f97d820",
+      "sha256": "25c28daadcaf45f156d3a180817e9e8fa950181e7cfccd79081f1b4c02b61a84",
       "source_sha256": "1192ab30dabcf4388297c4e5bff22f4e88ddc73bc1142279b43f6ad78f97d820",
-      "adapted": false
+      "adapted": true
     },
     "NativeBlockEndpointMoveV1.cs": {
-      "sha256": "9e0381689ee8360b50ca7cbcd31ee2f7435933b56d95b76cdababb72e50a548b",
+      "sha256": "d313432e2eb1d2ce08e2ca6a8be8a6df0099cb58bbd345c9825dbf6b57d1de4d",
       "source_sha256": "9e0381689ee8360b50ca7cbcd31ee2f7435933b56d95b76cdababb72e50a548b",
-      "adapted": false
+      "adapted": true
     },
     "NativeComposingTextV1.cs": {
-      "sha256": "dbd669df3421d7220a8f6084f511404625d48fad9b0baafa8ea16777cf2f2c33",
+      "sha256": "b851257ca1b6e18f4b2a7fa8b6fc693c446a243448d4e6cc1dccf4a07b689d57",
       "source_sha256": "dbd669df3421d7220a8f6084f511404625d48fad9b0baafa8ea16777cf2f2c33",
-      "adapted": false
+      "adapted": true
     },
     "NativeCoordCreateV1.cs": {
-      "sha256": "c104bde2c50eb6bb93be080e8834f120d7661462d158017ad5bb2285f30015f2",
+      "sha256": "67b8e707be9d781f79dfca7b6b3b380aed3c198aebdf63823a269e72eb059828",
       "source_sha256": "c104bde2c50eb6bb93be080e8834f120d7661462d158017ad5bb2285f30015f2",
-      "adapted": false
+      "adapted": true
     },
     "NativeCoordUpdateV1.cs": {
       "sha256": "d93a3ab897805fa760acc472f58a35384c16266d543b4fb55c269c87b72e5336",
@@ -422,9 +422,9 @@
       "adapted": false
     },
     "NativeDbTextFormatTestsV1.cs": {
-      "sha256": "1d03db1ebf41923b604729f78909d8a7a31754dad4e8b5374ba33ea399b7ff5f",
+      "sha256": "29303870a66db673657793f33631b19c819616e989a1587e8bcb56434bd71b34",
       "source_sha256": "1d03db1ebf41923b604729f78909d8a7a31754dad4e8b5374ba33ea399b7ff5f",
-      "adapted": false
+      "adapted": true
     },
     "NativeDbTextFormatV1.cs": {
       "sha256": "252f06d5cb7edca06e58842e92871cb9d06be219579020b78eeefc177373dc19",
@@ -447,9 +447,9 @@
       "adapted": false
     },
     "NativeDimensionEndpointTestV2.cs": {
-      "sha256": "e137094222b22932651317f9cd6c5dca2d7092aa68e9bd632ba99b8fc6bb342e",
+      "sha256": "df8dbc11e42ea4c6dd1351094c7e504d9705d33640032285fe7133a4c7a523bb",
       "source_sha256": "e137094222b22932651317f9cd6c5dca2d7092aa68e9bd632ba99b8fc6bb342e",
-      "adapted": false
+      "adapted": true
     },
     "NativeDimensionRecoveryV1.cs": {
       "sha256": "0b8f40ae98348b4686e51398cb3cb20d8459fbcda599373d73e81dde3441fba6",
@@ -477,14 +477,14 @@
       "adapted": false
     },
     "NativeDocumentSwitchV1.cs": {
-      "sha256": "2178cb900ffb23bcc30677fb5f4fa57edaef4c82e49742f8901914b637dbfe59",
+      "sha256": "08cd9e8af334ebc8fd0f28309253e65a15b808f8a7f5266d4c9cbe32b2da0572",
       "source_sha256": "2178cb900ffb23bcc30677fb5f4fa57edaef4c82e49742f8901914b637dbfe59",
-      "adapted": false
+      "adapted": true
     },
     "NativeFrameSpaceCopyV1.cs": {
-      "sha256": "6ee8a1aacffeaa0a302add08b3bea4d3327b6fb41e1b1b7b6b554ef9d671988f",
+      "sha256": "2326555e676300be3afac5750c7ef03ee5c004d2eb06f23c102ce9b257ec1694",
       "source_sha256": "6ee8a1aacffeaa0a302add08b3bea4d3327b6fb41e1b1b7b6b554ef9d671988f",
-      "adapted": false
+      "adapted": true
     },
     "NativeGeometryReadV1.cs": {
       "sha256": "622e294f5d2669b819edd3f9cc8da7d9b7c2ffb361f7a2103fd56fade9ae2420",
@@ -492,9 +492,9 @@
       "adapted": false
     },
     "NativeGroundcoverCreateV1.cs": {
-      "sha256": "b41ed4f9423eaef114775da8831e68688e2b311abf01f795030aa926d812e69f",
+      "sha256": "7dab9123f1882101b554ed244392abbcc26140cb2b327233385a4c800dc42d64",
       "source_sha256": "b41ed4f9423eaef114775da8831e68688e2b311abf01f795030aa926d812e69f",
-      "adapted": false
+      "adapted": true
     },
     "NativeHatchSplitV1.cs": {
       "sha256": "221ea4f387ea7358a5e815772a9cc9cea9a291f4bc1cf3819aa2e534f018c966",
@@ -507,9 +507,9 @@
       "adapted": false
     },
     "NativeImageRepathV1.cs": {
-      "sha256": "b31037df537d5920eab390336cb56551864792ef582edc3f1e2afbceb0c98a23",
+      "sha256": "a13299c984bf747f77f4888622469051f74c992604fc86157c8032fc52594d12",
       "source_sha256": "b31037df537d5920eab390336cb56551864792ef582edc3f1e2afbceb0c98a23",
-      "adapted": false
+      "adapted": true
     },
     "NativeImportLayerDiagnosticV1.cs": {
       "sha256": "d1e97f6697cb6b80422df88b4e19707b0a7a7272f680b9acb6a80952bc0c1d35",
@@ -517,19 +517,19 @@
       "adapted": false
     },
     "NativeLayoutDeleteV1.cs": {
-      "sha256": "6d058e84900a6c813988fe1e5f5362f3c30bb11a580bb02ec7d5bfcec7d500da",
+      "sha256": "dd0b9bff8e9d7e884a6ae4150d5e59b4e229fcd56f6e7d5f205832d5579dead2",
       "source_sha256": "6d058e84900a6c813988fe1e5f5362f3c30bb11a580bb02ec7d5bfcec7d500da",
-      "adapted": false
+      "adapted": true
     },
     "NativeLayoutOpsV1.cs": {
-      "sha256": "645e93c6c20bb915cdfb8e76d3be87ecac750243b9c6ac4e99b0c0e77fc6356f",
+      "sha256": "e48e9416f0b2fea28b8422a8f48a71453150625f1a0acfe2839e55b010a2ba4b",
       "source_sha256": "645e93c6c20bb915cdfb8e76d3be87ecac750243b9c6ac4e99b0c0e77fc6356f",
-      "adapted": false
+      "adapted": true
     },
     "NativeLinearDimensionCreateV1.cs": {
-      "sha256": "d0e1fc865fb639c561bcfd54912638ac2b8b2b5cc0bac938863fc80d6c2d9d3e",
+      "sha256": "bc965c291e6f95d57ccde3cd277bfd699c127888ee4d1f0228e2317a92d4c7ba",
       "source_sha256": "d0e1fc865fb639c561bcfd54912638ac2b8b2b5cc0bac938863fc80d6c2d9d3e",
-      "adapted": false
+      "adapted": true
     },
     "NativeLinearDimensionDiagnosticV1.cs": {
       "sha256": "356c1383142e179d75aeac64d0f587b337d09ddebf3dbf0e3eb7676634ef6d1f",
@@ -537,12 +537,12 @@
       "adapted": false
     },
     "NativeLinearDimensionPartialRecoveryV1.cs": {
-      "sha256": "1f7423d7cda891bcb224ca49fb4026d462869aa450407c921b00c80fb0893117",
+      "sha256": "c7fa09f9c1e894d1c2bdfe6b6bd72fade331f95e13e57381deda97131c82e77a",
       "source_sha256": "1f7423d7cda891bcb224ca49fb4026d462869aa450407c921b00c80fb0893117",
-      "adapted": false
+      "adapted": true
     },
     "NativeModelBlockMoveV1.cs": {
-      "sha256": "b327d40eedab2c11abf0f62e2106186c1d0c7ed96bda3ca1cd0e81108cbe3a62",
+      "sha256": "b929f47b6ccabd6c59267bf126f51a8024103d73122bfe603f70d326be25e941",
       "source_sha256": "dbb1dffeb19a0d1235c87144295277456fcbfd7e7c1bedf6d047bc35b2f518d5",
       "adapted": true
     },
@@ -552,14 +552,14 @@
       "adapted": false
     },
     "NativeModelRootsCopyV1.cs": {
-      "sha256": "6d8488ba3bd3df0a75ad36e4d02e7cd4484e1ad82f72929d620313718ab97966",
+      "sha256": "bac8b7f86dbf36616f43bdd0a13f8768fa1c08fcb884d4162d04f96b07f39510",
       "source_sha256": "6d8488ba3bd3df0a75ad36e4d02e7cd4484e1ad82f72929d620313718ab97966",
-      "adapted": false
+      "adapted": true
     },
     "NativeModelRootsScaledCopyV1.cs": {
-      "sha256": "c2f85dcb2dafc7c0752e3cd0f6d3e971320f9b78f7db3be3b4824660806ee134",
+      "sha256": "4d78607b46c13948f1156c05ac11ee5f03244ed1af19cde39c386013c61db710",
       "source_sha256": "c2f85dcb2dafc7c0752e3cd0f6d3e971320f9b78f7db3be3b4824660806ee134",
-      "adapted": false
+      "adapted": true
     },
     "NativeNestedXrefDiagnosticV1.cs": {
       "sha256": "746479aa45e936f8f9a919b437879586fbc51031199642a03577e1902d3480d5",
@@ -572,9 +572,9 @@
       "adapted": false
     },
     "NativePaperIndexCreateV1.cs": {
-      "sha256": "09f76da238bac2710e045307e09959342e92951baf353f1f9e6002a1e75a8c7d",
+      "sha256": "040bae41e89e59c8c9243904430b58192f0ccb6860752e8c748d5f23b4dd752a",
       "source_sha256": "09f76da238bac2710e045307e09959342e92951baf353f1f9e6002a1e75a8c7d",
-      "adapted": false
+      "adapted": true
     },
     "NativePaperLeadersCopyV1.cs": {
       "sha256": "863de4555348fb8efb69a7ab51753d211a8a72f55db7ce69d0d1d1757b0c15b4",
@@ -582,17 +582,17 @@
       "adapted": false
     },
     "NativePaperPatchV1.cs": {
-      "sha256": "45ed54295d33493bccf474fa17e9158762d22bde563282d7077619c018409f24",
+      "sha256": "a5826cbd6a71a1345d4bc58552ef5a2a98b001dccf3bd68ffd5dfc51fca5f888",
       "source_sha256": "45ed54295d33493bccf474fa17e9158762d22bde563282d7077619c018409f24",
-      "adapted": false
+      "adapted": true
     },
     "NativePaperRootsCopyV1.cs": {
-      "sha256": "0bda75962e2baaf08db2b7ecd408cea816dff53fb0df9cdb080676b23394e5f1",
+      "sha256": "52f4d483811533edd0a7ea54a03a06e0310badc9aa6d31378611bddbeedb403d",
       "source_sha256": "0bda75962e2baaf08db2b7ecd408cea816dff53fb0df9cdb080676b23394e5f1",
-      "adapted": false
+      "adapted": true
     },
     "NativePaperTransferTestsV1.cs": {
-      "sha256": "c5252d22a26038e6a49857b183f3e1d51a7c9363c9be8a411be0cf06cad58cf9",
+      "sha256": "cd2d492c9cbc8cc876f9340e65b0239fbf1991c952a18e496f9e50aee88136e2",
       "source_sha256": "08a89bd37ac9eb8012e0fff958b12c4cb82ea1e27a6877bfbc5d58c5a3f39b54",
       "adapted": true
     },
@@ -617,9 +617,9 @@
       "adapted": false
     },
     "NativeSharedBlockTextV1.cs": {
-      "sha256": "1b843119bb6d12be9c110a44e809acddaa8e9f4d448e3fb410a5df8421a6b459",
+      "sha256": "f43bbdb9018faaf8cfabbb716fc612d32a30753c5de6ee5aba0908dae4c65dcc",
       "source_sha256": "1b843119bb6d12be9c110a44e809acddaa8e9f4d448e3fb410a5df8421a6b459",
-      "adapted": false
+      "adapted": true
     },
     "NativeSourceRegisterV1.cs": {
       "sha256": "24d79a9d360ff279480bb0bc020e99d74d2cc723e05b8380035e9bce7ec91a3f",
@@ -627,9 +627,9 @@
       "adapted": false
     },
     "NativeTableExpandV1.cs": {
-      "sha256": "15e8a6611ec0d216f481a1efdd5e54d471c89aa5a0f407fed44176e48d3f809a",
+      "sha256": "a43f02c90b6ea44ece8640c3f918d4bde066a594ff456dd9bbbb0e7cb4e04bfc",
       "source_sha256": "15e8a6611ec0d216f481a1efdd5e54d471c89aa5a0f407fed44176e48d3f809a",
-      "adapted": false
+      "adapted": true
     },
     "NativeTableOutlineV1.cs": {
       "sha256": "18a4e00f4f2b4f5c2ec644d8f819073bd7ab5fe45d787aa843fd800e7bc43cf3",
@@ -637,24 +637,24 @@
       "adapted": false
     },
     "NativeTablePatchV1.cs": {
-      "sha256": "f60e5ef04b3f57de853b5ae4a5d9ddc089a5659ffde2f20154192eb34bce4612",
+      "sha256": "43186b5bfdefa80855d9c3e8820b8108278ddd16a7f3d8698e8a19ffed3a9277",
       "source_sha256": "f60e5ef04b3f57de853b5ae4a5d9ddc089a5659ffde2f20154192eb34bce4612",
-      "adapted": false
+      "adapted": true
     },
     "NativeTableReadFormatTestsV1.cs": {
-      "sha256": "66d173e9423a8e9834cdf985ef431369054f946c0bb0070bbdf10142c814e505",
+      "sha256": "6fae79f99cd039596790ce4c2c306c1e2b4f057507a095d99d99a99f1b81b1d8",
       "source_sha256": "66d173e9423a8e9834cdf985ef431369054f946c0bb0070bbdf10142c814e505",
-      "adapted": false
+      "adapted": true
     },
     "NativeTableRowsMoveV1.cs": {
-      "sha256": "c3df0a522fc8ee41616f76c330fc46afd3902ee21675daa03354bfe22a48ca60",
+      "sha256": "18ef9a3171ce048c9838d22f04da2045b749b1aae44f231ab3fde41fe41f04cb",
       "source_sha256": "c3df0a522fc8ee41616f76c330fc46afd3902ee21675daa03354bfe22a48ca60",
-      "adapted": false
+      "adapted": true
     },
     "NativeTDbTextTestsV1.cs": {
-      "sha256": "2917ca2c16178b9da31eca9635518a00c8bbe0755fe09469098ea863f831c518",
+      "sha256": "f68800b1aa46ed87db6b9ea79dcbfa81f93110710ca57c9b87ebd86949939960",
       "source_sha256": "2917ca2c16178b9da31eca9635518a00c8bbe0755fe09469098ea863f831c518",
-      "adapted": false
+      "adapted": true
     },
     "NativeTDbTextV1.cs": {
       "sha256": "572b05fcc635d1ec238d808eb6bad0b074b58c2540063fb5cae5e89fbd2ec7d0",
@@ -662,9 +662,9 @@
       "adapted": false
     },
     "NativeTextFormatV1.cs": {
-      "sha256": "f2c16c7fba81171e72efb47f83f131796a20d806b0847ccc1a4a4e72fedd62a2",
+      "sha256": "56ce7bb241bf0ee7b154cbfecbe27439e3bc1c8207bc65243db9b2a344245e6a",
       "source_sha256": "f2c16c7fba81171e72efb47f83f131796a20d806b0847ccc1a4a4e72fedd62a2",
-      "adapted": false
+      "adapted": true
     },
     "NativeTextStylesV1.cs": {
       "sha256": "f3085f09156e2981778e190c5f17d4b308791641b9bad3c21c7d7b17af57ac8e",
@@ -687,29 +687,29 @@
       "adapted": false
     },
     "NativeViewV1.cs": {
-      "sha256": "2c15a1cd097cf92a79018340c914bb1d0c123e6a5932e50110a7ed822f7f0228",
+      "sha256": "4d5f11fd8cecfc7592c1d9518647c2e9f6b52a20f1fb90b05799ee1e196b99bb",
       "source_sha256": "2c15a1cd097cf92a79018340c914bb1d0c123e6a5932e50110a7ed822f7f0228",
-      "adapted": false
+      "adapted": true
     },
     "NativeXrefAttachDiagnosticV1.cs": {
-      "sha256": "45f770565ca95f00e170c4870552474d145481060279480257f1cd766ddb125f",
+      "sha256": "23996aaae0c2e6301193ba77a5dd839b3f25e43afbef86a6dc8ea034c80ca29c",
       "source_sha256": "45f770565ca95f00e170c4870552474d145481060279480257f1cd766ddb125f",
-      "adapted": false
+      "adapted": true
     },
     "NativeXrefAttachV1.cs": {
-      "sha256": "e7519859eb9ce7a2cd357c0a5dc912ceb537af06f35bff5844fd1faf4ca3c5b7",
+      "sha256": "cba4307d59e66a53369e7298f58f9faec2e8f6ee0553551b569299febc337003",
       "source_sha256": "e7519859eb9ce7a2cd357c0a5dc912ceb537af06f35bff5844fd1faf4ca3c5b7",
-      "adapted": false
+      "adapted": true
     },
     "NativeXrefBindTestV1.cs": {
-      "sha256": "9fcead3b3caba0e725d03f6a31aea97ea277ebcf798e979dd84f2235ffff9ebd",
+      "sha256": "3e30899a72d1d749be3532333125abe211985e2f69504df0a2d22f04523a2274",
       "source_sha256": "9fcead3b3caba0e725d03f6a31aea97ea277ebcf798e979dd84f2235ffff9ebd",
-      "adapted": false
+      "adapted": true
     },
     "NativeXrefBindV1.cs": {
-      "sha256": "b620374e85e1c9b97b3a84a00d4ffc6937aa52a0e7839ece761f7ede09216c51",
+      "sha256": "c568ed4bf1ab67273f81bca38f849e606ce9785478eb27aa44978a5d7431118c",
       "source_sha256": "b620374e85e1c9b97b3a84a00d4ffc6937aa52a0e7839ece761f7ede09216c51",
-      "adapted": false
+      "adapted": true
     },
     "NativeXrefDiagnosticsV1.cs": {
       "sha256": "414f76ae11717c6a93afa426eaf549ea99929d6e23c52951bc93ae917074f008",
@@ -722,14 +722,14 @@
       "adapted": false
     },
     "PaperEntitiesTestsV1.cs": {
-      "sha256": "9a20da72289fd1f3ca62063976da3eef007190d8b745af95a2d626b20a5ecf0a",
+      "sha256": "1b253dfb06cc71bbe0a4e62e51317178f99ca0037573fcba47539190ec893603",
       "source_sha256": "9a20da72289fd1f3ca62063976da3eef007190d8b745af95a2d626b20a5ecf0a",
-      "adapted": false
+      "adapted": true
     },
     "PaperGroundcoverTestsV1.cs": {
-      "sha256": "7cc1e60f17b309afe36044d7b48e40f49104ecddcc7a54bc937fe3ee94690ccd",
+      "sha256": "3341bfab00f0ac1e6e3c56bba1bce5dc1d8b850dcd4a60f9ad2792b5b18aa389",
       "source_sha256": "7cc1e60f17b309afe36044d7b48e40f49104ecddcc7a54bc937fe3ee94690ccd",
-      "adapted": false
+      "adapted": true
     },
     "PaperTransformOpsV1.cs": {
       "sha256": "6242d5963452b5af6d5e8717e57c8e75c4cee68f8dcc900d245b009abd243e2d",
@@ -742,9 +742,9 @@
       "adapted": false
     },
     "PaperTransformTestsV1.cs": {
-      "sha256": "34655f4b242c29d9c03e4f24418e779ae058c7f57943e932e1a9c2077a6ca9b8",
+      "sha256": "184514b2612825e1c888b06b56d8941a49b341ecb7093d72346cfccb85fe0694",
       "source_sha256": "34655f4b242c29d9c03e4f24418e779ae058c7f57943e932e1a9c2077a6ca9b8",
-      "adapted": false
+      "adapted": true
     },
     "PaperViewportWindowCompareV1.cs": {
       "sha256": "4b02cb18808a103156c3cc133107c716c07eabb120d1b28d10cecf74263b3228",
@@ -752,19 +752,19 @@
       "adapted": false
     },
     "PlantLayerSplitV1.cs": {
-      "sha256": "9bdbee3cbf78873d872d631eb320847fea9d72a2d01695e1bfb08c6dc9535460",
+      "sha256": "e3b492dd3439bad5f46ff2da477188d3bcec67a1ab392a751da0397119f12a31",
       "source_sha256": "9bdbee3cbf78873d872d631eb320847fea9d72a2d01695e1bfb08c6dc9535460",
-      "adapted": false
+      "adapted": true
     },
     "PolylineEndpointTestsV1.cs": {
-      "sha256": "0244deecf1b9c70a3411094f0452b451f8757074f85db212a04fcff4b35fbbe0",
+      "sha256": "7c1beb53d6fe5e3c7fa9f10961b694982d2b85c6b1bf31d022fdaaae764df530",
       "source_sha256": "0244deecf1b9c70a3411094f0452b451f8757074f85db212a04fcff4b35fbbe0",
-      "adapted": false
+      "adapted": true
     },
     "PolylineGeometryTestsV1.cs": {
-      "sha256": "f4ff20da5cf9c05a6112628b0768dc8fdc755cf412bd82ed71862969ed225bff",
+      "sha256": "35a21fe236efa5f709af6333d76394a5b089cf4487d91960ba5050f172197a9a",
       "source_sha256": "f4ff20da5cf9c05a6112628b0768dc8fdc755cf412bd82ed71862969ed225bff",
-      "adapted": false
+      "adapted": true
     },
     "PolylineGeometryV1.cs": {
       "sha256": "613050cab1a1b6d73c179b41e95d3334376cd26e5da6df381fb127799c258320",
@@ -772,19 +772,19 @@
       "adapted": false
     },
     "PresentationPatchV1.cs": {
-      "sha256": "bb8b408fa76f9d12b566388c6e3997ab8a21600dc6df7617ebc13d3c02d6245d",
+      "sha256": "ce033143646a41108c82f616b8ec4bde9547cb2e5eb22208c741cb8c03b4d99d",
       "source_sha256": "bb8b408fa76f9d12b566388c6e3997ab8a21600dc6df7617ebc13d3c02d6245d",
-      "adapted": false
+      "adapted": true
     },
     "PresentationTestsV1.cs": {
-      "sha256": "b5ac943d0468a969fdc3c1168f9cc6fa6e3c8d7c0d2c0df9a5e021ef86bd29c6",
+      "sha256": "a7a6f9162f41695936393b608255ebe41eeffa428e6f7ffbc6f6ff167af916ce",
       "source_sha256": "b5ac943d0468a969fdc3c1168f9cc6fa6e3c8d7c0d2c0df9a5e021ef86bd29c6",
-      "adapted": false
+      "adapted": true
     },
     "read_cad_layers.ps1": {
-      "sha256": "83233969be91f3be142d135044524e55720b3c631ec382733489862945478cdf",
+      "sha256": "f44f1cf891e163e5173d54a9353e0ed9b16b579454844c788e9f94b565cd044c",
       "source_sha256": "83233969be91f3be142d135044524e55720b3c631ec382733489862945478cdf",
-      "adapted": false
+      "adapted": true
     },
     "README.md": {
       "sha256": "81b170ba13037216bfb2782e0a3da39e18b7b6c6f66c8633a23a18b8b07519cf",
@@ -792,9 +792,9 @@
       "adapted": true
     },
     "recover_cad_checkpoint.py": {
-      "sha256": "0aa10968d371cf51d93b27252639bc96aeff522da9aede9882878ec2e0bf292e",
+      "sha256": "daac9aa043f61a0016e5072aa9fc9641e6802f73a4bdeb3fe4c02d05ff1b9e62",
       "source_sha256": "0aa10968d371cf51d93b27252639bc96aeff522da9aede9882878ec2e0bf292e",
-      "adapted": false
+      "adapted": true
     },
     "recover_cad_paper_checkpoint.py": {
       "sha256": "9083ce5223fa737158db0f58f998fb8c375625dbef9e83e138ae2a8429073660",
@@ -842,9 +842,9 @@
       "adapted": false
     },
     "SafeCadSessionLifecycleV42.cs": {
-      "sha256": "b2363fe934cd4f52160696e53d71ee5b1ef371e932084650abde9e50319f6bf9",
+      "sha256": "b07102b0e117ea33eb2733960d30085b6554e85fbb4309198eeb6ab243e565d3",
       "source_sha256": "b2363fe934cd4f52160696e53d71ee5b1ef371e932084650abde9e50319f6bf9",
-      "adapted": false
+      "adapted": true
     },
     "Session客户端说明.md": {
       "sha256": "8fdda5ca018dbc2c850f735d7257c271d607af803b2f60ff7c9878f57e4673eb",
@@ -852,9 +852,9 @@
       "adapted": true
     },
     "start_cad_module.ps1": {
-      "sha256": "193fe6fabf2d8e37988c7d676b9b391ed3e7da52a5e32f1954449e1dca4a31be",
+      "sha256": "c2b9d1731e6cfaf8ff5299c5de0bf87251d41c6a9b9986316c774810df6c0dfe",
       "source_sha256": "193fe6fabf2d8e37988c7d676b9b391ed3e7da52a5e32f1954449e1dca4a31be",
-      "adapted": false
+      "adapted": true
     },
     "test_bound_cad_edits.py": {
       "sha256": "756ee0983e214e1412f32dd50fb02ef2c052cda6a52896e3b4a4f734d02443d0",
@@ -862,9 +862,9 @@
       "adapted": true
     },
     "test_cad_components.py": {
-      "sha256": "e7b006ef1dc91e4cf5a7a839793e38ab2d32f032445e160425162ca082d5330d",
+      "sha256": "192c273eef58fa1b05d2071906d5447b018f1853cf05731d6e68423a02f3c9d7",
       "source_sha256": "e7b006ef1dc91e4cf5a7a839793e38ab2d32f032445e160425162ca082d5330d",
-      "adapted": false
+      "adapted": true
     },
     "test_cad_diagnostic.py": {
       "sha256": "82f2e5e315fb7d1ccff05908d06e1acfe65c2dae5ff705ecc9dc4d4b9532d336",
@@ -917,9 +917,9 @@
       "adapted": false
     },
     "test_delivery_lifetime.py": {
-      "sha256": "016e8116078e8c5fcb55b9d539d0ac6daf2b92169a00368cfc2ecd64d5df2f7e",
+      "sha256": "3f6d55ac8a88dc4443b31d0783139357cd0fd34cca3cb9d7eeb576e1c9ff836f",
       "source_sha256": "016e8116078e8c5fcb55b9d539d0ac6daf2b92169a00368cfc2ecd64d5df2f7e",
-      "adapted": false
+      "adapted": true
     },
     "test_dimension_rollback.py": {
       "sha256": "e7dbf66e6bac19e421d4786e518f612e62ddfb651325c519a983d7a519c72f93",
@@ -1132,9 +1132,9 @@
       "adapted": false
     },
     "V736BaseSession.cs": {
-      "sha256": "b63d63a6c2661921857b8619751957400118e912659ebc39a257f632b66781ab",
+      "sha256": "98e9bec876cec81542d7426878fcb56895a9c5626f3a068a10dc7a617546fdf5",
       "source_sha256": "b63d63a6c2661921857b8619751957400118e912659ebc39a257f632b66781ab",
-      "adapted": false
+      "adapted": true
     },
     "vendor/cad_capture_compat.ps1": {
       "sha256": "65c62c6ee3f63089d0df31fac7ba0068897df193429a529aef1acf517bc69fad",
@@ -1157,9 +1157,9 @@
       "adapted": false
     },
     "ViewportDocumentV2.cs": {
-      "sha256": "24680e5658944dc264bb07df353cf0904e31f31311c39c16673579747fca3e41",
+      "sha256": "c1c1e87f8b093b9784f6f580870263b7faaa532d153199f5b70e04ec4502cdeb",
       "source_sha256": "24680e5658944dc264bb07df353cf0904e31f31311c39c16673579747fca3e41",
-      "adapted": false
+      "adapted": true
     },
     "ViewportFreezeDispatchV1.cs": {
       "sha256": "c5c063f675001c79d470d12514f26289e19e15048eb128bd20723a2f8a074e97",
@@ -1170,6 +1170,51 @@
       "sha256": "cc10fdf5d83514e98b31782b1a9458e05bb70fcd8550e56c6efc161fe85a44a9",
       "source_sha256": "cc10fdf5d83514e98b31782b1a9458e05bb70fcd8550e56c6efc161fe85a44a9",
       "adapted": false
+    },
+    "cad_runtime/migration.py": {
+      "source_sha256": "90c0241efff85e003135d6251ce449f75b38f0a172b6268d05c92ff85e82ce80",
+      "sha256": "95687895206e0395cc27f9d06e9c2bd2c0087f3bcb362150ca57ea2aec48c0cc",
+      "adapted": true
+    },
+    "cad_runtime/release_entries.json": {
+      "source_sha256": "9b5e6aa2a2223d1231f3f359b6c5e06522113de4bfc245c3e0e6b526799e65fb",
+      "sha256": "d9e8013cb8d08ebe7ecbc5c5fde863386a634d907f121e7c9f42647ec9d79779",
+      "adapted": true
+    },
+    "host_com.ps1": {
+      "source_sha256": "05b18960001e2de148ec17ac5b4cd00bc3d2e4a30a86388033ed38171e6e097f",
+      "sha256": "05b18960001e2de148ec17ac5b4cd00bc3d2e4a30a86388033ed38171e6e097f",
+      "adapted": true
+    },
+    "MIGRATION_2018.md": {
+      "source_sha256": "cad5a1229d96f36a7044c6b401e1d49fe0fbf1ed139a07c9f25fe7259c57240b",
+      "sha256": "d53989631154ff31037a9b7e8a120f6cedc0fa8ecb2fe7174d0d027d618ceeb2",
+      "adapted": true
+    },
+    "test_host_profiles.py": {
+      "source_sha256": "e807f6500c52029d38c69b6af9c9567d5098a0dcb834d831a1a05ee9290a9871",
+      "sha256": "e807f6500c52029d38c69b6af9c9567d5098a0dcb834d831a1a05ee9290a9871",
+      "adapted": true
+    },
+    "test_receiver_migration.py": {
+      "source_sha256": "23bec24f67f7b2cda2e2f4ba57d70e0da4a58d28f3cae2a1c2c4fb103f71423c",
+      "sha256": "8b6937b3fa28f82c06a29f74fd1d37eed52b03586d805e2c03064e3af067a769",
+      "adapted": true
+    },
+    "test_receiver_inputs.py": {
+      "source_sha256": "1b0d213b0fcb752cde502d7184ec53fdb188313da9bce1d1d446b69f68a4c96f",
+      "sha256": "1b0d213b0fcb752cde502d7184ec53fdb188313da9bce1d1d446b69f68a4c96f",
+      "adapted": true
+    },
+    "CadPolylineWidths.cs": {
+      "source_sha256": "25b4ab96ad1f328802912041bf1d8fc03c2672caacf94ef6b26248d49b5e02d7",
+      "sha256": "25b4ab96ad1f328802912041bf1d8fc03c2672caacf94ef6b26248d49b5e02d7",
+      "adapted": true
+    },
+    "test_hsx_scope.py": {
+      "source_sha256": "f6b812fb2fc5fe3bbc689dabe036d5f07c4db34ad6a1fbb1df7dd35823d97fb1",
+      "sha256": "f6b812fb2fc5fe3bbc689dabe036d5f07c4db34ad6a1fbb1df7dd35823d97fb1",
+      "adapted": true
     }
   },
   "companion_scripts": {
@@ -1185,8 +1230,8 @@
   "source_snapshot": "2026-11-20-internal-candidate",
   "verification_boundaries": [
     "AutoCAD/Tianzheng 原生实机、目标机释放登记和真实图面未验证",
-    "打包源码与目标机器上的CAD 2018派生适配分开",
     "旧版本精确失败保护和不可重放约束保持",
-    "首次启动参数核对不打开CAD或DWG"
+    "首次启动参数核对不打开CAD或DWG",
+    "宿主选择和依赖探测按机器核对，业务实测按宿主及命令分别记录。"
   ]
 }

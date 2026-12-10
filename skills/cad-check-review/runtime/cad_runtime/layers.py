@@ -23,7 +23,7 @@ def read_layers(binding, request_id, names):
         manifest = {"host": binding["host"], "document": point["live_document"],
                     "saved_path": point["last_saved"], "source_sha256": point["last_sha256"],
                     "session_status": str(folder / "session_status.json"), "names": names,
-                    "receipt": str(result_path), "com_progid": "AutoCAD.Application.24"}
+                    "receipt": str(result_path)}
         if binding.get("environment"):
             manifest["com_progid"] = load_profile(binding["environment"])["com_progid"]
         if manifest_path.exists():

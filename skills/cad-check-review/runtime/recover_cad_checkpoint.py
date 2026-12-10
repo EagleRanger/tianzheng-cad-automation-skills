@@ -9,7 +9,7 @@ from cad_runtime.binding import load_binding
 from cad_runtime.storage import read,digest,atomic_new,same
 from cad_runtime.host import process_identity
 from cad_runtime.common import check
-from cad_runtime.machine import discover
+from cad_runtime.machine import discover, load_profile
 
 def stop_fatal(receipt, dialogs):
     """Protect a verified checkpoint, then stop only its fatal-error private host."""
@@ -75,7 +75,8 @@ def prepare(receipt,failed_id,destination):
     if baseline:new['references'][copied.get(str(Path(baseline).resolve())) or copy(baseline,changes['input_snapshot_sha256'])]=changes['input_snapshot_sha256']
     new['recovery_parent']={'session':str(old),'receipt':str(receipt),'receipt_sha256':digest(receipt),'failed_request':str(request),'failed_request_sha256':digest(request),'failed_request_replayed':False}
     atomic_new(destination/'base_job.json',new)
-    environment=destination/'machine.json';atomic_new(environment,discover(Path(__file__).parent))
+    environment=destination/'machine.json';atomic_new(environment,load_profile(binding["environment"]) if binding.get("environment") else
+        discover(Path(__file__).parent, acad_exe=binding["host"]["image"]))
     # Preserve exact-name recoverable saves, if any; do not scan other projects.
     protections=[]
     live_name=Path(read(old/'session_status.json')['live_document']).stem

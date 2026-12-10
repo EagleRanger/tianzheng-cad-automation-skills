@@ -6,7 +6,7 @@ public class NativeViewV1 {
  public class Host{public int pid;public long created;public string image;}
  public class Manifest{public Host host;public string request,request_sha256,loaded_dll,loaded_dll_sha256,session_dir;}
  public class Request{public string kind,job_path,job_sha256;}
- public class ViewJob{public string input,input_sha256,layout,receipt,image;public double x,y,width,height;public string[] handles;public double[] bounds;}
+ public class ViewJob{public bool polyline_widths;public string[] width_layers;public string input,input_sha256,layout,receipt,image;public double x,y,width,height;public string[] handles;public double[] bounds;}
  static readonly JavaScriptSerializer J=new JavaScriptSerializer{MaxJsonLength=50000000};static readonly BindingFlags F=BindingFlags.NonPublic|BindingFlags.Static;
  static void Need(bool b,string m){if(!b)throw new InvalidOperationException(m);}
  static object Get(Type t,string n){return t.GetField(n,F).GetValue(null);}static object Call(Type t,string n,params object[] a){return t.GetMethod(n,F).Invoke(null,a);}
@@ -20,12 +20,25 @@ public class NativeViewV1 {
   Stage(j,"NATIVE_ZOOM");using(var view=doc.Editor.GetCurrentView()){if(!paper&&(Math.Abs(view.ViewTwist)>1e-10||(view.ViewDirection.GetNormal()-Vector3d.ZAxis).Length>1e-10))doc.Editor.Command("_.PLAN","_W");doc.Editor.Command("_.ZOOM","_C",new Point3d(j.x,j.y,0),Math.Max(j.height,j.width*view.Height/view.Width));}
   Stage(j,"NATIVE_REGENALL");doc.Editor.Command("_.REGENALL");Stage(j,"NATIVE_REFRESH_COMPLETE");
  }
+ [CommandMethod("HLCADNATIVEVIEWV3",CommandFlags.Modal)]public void RunR8(){Run();}
  [CommandMethod("HLCADNATIVEVIEWV2",CommandFlags.Modal)]public void Run(){
   var a=App.DocumentManager.MdiActiveDocument.Editor.GetString(new PromptStringOptions("\nNative view manifest: "){AllowSpaces=true});if(a.Status!=PromptStatus.OK)return;Type adapter=null;ViewJob j=null;bool busy=false;
   try{var m=J.Deserialize<Manifest>(File.ReadAllText(a.StringResult.Trim('"')));var p=System.Diagnostics.Process.GetCurrentProcess();Need(p.Id==m.host.pid&&p.StartTime.ToUniversalTime().ToFileTimeUtc()==m.host.created&&Eq(p.MainModule.FileName,m.host.image),"HOST_IDENTITY");adapter=AppDomain.CurrentDomain.GetAssemblies().Select(x=>x.GetType("V736BaseSession",false)).Single(x=>x!=null);CadAdapterContractV1.Check(adapter);Need(Eq(adapter.Assembly.Location,m.loaded_dll)&&NativeGeometryReadV1.Hash(m.loaded_dll)==m.loaded_dll_sha256&&Eq((string)Get(adapter,"dir"),m.session_dir),"ADAPTER_IDENTITY");Need(!(bool)Get(adapter,"busy")&&!(bool)Get(adapter,"blocked")&&!File.Exists(Path.Combine(m.session_dir,"request.json")),"SESSION_BUSY");Need(Eq(Path.GetDirectoryName(m.request),m.session_dir)&&NativeGeometryReadV1.Hash(m.request)==m.request_sha256,"REQUEST_IDENTITY");var q=J.Deserialize<Request>(File.ReadAllText(m.request));Need(q.kind=="inspect"&&NativeGeometryReadV1.Hash(q.job_path)==q.job_sha256,"VIEW_JOB_REQUIRED");j=J.Deserialize<ViewJob>(File.ReadAllText(q.job_path));Call(adapter,"CheckLive",j.input,j.input_sha256);Call(adapter,"CheckPath",j.receipt);Need(!File.Exists(j.receipt),"VIEW_RECEIPT_EXISTS");var doc=(Document)Get(adapter,"doc");Need(doc==App.DocumentManager.MdiActiveDocument,"LIVE_DOCUMENT_CHANGED");adapter.GetField("busy",F).SetValue(null,true);busy=true;
    if(j.handles!=null)foreach(string handle in j.handles){ObjectId id;try{id=doc.Database.GetObjectId(false,new Handle(Convert.ToInt64(handle,16)),0);}catch(Autodesk.AutoCAD.Runtime.Exception ex){if(ex.ErrorStatus==ErrorStatus.UnknownHandle)throw new InvalidOperationException("READ_HANDLE_NOT_FOUND:"+handle);throw;}Need(!id.IsNull&&!id.IsErased,"READ_HANDLE_ERASED:"+handle);}
    var dict=J.Deserialize<Dictionary<string,object>>(File.ReadAllText(q.job_path));dict["image"]=null;dict["receipt"]=j.receipt+".read.json";var read=J.Deserialize(J.Serialize(dict),adapter.GetNestedType("Inspect"));Call(adapter,"InspectRegion",read);
-   if(!String.IsNullOrEmpty(j.image))Position(doc,j);Call(adapter,"CheckLive",j.input,j.input_sha256);var row=J.Deserialize<Dictionary<string,object>>(File.ReadAllText((string)dict["receipt"]));row["image"]=j.image;row["layout"]=j.layout;row["actual_layout"]=App.GetSystemVariable("CTAB");row["cvport"]=App.GetSystemVariable("CVPORT");row["view_method"]=String.IsNullOrEmpty(j.image)?"READ_ONLY_NO_VIEW_CHANGE":"NATIVE_DOCUMENT_ZOOM_REGENALL";Write(j.receipt,row);
+   if(!String.IsNullOrEmpty(j.image))Position(doc,j);Call(adapter,"CheckLive",j.input,j.input_sha256);var row=J.Deserialize<Dictionary<string,object>>(File.ReadAllText((string)dict["receipt"]));if(j.polyline_widths){
+    var filtered=new List<object>();var wanted=new HashSet<string>(j.width_layers??new string[0],StringComparer.OrdinalIgnoreCase);
+    using(var tr=doc.Database.TransactionManager.StartOpenCloseTransaction()){
+     foreach(var obj in (System.Collections.IEnumerable)row["entities"]){
+      var item=(Dictionary<string,object>)obj;string cls=(string)item["type"];
+      if(cls!="AcDbPolyline"&&cls!="AcDb2dPolyline"||wanted.Count>0&&!wanted.Contains((string)item["layer"]))continue;
+      var id=doc.Database.GetObjectId(false,new Handle(Convert.ToInt64((string)item["handle"],16)),0);
+      var e=(Entity)tr.GetObject(id,OpenMode.ForRead);item["width_info"]=CadPolylineWidths.Describe(e,tr);item.Remove("vertices");filtered.Add(item);
+     }
+    }
+    row["entities"]=filtered;row["width_record_count"]=filtered.Count;
+   }
+   row["image"]=j.image;row["layout"]=j.layout;row["actual_layout"]=App.GetSystemVariable("CTAB");row["cvport"]=App.GetSystemVariable("CVPORT");row["view_method"]=String.IsNullOrEmpty(j.image)?"READ_ONLY_NO_VIEW_CHANGE":"NATIVE_DOCUMENT_ZOOM_REGENALL";Write(j.receipt,row);
   }catch(System.Exception e){if(e is TargetInvocationException&&e.InnerException!=null)e=e.InnerException;if(j!=null&&!File.Exists(j.receipt))Write(j.receipt,new{status="REJECTED_BEFORE_WRITE",source_sha256=j.input_sha256,write_started=false,committed=false,replayed=false,emergency=(string)null,error=e.ToString()});}
   finally{if(busy)adapter.GetField("busy",F).SetValue(null,false);}
  }

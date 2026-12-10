@@ -90,7 +90,14 @@ def _candidate(owner,target,view_by_id,aim,flip=False,straight=False):
         if not leaders and owner in view_by_id[vid].get("continuations",{}) and all(part["kind"]=="chain" for part in base["parts"]):
             displays[vid]=base
             continue
-        if len(leaders)!=1 or len(leaders[0]["points"])!=len(original) or any(math.dist(p,q)>1e-6 for p,q in zip(leaders[0]["points"],native_before)):
+        def same_path(pts,expected):
+            return len(pts)==len(expected) and all(math.dist(p,q)<=1e-6 for p,q in zip(pts,expected))
+        split = len(leaders)==2 and {r.get("line_role") for r in leaders}=={"free","bearing"}
+        if split:
+            matches=all(same_path(r["points"],native_before[:-1] if r["line_role"]=="free" else native_before[-2:]) for r in leaders)
+        else:
+            matches=len(leaders)==1 and same_path(leaders[0]["points"],native_before)
+        if not matches:
             raise ValueError("Visible leader and native control roles differ")
         if base["family"]=="tree" and vid==ref:
             projected_leader=[_map(mat,pt) for pt in leader_points]
@@ -114,12 +121,17 @@ def _candidate(owner,target,view_by_id,aim,flip=False,straight=False):
         for part in base["parts"]:
             kind=part["kind"]
             if kind=="leader":
-                points=[_map(mat,pt) for pt in leader_points]
+                if split and straight and part["line_role"]=="free":continue
+                geometry=leader_points if not split else (leader_points[:-1] if part["line_role"]=="free" else leader_points[-2:])
+                points=[_map(mat,pt) for pt in geometry]
             elif kind=="text":
                 points=[_add(pt,vdelta) for pt in part["points"]]
             else:
                 points=part["points"]
-            parts.append(dict(part,points=points))
+            updated=dict(part,points=points)
+            if kind=="text" and part.get("paper_baseline"):
+                updated["paper_baseline"]=[_add(pt,vdelta) for pt in part["paper_baseline"]]
+            parts.append(updated)
         et,bt=[_map(mat,n) for n in (elbow,end)]
         if abs(et[1]-bt[1])>1e-6:return None
         sign_new=1 if bt[0]>et[0] else -1
@@ -130,6 +142,8 @@ def _candidate(owner,target,view_by_id,aim,flip=False,straight=False):
             vals=[(pt[0]-et[0])*sign for part in parts if part["kind"]=="text" for pt in part["points"]]
             if not vals or min(vals)<-1e-6 or abs(max(vals)-abs(bt[0]-et[0]))>1e-6:return None
         displays[vid]=dict(base,parts=parts)
+        if "world_leader" in base:displays[vid]["world_leader"]=leader_points
+        if "world_anchor" in base:displays[vid]["world_anchor"]=anchor
     placement=dict(handle=owner,native_space=target["native_space"],protected_anchor=anchor,
                    before=dict(text_origin=origin,elbow=old_elbow,bearing_end=old_end),
                    after=dict(text_origin=_add(origin,delta),elbow=elbow,bearing_end=end),
@@ -195,11 +209,6 @@ def _valid_choices(owner,variants,scope,views,moving):
                 expected_labels=[k for k in v["expected_labels"] if k==owner or k not in moving]))
             geometry[vid]=_elements(label)
             ink=[p for p in geometry[vid] if p[0]=="text"]
-            own_lines=[p for p in geometry[vid] if p[0]=="chain"]
-            own_lines.extend((kind,points[:-1],stroke) for kind,points,stroke in geometry[vid]
-                             if kind=="leader" and len(points)>=3)
-            if _collide(ink,own_lines,0):
-                break
             bounds=v.get("paper_clip")
             if bounds:
                 rings=_surface_geometry({"id":vid,"role":"open","rings":bounds})[2]

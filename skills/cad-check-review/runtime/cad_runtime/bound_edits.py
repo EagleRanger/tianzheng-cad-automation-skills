@@ -7,6 +7,7 @@ import subprocess,uuid,re,time
 from datetime import datetime,timezone
 from .common import check, ClientError
 from .storage import read,digest,atomic_new
+from .machine import load_profile
 
 RUNTIME=Path(__file__).resolve().parent.parent
 RELEASE=RUNTIME/'BoundCadEditsV1.release.json'
@@ -18,7 +19,7 @@ def require_entry(dll, entry):
     check(entry in commands, 'MODULE_ENTRY_NOT_FOUND: '+entry+'; available='+','.join(sorted(commands)))
     return sorted(commands)
 
-def verified_release(binding,kind=None,params=None):
+def release_path(kind=None,params=None):
     path=RUNTIME/'BaseReplaceV1.release.json' if kind=='base_replace' else (RUNTIME/'BoundViewportOpsV1.release.json' if kind in ('viewport_camera','viewport_layers') else (RUNTIME/'PresentationOpsV1.release.json' if kind in ('paper_copy','paper_note','entity_display','layer_patch') else RELEASE))
     if kind in ("native_details","viewport_details"):path=RUNTIME/"NativeDetailsV1.release.json"
     if kind=="viewport_layers":path=RUNTIME/"ViewportLayersV1.release.json"
@@ -69,15 +70,48 @@ def verified_release(binding,kind=None,params=None):
     if kind=="model_block_move":path=RUNTIME/"NativeModelBlockMoveV1.release.json"
     if kind=="model_roots_copy":path=RUNTIME/"NativeModelRootsCopyV1.release.json"
     if kind=="model_roots_copy_scaled":path=RUNTIME/"NativeModelRootsScaledCopyV1.release.json"
+    return path
+
+def supports_reuse(kind, entry):
+    reuse=kind in ('native_annotation_update','text_read','text_format','text_style_import','erase','annotation_layout','groundcover_update','groundcover_create','composing_text','composing_scale','composing_bearing','model_copy_translate','text_patch','viewport_camera','dimension_endpoints','dimension_text_move','native_details','linear_dimension_create','viewport_restore','reference_read','xref_bind','image_repath','entity_display')
+    reuse = reuse or (kind in ('xref_attach','frame_space_copy','block_endpoint_move','shared_block_text','model_block_move','model_roots_copy','model_roots_copy_scaled','paper_patch','model_import','xref_instantiate'))
+    reuse = reuse or (kind=='viewport_layers' and entry=='HLCADVIEWPORTALPHAV1')
+    return reuse
+
+
+def receiver_record(binding, route, kind):
+    if not binding.get("environment") or not kind:
+        return None
+    profile = load_profile(binding["environment"])
+    return RUNTIME / "receiver-releases" / profile["backend"] / route.stem / (kind+".json")
+
+
+def needed_display_entry(kind, params):
+    if not params:
+        return None
+    if kind=="inspect" and params.get("polyline_widths"):
+        return "HLCADNATIVEVIEWV3"
+    if kind=="entity_display":
+        old_types={"AcDbPolyline","AcDbArc","AcDbLine","AcDbHatch","TDbSymbCoord"}
+        for edit in params.get("entities",()):
+            t=edit["target"]["type"]
+            if "polyline_width" in edit or (t not in old_types and not (t=="AcDbBlockReference" and "definition" in edit)):
+                return "HLCADENTITYDISPLAYV31"
+    return None
+
+
+def verified_release(binding,kind=None,params=None):
+    path=release_path(kind,params)
+    local=receiver_record(binding,path,kind)
+    if local is not None and local.is_file():
+        path=local
     try:
         release=read(path)
     except FileNotFoundError as exc:
         raise ClientError('BOUND_RELEASE_MISSING: '+path.name) from exc
     # Reused native methods need not repeat a separate CAD-host rehearsal.
     # A compiled integration remains explicitly unverified until its real save/readback.
-    reuse=release.get('status')=='COMPILED_NATIVE_READBACK_REQUIRED' and kind in ('native_annotation_update','text_read','text_format','text_style_import','erase','annotation_layout','groundcover_update','groundcover_create','composing_text','composing_scale','composing_bearing','model_copy_translate','text_patch','viewport_camera','dimension_endpoints','dimension_text_move','native_details','linear_dimension_create','viewport_restore','reference_read','xref_bind','image_repath','entity_display')
-    reuse = reuse or (kind in ('xref_attach','frame_space_copy','block_endpoint_move','shared_block_text','model_block_move','model_roots_copy','model_roots_copy_scaled','paper_patch','model_import','xref_instantiate') and release.get('status')=='COMPILED_NATIVE_READBACK_REQUIRED')
-    reuse = reuse or (kind=='viewport_layers' and release.get('status')=='COMPILED_NATIVE_READBACK_REQUIRED' and release.get('entry')=='HLCADVIEWPORTALPHAV1')
+    reuse = release.get('status') == 'COMPILED_NATIVE_READBACK_REQUIRED' and supports_reuse(kind, release.get('entry'))
     if reuse:
         proof=release.get('reuse_evidence',{});build=release.get('build_receipt')
         check(bool(proof) and all(Path(p).is_file() and digest(p)==sha for p,sha in proof.items()),'NATIVE_REUSE_EVIDENCE_CHANGED')
@@ -92,6 +126,9 @@ def verified_release(binding,kind=None,params=None):
     else:
         check(binding['loaded_dll_sha256'] in release['compatible_adapters'],'BOUND_ADAPTER_NOT_VALIDATED')
     check(digest(release['dll'])==release['sha256'],'BOUND_MODULE_BINARY_CHANGED')
+    capability=needed_display_entry(kind,params)
+    if capability:
+        require_entry(release["dll"],capability)
     require_entry(release['dll'],release.get('entry','HLCADBOUNDAPPLYV1'))
     return release
 
@@ -100,6 +137,15 @@ def publish(binding,envelope,job_path,point,release=None):
     folder=Path(binding['session_dir']);request_id=envelope['client_request_id']
     # Archive registration is already an accepted request. Never feed an unknown
     # kind to the older idle-pump's request.json, and never replay this dispatch.
+    profile = load_profile(binding["environment"]) if binding.get("environment") else None
+    if profile:
+        check(Path(profile["acad_exe"]) == Path(binding["host"]["image"]), "BOUND_PROFILE_HOST_MISMATCH")
+        proof = Path(release["dll"]).with_suffix(".build.json")
+        if proof.is_file():
+            built = read(proof)
+            check(built.get("backend") == profile["backend"] and built.get("sha256") == release["sha256"], "BOUND_MODULE_BUILD_MISMATCH")
+        if release.get("backend"):
+            check(release["backend"] == profile["backend"], "BOUND_MODULE_BACKEND_MISMATCH")
     request=folder/('request_bound_'+uuid.uuid4().hex+'.json')
     atomic_new(request,envelope)
     manifest_path=folder/(request_id+'.dispatch.json')
@@ -109,6 +155,8 @@ def publish(binding,envelope,job_path,point,release=None):
               'source_sha256':point['last_sha256'],'saved_path':point['last_saved'],
               'dll':release['dll'],'dll_sha256':release['sha256'],
               'dispatch_receipt':str(folder/(request_id+'.dispatch.receipt.json'))}
+    if profile:
+        manifest["com_progid"] = profile["com_progid"]
     if 'entry' in release:manifest['entry']=release['entry']
     atomic_new(manifest_path,manifest)
     q=lambda s:"'"+str(s).replace("'","''")+"'"

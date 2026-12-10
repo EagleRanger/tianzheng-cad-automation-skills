@@ -220,7 +220,7 @@ public class BaseReplaceV3 {
    using(var source=new Database(false,true))using(var dest=new Database(false,true)){
     source.ReadDwgFile(job.source,FileOpenMode.OpenForReadAndAllShare,true,null);source.CloseInput(true);source.ResolveXrefs(false,false);
     dest.ReadDwgFile(job.input,FileOpenMode.OpenForReadAndAllShare,true,null);dest.CloseInput(true);dest.ResolveXrefs(false,false);
-    HostApplicationServices.WorkingDatabase=dest;result=Apply(source,dest,job);HostApplicationServices.WorkingDatabase=previous;dest.SaveAs(job.output,DwgVersion.AC1032);
+    HostApplicationServices.WorkingDatabase=dest;result=Apply(source,dest,job);HostApplicationServices.WorkingDatabase=previous;dest.SaveAs(job.output,DwgVersion.Current);
    }
    using(var reopened=new Database(false,true)){
     reopened.ReadDwgFile(job.output,FileOpenMode.OpenForReadAndAllShare,true,null);reopened.CloseInput(true);HostApplicationServices.WorkingDatabase=reopened;
@@ -232,7 +232,7 @@ public class BaseReplaceV3 {
  static object Field(Type t,string n){return t.GetField(n,BF).GetValue(null);}static void Set(Type t,string n,object v){t.GetField(n,BF).SetValue(null,v);}static object Call(Type t,string n,params object[] args){return t.GetMethod(n,BF).Invoke(null,args);}
  static void ActivateImportedCandidate(Type adapter,Job job,Result result,string candidateHash){
   var old=(Document)Field(adapter,"doc");string protection=job.output+".pre_replace.dwg",receipt=job.receipt+".switch.json";Need(!File.Exists(protection)&&!File.Exists(receipt),"IMPORT_ACTIVATION_OUTPUT_EXISTS");
-  using(old.LockDocument())old.Database.SaveAs(protection,DwgVersion.AC1032);Call(adapter,"VerifyDwg",protection);var approved=(Dictionary<string,string>)Field(adapter,"approved");string ph=Hash(protection);approved[Path.GetFullPath(protection)]=ph;
+  using(old.LockDocument())old.Database.SaveAs(protection,DwgVersion.Current);Call(adapter,"VerifyDwg",protection);var approved=(Dictionary<string,string>)Field(adapter,"approved");string ph=Hash(protection);approved[Path.GetFullPath(protection)]=ph;
   var roles=(HashSet<string>)Field(adapter,"gardenPaths");if(roles.Contains(Path.GetFullPath(job.input))){roles.Add(Path.GetFullPath(protection));roles.Add(Path.GetFullPath(job.output));}
   Write(receipt,new{status="CURRENT_SAVED_BEFORE_SWITCH",source=old.Name,saved=protection,sha256=ph,next=job.output,pid=System.Diagnostics.Process.GetCurrentProcess().Id});
   old.CloseAndDiscard();Set(adapter,"doc",null);var doc=App.DocumentManager.Open(job.output,false);App.DocumentManager.MdiActiveDocument=doc;HostApplicationServices.WorkingDatabase=doc.Database;
@@ -260,7 +260,7 @@ public class BaseReplaceV3 {
    var buildJob=J.Deserialize<Job>(J.Serialize(job));
    if(Convert.ToInt32(App.GetSystemVariable("DBMOD"))!=0){
     string protection=job.output+".input.dwg";Need(!File.Exists(protection),"INPUT_PROTECTION_EXISTS");
-    var live=(Document)Field(adapter,"doc");using(live.LockDocument())live.Database.SaveAs(protection,DwgVersion.AC1032);
+    var live=(Document)Field(adapter,"doc");using(live.LockDocument())live.Database.SaveAs(protection,DwgVersion.Current);
     Call(adapter,"VerifyDwg",protection);buildJob.input=protection;buildJob.input_sha256=Hash(protection);approved[Path.GetFullPath(protection)]=buildJob.input_sha256;
    }
    if(job.preserve_layer_names){var live=(Document)Field(adapter,"doc");using(live.LockDocument())buildJob.protected_text_signatures=NativeProtectedTextV1.Capture(live.Database,job.protected_targets.Select(x=>x.handle));}

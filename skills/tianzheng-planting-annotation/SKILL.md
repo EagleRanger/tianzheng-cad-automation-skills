@@ -12,7 +12,7 @@ description: 在AutoCAD或天正中批改和核对绿化种植标注，按乔木
 
 绿化标注选位、写前和保存后逐幅核查均用[文字优先草坪或空地，引线与承托可跨园路和铺装](<../cad-check-review/references/joint-annotation-layout.md#绿化引出文字优先落草坪和空地>)。
 
-先读当前项目唯一要求和最新纠正，再按实际对象进入专用Skill；不要在本入口另造标注算法。
+按本次对象读下表的专项。批量落图先用 CAD 总入口 `cad.py planting write 作业.json` 校实际载荷；另存后用 `cad.py planting saved 作业.json --readback 原生读回.json --dwg 保存稿.dwg` 核受影响图幅。乔木查组端与同幅邻注，PA 查真锚、扭转后的实际字向和母样，地被重划核原范围内未舍入净量。[作业格式与原生提交](references/planting-batch.md)。
 
 | 当前对象 | 必读入口 |
 |---|---|

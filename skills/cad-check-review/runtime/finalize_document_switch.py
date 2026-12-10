@@ -16,7 +16,7 @@ def prepare(dispatch,build,name,absent):
           and absent in job['required_layers'] and 'EXPECTED_LAYER_MISSING:'+absent in failed['error'], 'EXACT_LAYER_ASSERTION_FAILURE')
     check(saved['status']=='CURRENT_SAVED_BEFORE_SWITCH' and digest(job['save_path'])==saved['sha256'], 'PROTECTED_SAVE_CHANGED')
     b=read(build);check(digest(b['dll'])==b['sha256'],'RECOVERY_BUILD_CHANGED')
-    dll=Path(discover(ROOT)['trusted_dll_dir'])/('HLSwitchFinish_'+b['sha256'][:12]+'.dll')
+    dll=Path(discover(ROOT, acad_exe=old["host"]["image"])['trusted_dll_dir'])/('HLSwitchFinish_'+b['sha256'][:12]+'.dll')
     if not dll.exists():shutil.copyfile(b['dll'],dll)
     check(digest(dll)==b['sha256'],'RECOVERY_DLL_CHANGED')
     m={**old,'document':job['next_path'],'dll':str(dll),'dll_sha256':b['sha256'],

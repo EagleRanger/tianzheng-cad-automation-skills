@@ -15,7 +15,7 @@ def prepare(dispatch,build,name,diagnostic=None):
  check(failure.get('stage')=='live_readback' and failure.get('status')=='BOUND_MODULE_FAILED' and 'LOCAL_ROOTS_OR_LAYOUTS_CHANGED' in failure.get('error',''),'EXACT_ATTACH_FAILURE_REQUIRED')
  check(process_identity(old['host']['pid'])==old['host'],'HOST_IDENTITY_CHANGED')
  b=read(build);check(digest(b['dll'])==b['sha256'],'BUILD_CHANGED');entry='HLCADXREFATTACHRECOVERV1' if diagnostic else 'HLCADXREFATTACHDIAGV1';require_entry(b['dll'],entry)
- dll=Path(discover(ROOT)['trusted_dll_dir'])/('HLXrefDiag_'+b['sha256'][:12]+'.dll')
+ dll=Path(discover(ROOT, acad_exe=old["host"]["image"])['trusted_dll_dir'])/('HLXrefDiag_'+b['sha256'][:12]+'.dll')
  if not dll.exists():
   with dll.open('xb') as f:f.write(Path(b['dll']).read_bytes())
  check(digest(dll)==b['sha256'],'TRUSTED_DLL_CHANGED')

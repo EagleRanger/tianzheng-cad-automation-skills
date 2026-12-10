@@ -20,6 +20,7 @@ class Part:
     stroke: float
     family: str
     holes: tuple = ()
+    ink_segments: tuple = ()
 
 
 def _point(p):
@@ -64,7 +65,22 @@ def part(raw, family=""):
         holes = tuple(tuple(map(_point,ring)) for ring in raw.get("holes", ()))
         if any(len(ring) < 3 for ring in holes) or holes and kind != "planting_exclusion":
             raise ValueError("Unenrolled island geometry")
-    return Part(kind,points,circle,bounds,width,raw.get("family",family),holes)
+    ink=()
+    if "paths_mm" in raw:
+        if (kind!="text" or raw.get("ink_source") not in {"plotted_strokes","native_display_strokes"}
+                or not raw.get("handle") or not raw.get("view") or raw.get("ink_complete") is not True):
+            raise ValueError("字形笔画须绑定完整同幅原生显示或实印对象")
+        paths=[tuple(_point(p) for p in path) for path in raw["paths_mm"]]
+        if not paths or any(len(path)<2 for path in paths):
+            raise ValueError("完整字形缺笔画")
+        ink=tuple((p,q) for path in paths for p,q in zip(path,path[1:]))
+        extent=_bounds(tuple(p for path in paths for p in path))
+        if any(lo < original-1e-7 for lo,original in zip(extent[:2],bounds[:2])) or any(
+                hi > original+1e-7 for hi,original in zip(extent[2:],bounds[2:])):
+            raise ValueError("字形笔画与本幅字框坐标不符")
+        width=raw["stroke_width_mm"]
+        if not math.isfinite(width) or width<0:raise ValueError("字形笔宽无效")
+    return Part(kind,points,circle,bounds,width,raw.get("family",family),holes,ink)
 
 
 def rectangle(kind,b):
@@ -128,7 +144,12 @@ def clip_visible(raw,bounds):
         return [dict(kind=p.kind,points=points,stroke=p.stroke,family=p.family)] if points else []
     points=_clip_polygon(p.points,bounds)
     if not points:return []
-    return [dict(raw,points=points,holes=[clipped for h in p.holes if (clipped:=_clip_polygon(h,bounds))])]
+    clipped_raw=dict(raw,points=points,holes=[clipped for h in p.holes if (clipped:=_clip_polygon(h,bounds))])
+    if p.ink_segments:
+        paths=[line for a,b in p.ink_segments if (line:=_clip_segment(a,b,bounds))]
+        if not paths:return []
+        clipped_raw["paths_mm"]=paths
+    return [clipped_raw]
 
 
 def _area(ring):
@@ -218,6 +239,12 @@ def intersects(a,b,gap=0):
     gap += (a.stroke+b.stroke)/2
     if not near_bounds(a.bounds,b.bounds,gap):
         return False
+    if a.ink_segments and b.ink_segments:
+        return any(_segment_distance(p,q,r,s)<=gap for p,q in a.ink_segments for r,s in b.ink_segments)
+    if a.ink_segments and b.kind in {"dimension_line","leader"}:
+        return any(_segment_distance(p,q,r,s)<=gap for p,q in a.ink_segments for r,s in _segments(b))
+    if b.ink_segments and a.kind in {"dimension_line","leader"}:
+        return any(_segment_distance(p,q,r,s)<=gap for p,q in b.ink_segments for r,s in _segments(a))
     if a.circle and b.circle:
         return math.dist(a.circle[:2],b.circle[:2]) <= a.circle[2]+b.circle[2]+gap
     if a.circle or b.circle:
