@@ -10,6 +10,10 @@ description: 统一和核对CAD施工图文字、字体、字高、天正原生�
 
 # CAD文字、字体与版面字高
 
+<!-- VIEWPORT-TEXT-20261216 -->
+**视口所有标注**按纸面 4.0 mm 布置，紧凑时最低 3.5 mm。普通正文低于下限时重排。天正原生索引以 Height 3.5 为基准，圈内文字由天正自动适配，保留整圈和比例，不按小字放大。生成和返修均按真实视口和出图倍率换算，含底图及叠在图窗的纸空间引出。保存重开后用 [cad.py viewport-text](<../cad-tianzheng-automation/references/river-viewport.md>) 逐窗查显示子件，偏小或未核不通过全图字高。
+
+
 按项目正式合格样例和最新手改确定目标，先读`../cad-check-review/references/construction-drawing-workflow.md`。文字内容、样式、空间/视口、符号关系分别核，不按同层/同字高全局替换。
 
 ## 识别与调用

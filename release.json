@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.10-r13",
+  "version": "2026.12.16-r16",
   "repository": "EagleRanger/tianzheng-cad-automation-skills",
   "skill_count": 17,
   "kind": "portable-local-source",
@@ -31,6 +31,7 @@
       "cad-drawing-visual-review",
       "cad-layout-sheet",
       "cad-text-style",
+      "cad-tianzheng-automation",
       "tianzheng-batch-polyline-dimension",
       "tianzheng-coordinate-annotation"
     ],
@@ -45,10 +46,12 @@
       "cad-check-review",
       "cad-dimension-annotation",
       "cad-text-style",
+      "cad-tianzheng-automation",
       "tianzheng-index-annotation"
     ],
     "cad-planting-legend": [
-      "cad-area-hatch"
+      "cad-area-hatch",
+      "cad-check-review"
     ],
     "cad-quantity-table-review": [
       "cad-check-review"
@@ -62,34 +65,44 @@
       "cad-text-style"
     ],
     "cad-text-style": [
-      "cad-check-review"
+      "cad-check-review",
+      "cad-tianzheng-automation"
     ],
     "cad-tree-group-annotation": [
-      "cad-check-review"
+      "cad-check-review",
+      "cad-tianzheng-automation",
+      "tianzheng-planting-annotation"
     ],
     "tianzheng-batch-polyline-dimension": [
-      "cad-check-review"
+      "cad-check-review",
+      "cad-tianzheng-automation"
     ],
     "tianzheng-coordinate-annotation": [
-      "cad-check-review"
+      "cad-check-review",
+      "cad-tianzheng-automation"
     ],
     "tianzheng-elevation-annotation": [
       "cad-check-review",
-      "cad-text-style"
+      "cad-text-style",
+      "cad-tianzheng-automation"
     ],
     "tianzheng-groundcover-annotation": [
       "cad-check-review",
       "cad-text-style",
+      "cad-tianzheng-automation",
       "cad-tree-group-annotation",
-      "tianzheng-batch-polyline-dimension"
+      "tianzheng-batch-polyline-dimension",
+      "tianzheng-planting-annotation"
     ],
     "tianzheng-index-annotation": [
       "cad-check-review",
+      "cad-tianzheng-automation",
       "tianzheng-batch-polyline-dimension"
     ],
     "tianzheng-planting-annotation": [
       "cad-check-review",
       "cad-quantity-table-review",
+      "cad-tianzheng-automation",
       "cad-tree-group-annotation",
       "tianzheng-coordinate-annotation",
       "tianzheng-elevation-annotation",
@@ -115,6 +128,7 @@
     ]
   },
   "validation_scope": "Source retention, detached install and method calls. Receiver CAD host validation is separate.",
+  "execution_kernel_sha256": "6c09a12ff8d79ae7927f0c790d6fee9962e5b9f15d224f2922d86d67c28dfdb0",
   "runtime_baseline": "1.4.0-internal.1",
   "companion_skill_index": "skills/cad-tianzheng-automation/references/companion-skills.json"
 }

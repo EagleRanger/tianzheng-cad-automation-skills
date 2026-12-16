@@ -40,7 +40,7 @@
 
 普通共用方法更新（shared_method_update）随原 Loop 下次作业读取。仅新要求确实改变在途操作、真实阻碍、授权变化或用户点名即时派单时，沿原事件一次发给实际责任人。空闲项目无需收到只要求“知悉”的消息。
 已有明确执行人、独审与可靠回传（owner_callback_pending）时由原责任人继续；总控不再并行启动观察函数。缺回传通道或用户明确要主动监测时保留一个等待方。超过既定期限且无新进展（owner_callback_overdue），同一请求和期限只诊断一次原回执，按新状态继续；异常或用户追问及时处理。
-同版原生读数以既有保存版本和成功回执为输入，同一读取阶段将所有已知句柄与所需字段合并。样例改造工程用 `qtx_client.py receipt-fields --receipt 文件 --version 当前已核保存SHA --handles 句柄… --fields grips native_dimension.texts`。其它消费者可直接调用共用 receipt_fields。缺失只代表本份回执证据不足，另核对应子集；重新保存、源变化或未存编辑使读数失效时取新读回。派单只传必要差异和证据定位。
+同版原生读数以既有保存版本和成功回执为输入，同一读取阶段将所有已知句柄与所需字段合并。样例改造工程用 `qtx_client.py receipt-fields --receipt 文件 --version 当前已核保存SHA --handles 句柄… --fields grips native_dimension.texts`。其它消费者可直接调用共用 receipt_fields。缺失只代表本份回执证据不足，另核对应子集；重新保存、源变化或未存编辑使读数失效时取新读回。派单只传必要差异和证据定位。 已登记地被新建与修改用 `cad.py session --state 状态.json status --id 原号 --compact` 查看 execution。送审副本用 `cad.py project-audit --execution 保存稿.dwg --dispatch 原派发.dispatch.json`。registered 指同一保存稿的一次正式调用，source_match 另核当前源代码；trial 是试验，unproven 表示证据不足。宿主关闭、保存成功和图面通过分别判断，不凭缺回执重发。
 
 ## 对象命令准备
 

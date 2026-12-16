@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "evidence": "@skills/cad-layout-sheet/references/verified-frame-readbacks.json",
+  "evidence": "@library/reports/20261127_图框图种模板/成熟施工图提取.json",
   "common": {
     "图签件": [
       "图框实例与内外框",

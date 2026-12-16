@@ -54,6 +54,19 @@ def _checks_by_id(checks):
             if isinstance(item, Mapping) and item.get("check_id") is not None}
 
 
+def project_intake(manager):
+    """Only registered local projects opt in. Never infer a developer from a title."""
+    if not manager:return False
+    from pathlib import Path
+    directory=Path(__file__).resolve().parents[1]
+    index=directory/'references/cad-method-index.json'
+    if not index.is_file():return False
+    lib=json.loads(index.read_bytes()).get('library_root','')
+    root=directory.parent/lib[len('@skills/'):] if lib.startswith('@skills/') else Path(lib)
+    reg=root/'config/cad_feedback_projects.json'
+    if not reg.is_file():return False
+    return any(r.get('technical_intake')==manager for r in json.loads(reg.read_bytes()).get('projects',[]))
+
 def route_event(event, participants, *, findings=None, original_checks=None, scope_version=None,
                 result_scope=None):
     """Return a decision only. Invalid defect items are rejected individually.
@@ -76,7 +89,7 @@ def route_event(event, participants, *, findings=None, original_checks=None, sco
         "research_terminal": ("origin", "research"),
         "needs_user_choice": ("project",),
         "scope_change": ("project",),
-        "shared_interface_failure": ("shared_owner",),
+        "shared_interface_failure": (("project",) if event=="shared_interface_failure" and project_intake(_thread(participants,"project")) else ("shared_owner",)),
     }
     # Older callers may already label an unresolved drafting question a user choice.
     # With separate roles, the reviewer first inspects the actual drawing.
@@ -153,11 +166,157 @@ def route_event(event, participants, *, findings=None, original_checks=None, sco
     return result
 
 
+DEVELOPMENT_FEEDBACK = '工程返修、成册与交付留原项目。发现共用程序、做法库或验收规则缺陷，沿原单回开发，带版本、图位/对象、实际入口、预期、实测和已有证据。开发复现修复、正反例回归，交原项目在用版复验。'
 ROLE_WORK = {
     "project":"管理转达原要求、范围与版本优先级，确认送达即结束本次派单。脚本、参数、供体与改图归执行，逐图检查、返修和复验由执行与独审直接闭环，全量重查沿用同一分工。管理按回传处理原团队解决不了的问题、需要判断的事项和已独审的最终成果。",
-    "executor":"执行负责范围内的实施方案、命令、参数、隔离供体、生产稿修改、保存与自检。自行定可判的参数和选位，完成该图位联动、保存与自检再交独审；已查仍有明确依据冲突可单独咨询。",
-    "reviewer":"校审从可独立验收的完整图位或批次开始，独立核当前源、同版实物与图面；专项咨询只答冲突点，缺陷按原验收条款直接返执行。只把证据不足且需用户选择的问题交管理。",
+    "executor":"执行负责范围内的方案、脚本、公式和参数。保存重开后自检同版实印、真实控制、字线归属与影响页；同页发现另列。技术失败返回本件修复，其他已核图位继续。只把确需判断的冲突交审。",
+    "reviewer":"优先独立看用户原话、同址母样及当前整页，试行六成精力用于图面阅读与审美。先记录识读困难和内容偏差，后对执行自检。报图号、位置、影响和期望效果，公式、夹点、脚本和实现由执行处理。证据不足或设计冲突交管理。",
 }
+
+
+def method_address(p):
+    from pathlib import Path
+    return Path(p['record']).parent/'.project-reasoning'/'cad-feedback'/p['case']/(str(p['round'])+'-'+p['stage']+'.json')
+
+
+def method_original(path):
+    from pathlib import Path
+    path=Path(path).resolve(strict=True)
+    packet=json.loads(path.read_bytes())
+    original=packet.pop('delivery_id')
+    content=json.dumps(packet,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode('utf8')
+    if path!=method_address(packet).resolve() or original!='cad-method-'+hashlib.sha256(content).hexdigest():
+        raise ValueError('原回执被替换或路径错配')
+    packet['delivery_id']=original
+    return packet
+
+
+def _matched_method_result(con, fix):
+    """A completed queue record drops its body. The original project receipt survives."""
+    from pathlib import Path
+    if not fix.get('delivery_id') or not fix.get('case'):
+        return None
+    try:
+        # Read the original once, then look up that single return, including cleared rows.
+        if method_original(method_address(fix))!=fix:return None
+        trial=method_original(method_address({**fix, 'stage':'verify'}))
+        target=fix['roles']['project'] if fix.get('via_project') else fix['developer']
+        if (trial.get('stage')!='verify' or trial.get('previous')!=fix['delivery_id'] or
+            trial.get('target_thread_id')!=target or trial.get('source_thread_id') not in
+            (fix['executor'],fix['roles']['reviewer']) or
+            any(trial.get(k)!=fix.get(k) for k in
+                ('request_id','case','record','round','version','roles','executor','developer'))):
+            return None
+        row=con.execute("SELECT id,state,body FROM handoffs WHERE target=? AND source=? "
+                        "AND request_key=? AND state!='cancelled'",
+                        (target,trial['source_thread_id'],'cad-packet:'+trial['delivery_id'])).fetchone()
+        if not row:return None
+        key,state,body=row
+        if body and json.loads(body).get('handoff_packet')!=trial:return None
+        if not body and state not in ('done','returning'):return None
+        facts=trial['facts']
+        if facts['result'] not in ('pass','fail','blocked'):return None
+        with Path(facts['evidence']).open('rb') as stream:
+            if hashlib.file_digest(stream,'sha256').hexdigest()!=facts['sha256']:return None
+        return dict(id=key,state=state,result=facts['result'],evidence=facts['evidence'],sha256=facts['sha256'])
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return None
+
+
+def pending_method_replies(queue_path, record, actor, owner, *, history=None):
+    """Only a same-project technical receipt is returned. Never consume or advance the queue."""
+    import sqlite3
+    from pathlib import Path
+    from contextlib import closing
+    if not actor or not owner or not queue_path:return []
+    db=Path(queue_path).resolve().parents[1]/'work/backlog-pilot/runtime/handoff-queue.sqlite'
+    if not db.is_file():return []
+    pending=[]
+    try:
+        with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True,timeout=.25)) as con:
+            # Already delivered through the former direct route. Show to the manager
+            # on normal read only. Never transfer ownership of the original queue item.
+            mediated=project_intake(actor)
+            if mediated:
+                for key,body in con.execute("SELECT id,body FROM handoffs WHERE target=? AND state='waiting' AND request_key LIKE 'cad-packet:cad-method-%'",(owner,)):
+                    try:
+                        original=json.loads(body);q=original['handoff_packet']
+                        if (q['roles'].get('project')!=actor or q['record']!=str(Path(record).resolve()) or
+                            q.get('via_project') or q.get('management_interface') or q['target_thread_id']!=owner or
+                            not (q['stage']=='report' or (q['stage']=='verify' and q['facts']['result']=='fail'))):continue
+                        forwarded=Path(original['record']).with_name(str(q['round'])+'-forward.json')
+                        if not forwarded.exists():
+                            pending.append(dict(stage='legacy_intake',old_receipt=key,work=q['request_id'],reply=original['record'],
+                              next='原单旧路由问题，项目管理先判定。仅共用程序缺陷由管理执行 cad.py feedback forward --reply "'+original['record']+'" --queue；不领取旧开发票，不重发绘图任务。'))
+                    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+                        continue  # An unreadable unrelated developer row cannot identify this project.
+            for item,state,source,body in con.execute(
+                  "select id,state,source,body from handoffs where target=? and state not in ('done','cancelled') "
+                  "and request_key like 'cad-packet:cad-method-%' order by seq",(actor,)):
+                try:
+                    env=json.loads(body);p=env['handoff_packet']
+                    if (p['target_thread_id']!=actor or p['source_thread_id']!=source or
+                        owner!=p.get('developer') or (owner not in (actor,source) and not (
+                            p.get('via_project') and p.get('roles',{}).get('project') in (actor,source) and
+                            actor in p['roles'].values() and source in p['roles'].values())) or
+                        Path(p['record']).resolve()!=Path(record).resolve()):continue
+                    action='同单安全点先按原号领取，已受理继续原步。'+env['action']
+                    followup=None
+                    if p['stage']=='retest' or (p['stage']=='fix' and not p.get('via_project')):
+                        followup=_matched_method_result(con,p)
+                        if followup and followup['state']=='done':
+                            # Only this test round was handled. No engineering approval or auto-retry.
+                            if history is not None:
+                                history.append(dict(id=item,work=p['request_id'],stage=p['stage'],
+                                                    round=p['round'],followup=followup))
+                            continue
+                        if followup:
+                            action='已有同号同轮实测。按原号核回执并补登记，勿重跑、勿重发。'
+                            if followup['result']=='blocked':action='已有阻塞回执，按原点等解阻，不作通过。'
+                    pending.append(dict(id=item,state=state,work=p['request_id'],stage=p['stage'],
+                                        reply=env['record'],next=action,**({'followup':followup} if followup else {})))
+                except (OSError, ValueError, TypeError, KeyError, AttributeError):
+                    pending.append(dict(id=item,state=state,next='本条原件待核，保留其余已核回执。勿重投。'))
+    except (OSError,ValueError,TypeError,KeyError,sqlite3.Error):
+        return [dict(next='技术回执待核，沿原队列查到件。勿重投。')]
+    return pending
+
+
+def feedback_hint(record,bindings=None):
+    # A short, role-aware instruction, not a notification on every read.
+    import json
+    from pathlib import Path
+    methods=Path(__file__).resolve().parents[1]
+    lib=json.loads((methods/'references/cad-method-index.json').read_bytes()).get('library_root','')
+    root=methods.parent/lib[len('@skills/'):] if lib.startswith('@skills/') else Path(lib)
+    registry=root/'config/cad_native_task_registry.json'
+    owner=None
+    if registry.is_file():
+        owner=json.loads(registry.read_bytes()).get('tasks',{}).get('project_strategy',{}).get('thread_id')
+    if bindings and not Path(bindings).is_file():bindings=None
+    registry2=root/'config/cad_feedback_projects.json'
+    notices=[]; intake=None
+    if registry2.is_file():
+        settings=json.loads(registry2.read_bytes())
+        intake=next((p.get('technical_intake') for p in settings.get('projects',[])
+                     if Path(record).resolve() in [Path(n).resolve() for n in p['records']]),None)
+        notices=pending_method_replies(settings.get('queue'),record,os.environ.get('CODEX_THREAD_ID'),owner)
+    bind=(' --bindings "' + str(Path(bindings).resolve()) + '"') if bindings else ''
+    return dict(event='shared_interface_failure',target_thread_id=intake or owner,**({'pending':notices}if notices else {}),
+                correction_lookup='cad.py corrections --record "' + str(Path(record).resolve()) + '" --node <当前节点> --query <关键词>',
+                report='cad.py feedback report --record "' + str(Path(record).resolve()) + '"'+bind+' --input <缺陷JSON> --queue',
+                rule='执行与独审的共用缺陷和复验均交原项目管理。由管理核实后以 feedback forward 转开发。' if intake else '执行或独审发现共用缺陷直接交开发，按首次原生回执发送。普通返修留项目。修复回原执行实测，沿原号回报。')
+
+
+def development_route(participants,owner):
+    """Only the technical return address; creates no work and sends nothing."""
+    if not owner:return None
+    business={_thread(participants,k) for k in ("executor","reviewer","project")}
+    if not isinstance(owner,str) or not owner.strip() or owner in business:raise ValueError("CAD_SHARED_OWNER_CONFLICT")
+    receipt=route_event("shared_interface_failure",dict(participants,shared_owner=owner))
+    return dict(event=receipt["event"],target_thread_id=receipt["target_thread_id"],
+                when=('执行与独审先报原项目管理。工程问题在项目内处理，管理核实共用程序问题后用 feedback forward 转开发。开发修复回原管理，不直接派现场。' if receipt['target_thread_id']==participants.get('project') else DEVELOPMENT_FEEDBACK),engineering_owner=_thread(participants,"project"),
+                action="report_shared_defect_only",delivery="not_sent")
 
 
 def require_design_choice(question, options, reason, evidence, missing_basis=None):
@@ -170,7 +329,7 @@ def require_design_choice(question, options, reason, evidence, missing_basis=Non
         raise ValueError("REAL_USER_DESIGN_DECISION_REQUIRED: question, distinct alternatives, conflicting basis and evidence")
 
 
-def route_role_event(event, participants, *, choice=None, final_owner="reviewer", **options):
+def route_role_event(event, participants, *, choice=None, final_owner="reviewer", review_conclusion="", remaining_work=None, **options):
     """Production routing for role-aware callers. Legacy packet replay uses route_event."""
     origin = _thread(participants, "origin")
     allowed = {"business_request": ("project",), "execution_question": ("executor",),
@@ -194,7 +353,37 @@ def route_role_event(event, participants, *, choice=None, final_owner="reviewer"
     decision = route_event(event, participants, **options)
     if event == "review_complete" and options.get("result_scope") == "batch" and final_owner == "executor":
         decision.update(target_thread_id=participants["executor"], reason="return independent batch review to designated deliverer")
+    if event=="review_complete" and (remaining_work is not None or review_conclusion):
+        next_step=reviewed_next_step(review_conclusion,participants,remaining_work)
+        if next_step:
+            decision["review_continuation"]=next_step
     return decision
+
+
+def reviewed_next_step(conclusion, roles, remaining=None, *, accepted_turn=None, running=False):
+    """A receipt closes its reviewed scope. Only an explicit next step can be dispatched."""
+    if remaining is None:
+        import re
+        wording=re.sub(r"(?:无|没有|不再有)(?:其他|任何|剩余)?(?:待核|待裁决)(?:事项|项)?|(?:待核|待裁决)(?:事项|项)?(?:为零|已全部销项|已清零)", "", str(conclusion))
+        if not re.search(r"待核|待项目确认|仍待|尚待|尚须|仍需|待裁决|原单未完：|下一步：",wording):
+            return None
+        remaining={"kind":"execute","next_step":"沿原单核对校审所列未决项与当前清单，执行有依据的下一项；缺依据时将点位、已有证据、所需判断及答后动作直接送原项目管理。"}
+
+    if not isinstance(remaining,dict) or not remaining.get("next_step"):
+        raise ValueError("阶段续办缺少具体下一步")
+    kind=remaining.get("kind","execute")
+    if kind not in ("execute","decision"):
+        raise ValueError("阶段续办类别无效")
+    owner=roles["project"] if kind=="decision" else roles["executor"]
+    if kind=="decision" and not (remaining.get("evidence") and remaining.get("question")):
+        raise ValueError("待决事件需具体疑问与工程依据")
+    action=("accepted" if accepted_turn else "merge_at_safe_point" if running else
+            "send_decision" if kind=="decision" else "dispatch_original_executor")
+    return {"action":action,"owner":owner,"next_step":remaining["next_step"],
+            "next_event":None if accepted_turn else ("needs_user_choice" if kind=="decision" else "business_request"),
+            "on_completion":remaining.get("on_completion"),"question":remaining.get("question"),
+            "evidence":remaining.get("evidence"),"accepted_turn":accepted_turn,
+            "whole_order_complete":False,"repeat_reviewed_scope":False}
 
 
 def _utc(value=None):
@@ -327,7 +516,10 @@ def review_intake(event, unit):
     if event=="execution_result":
         if (has_text("scope") and unit.get("open_in_scope")==[] and has_text("self_check")
                 and unit.get("dwg") and (unit.get("views") or unit.get("plot_receipts"))):
-            return {"action":"review_unit","next":"本幅或本批已可独立验收，直接交原校审。其余图位由执行继续，复用可核的同版图面。"}
+            report=unit.get("execution_self_check")
+            if isinstance(report,dict) and (report.get("technical_findings") or report.get("unverified")):
+                return {"action":"continue_execution","next":"先修本范围自检未过项或补齐本版证据，保留其它已核图位。"}
+            return {"action":"review_unit","next":"独审先看原话、原图及整页，判可读性、主次和应有内容，再查执行自检。具体排法由执行负责。其余图位继续。"}
         return {"action":"continue_execution","next":"只补本图位未完成的关联修改、原生读回、必要图面快看和保存。其他图位可独立送审。"}
     raise ValueError("Unsupported execution review intake")
 
@@ -1182,3 +1374,39 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+# Only apply presentation options to an already checked, local execution route.
+# Callers retain their input packet, target, ledger key, delivery and receipt checks.
+EXECUTION_EVENTS = frozenset(("business_request", "review_defect", "review_instruction",
+                              "校审判定", "返修差异", "接口交付执行"))
+PROGRAM_DEFAULT = {"model": "gpt-6.2-sol", "thinking": "low"}
+
+
+def local_program_args(args, event, executor, *, preserve_selection=False):
+    if (not args or not executor or event not in EXECUTION_EVENTS or preserve_selection
+            or args.get("hostId", "local") != "local" or args.get("threadId") != executor
+            or not args.get("prompt") or {"model", "thinking"}.intersection(args)):
+        return args
+    return {**args, **PROGRAM_DEFAULT}
+
+
+def apply_program_delivery(receipt, event, executor, *, preserve_selection=False):
+    """The envelope remains immutable; set only the next execution turn."""
+    if receipt.get("status") != "desktop_send_required":
+        return receipt
+    raw=receipt.get("native_send_args")
+    options=local_program_args(raw,event,executor,preserve_selection=preserve_selection)
+    if options is raw:
+        return receipt
+    return {**receipt, "native_send_args":options}
+
+
+def check_program_args(args, event, executor):
+    """Permit legacy unqualified sends or exactly the execution profile. Never trust payload overrides."""
+    if not {"model","thinking"}.intersection(args):
+        return args
+    base={k:v for k,v in args.items() if k not in ("model","thinking")}
+    if local_program_args(base,event,executor)!=args:
+        raise ValueError("SEND_OVERRIDE_NOT_ALLOWED")
+    return base

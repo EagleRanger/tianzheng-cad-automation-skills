@@ -11,6 +11,43 @@ import sqlite3
 SEGMENT_KINDS = {"source_curve_segment","finite_native_curve_span"}
 
 
+
+def graph_home(library_root):
+    from resolve_cad_method import library_root as resolve_library
+    if library_root is None:
+        index=Path(__file__).resolve().parents[1]/"references/cad-method-index.json"
+        library_root=resolve_library(json.loads(index.read_bytes()))
+    elif str(library_root).replace("\\","/").startswith("@skills/"):
+        library_root=resolve_library({"library_root":str(library_root).replace("\\","/")})
+    return Path(library_root)/"reports/standard_library_object_relations/initial_graph_v0_1"
+
+
+def graph_inputs(library_root=None):
+    home=graph_home(library_root)
+    return (Path(__file__).resolve(),home/"schema.sql",home/"graph_model.py")
+
+
+def create_graph(db,library_root):
+    """Initialise a *new* graph. Existing project databases are not migrated."""
+    import hashlib
+    paths=graph_inputs(library_root)
+    sources=[p.read_bytes() for p in paths]
+    db.executescript(sources[1].decode("utf-8-sig"))
+    values={"schema_version":"0.1","schema_sha256":hashlib.sha256(sources[1]).hexdigest(),
+            "graph_model_sha256":hashlib.sha256(sources[2]).hexdigest(),
+            "query_sha256":hashlib.sha256(sources[0]).hexdigest()}
+    db.executemany("INSERT INTO metadata(key,value) VALUES (?,?)",values.items())
+    return values
+
+
+def graph_info(db):
+    # Older read-only samples predate the metadata table. Do not backfill them.
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='metadata'").fetchone():
+        return {}
+    return dict(db.execute("SELECT key,value FROM metadata WHERE key IN (?,?,?,?,?)",
+                           ("schema_version","schema_sha256","graph_model_sha256","query_sha256","scope")))
+
+
 class RevisionNodes:
     def __init__(self, db, project, revision):
         self.db=db
@@ -104,7 +141,7 @@ def relation_revision(request, library_root, connection=None):
     version=request["drawing_sha256"].lower()
     if not path.is_absolute() or not path.is_file() or not project or not re.fullmatch("[0-9a-f]{64}",version):
         raise ValueError("需要已有关系库的完整路径、工程 ID 及保存版本 SHA-256")
-    code=Path(library_root)/"reports/standard_library_object_relations/initial_graph_v0_1/graph_model.py"
+    code=graph_home(library_root)/"graph_model.py"
     spec=importlib.util.spec_from_file_location("_cad_shared_graph",code)
     graph=importlib.util.module_from_spec(spec)
     spec.loader.exec_module(graph)
@@ -132,4 +169,4 @@ def object_change(request, library_root, *, _connection=None):
         return {"project_id":nodes.project,"drawing_sha256":request["drawing_sha256"].lower(),"revision_id":nodes.revision,"change":change,
                 "direction":"核对上游" if reverse else "检查下游","roots":[describe(n) for n in sorted(roots)],
                 "related":[describe(n) for n in found["nodes"] if n not in roots],"edge_ids":found["edges"],
-                "source":"registered_relations","execution":found["execution"]}
+                "source":"registered_relations","execution":found["execution"],"graph_metadata":graph_info(nodes.db)}

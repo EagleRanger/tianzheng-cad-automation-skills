@@ -32,14 +32,11 @@ def add_method_path(explicit=None):
     sibling = Path(__file__).resolve().parents[2] / "cad-check-review"
     selected = os.environ.get("CAD_SKILLS_ROOT")
     selected = Path(selected) / "cad-check-review" if selected else sibling
-    candidates = [Path(explicit)] if explicit else [
-        selected / "scripts", selected / "library" / "scripts",
-        sibling / "scripts", sibling / "library" / "scripts",
-        Path.home() / ".codex" / "skills" / "cad-check-review" / "scripts",
-    ]
+    # Keep one installation per invocation. Never fall back to a different user's catalogue.
+    candidates = [Path(explicit)] if explicit else [selected / "scripts", selected / "library" / "scripts"]
     for path in candidates:
         if all((path / name).is_file() for name in
-               ("cad_drawing_plan.py", "cad_dispatch_contract.py", "cad_sheet_review.py")):
+               ("cad_drawing_plan.py", "cad_dispatch_contract.py", "cad_sheet_review.py", "resolve_cad_method.py")):
             sys.path.insert(0, str(path.resolve()))
             return
     raise ValueError("未找到随包 CAD 共用方法。请安装 cad-check-review 或用 --method-dir 指明其脚本目录。")
@@ -274,7 +271,7 @@ def immutable_json(path, value):
 
 
 def prepare_command(args):
-    from cad_dispatch_contract import review_intake, route_role_event, stable_delivery_id
+    from cad_dispatch_contract import review_intake, route_role_event, stable_delivery_id, local_program_args
     from cad_drawing_plan import fingerprint, sheet_reviews
 
     record, root, raw, plan = project_context(args)
@@ -284,6 +281,9 @@ def prepare_command(args):
     event = request["event"]
     step_id = request["step"]
     state, pending, passed = step_context(plan, root, step_id)
+    if event=="business_request" and pending and pending["state"] in ("reconcile_request","reconcile_result"):
+        return {"state":"unsent","decision":"reconcile_original","step":step_id,
+                "original_request":pending.get("outstanding_request"),"input_version":pending.get("input_version")}
     stream, executor = execution_binding(plan, step_id, roles)
     if request.get("workstream", stream) != stream:
         raise ValueError("请求分稿与原清单工序不一致")
@@ -367,7 +367,7 @@ def prepare_command(args):
         "state": "prepared_unsent" if created else "reconcile_original",
         "packet": str(output_path), "id": identity, "target": target,
         "message": message,
-        "native_send_args": {"threadId": target, "prompt": message, "hostId": "local"}
+        "native_send_args": local_program_args({"threadId": target, "prompt": message, "hostId": "local"},event,executor)
         if created else None,
     }
 
@@ -526,14 +526,90 @@ def observe_command(args):
                 independently_verified_by_cli=False, **material)
 
 
+def execution_step(state, plan, owner=None):
+    """Choose only an eligible step; an existing native request always wins over another write."""
+    current=state.get("next")
+    remaining=state["remaining"]
+    if owner and current and current.get("owner")!=owner:
+        own=[r for r in remaining if r.get("owner")==owner and r["state"]!="waiting_dependency"]
+        if current["state"]=="reconcile_request":
+            own=[r for r in own if r["state"]=="reconcile_request"]
+        current=next((r for r in own if r["state"]!="waiting_source"),own[0] if own else None)
+    progress={"task":state["task_id"],"plan_revision":state["revision"],"resume_key":state["resume_key"],
+              "verified":len(state["verified"]),"remaining":len(remaining),
+              "open_repairs":len(state.get("sheet_interrupts",[])),"read_only":True}
+    if not current:
+        return dict(progress,decision="complete" if not remaining else "await_dependency")
+    definition=next(x for x in plan["steps"] if x["id"]==current["id"])
+    state_name=current["state"]
+    decision={"reconcile_request":"observe_original","reconcile_result":"verify_original",
+              "waiting_source":"obtain_source","bind_receipt":"bind_current_receipt",
+              "waiting_dependency":"await_dependency"}.get(state_name)
+    if decision is None:
+        if state_name!="ready":decision="check_current_state"
+        elif current.get("owner")=="review":decision="independent_review"
+        elif current.get("owner")=="management":decision="resolve_scope"
+        else:decision="execute_current"
+    details={k:current[k] for k in ("id","state","owner","action","accept","input_version","for_step","target_model",
+            "workstream","phase","case_id","return_point","outstanding_request","planting_pages","coordinate_leader_pairs")
+            if current.get(k) is not None}
+    details["sheets"]=[x["code"] if isinstance(x,dict) else x for x in current.get("sheets",())]
+    details["operation"]=definition.get("operation")
+    if decision in ("execute_current","bind_current_receipt","independent_review"):
+        details["instructions"]=current.get("operations",[])
+        details["methods"]=current.get("method_ids",[])
+        phase=definition.get("phase")
+        practice={"continuous_dimension_layout":"continuous","continuous_visual":"continuous",
+                  "radius_layout":"radius","radius_visual":"radius","coordinate_layout":"coords",
+                  "joint_display":"coords"}.get(phase)
+        if practice:
+            details["read_args"]=["--sheet-kind","dimensions","--practice",practice,"--compact"]
+        elif definition.get("operation")=="plant" or current.get("planting_pages"):
+            details["read_args"]=["--sheet-kind","plant","--practice","plant","--compact"]
+        elif current.get("module"):
+            details["read_args"]=["--module",current["module"]]
+    return dict(progress,decision=decision,current=details)
+
+
+def next_command(args):
+    from cad_drawing_plan import resume
+    record,root,raw,plan=project_context(args)
+    if plan is None:
+        # Never turn a legacy checklist (or a typo) into a new order or a permission to draw.
+        reader=record.parent/"scripts/read_current.py"
+        guide=record.parent/"AGENTS.md"
+        if (not args.role or not reader.is_file() or not guide.is_file() or
+            not reader.resolve().is_relative_to(root) or not guide.resolve().is_relative_to(root)):
+            raise ValueError("该节点还未建立计划，先按原要求组装计划")
+        guidance=guide.read_text(encoding="utf-8-sig")
+        if ("read_current.py" not in guidance or record.name not in guidance or
+            not re.fullmatch("[A-Za-z0-9_-]{1,48}",args.node) or
+            not re.search(r"(?<![A-Za-z0-9_])"+re.escape(args.node)+r"(?![A-Za-z0-9_])",
+                          raw.partition(HISTORY)[0].decode("utf-8-sig"))):
+            raise ValueError("未登记该节点或项目原读取器，请核原清单")
+        # Return data only. The caller must use the project's trusted reader, never auto-import it.
+        argv=["-B","-X","utf8",str(reader),"--role",args.role,"--node",args.node]
+        if "--steps-only" in reader.read_text(encoding="utf-8-sig"):
+            argv.append("--steps-only")
+        return {"decision":"read_original","read_only":True,"grants_runtime_authority":False,
+                "task":None,"current":None,"record":str(record),"node":args.node,"role":args.role,
+                "record_sha256":sha256(raw).hexdigest(),"reader_args":argv,
+                "scope":"已知本轮要求可取简版。首次接手按原项目要求核当前范围。没有在办指令不启动，已结项不回放。"}
+    from cad_corrections import hint
+    state=resume(plan,root)
+    return dict(execution_step(state,plan,args.role),correction_index=hint(record,plan,state,raw.decode('utf-8-sig')))
+
+
 def status_command(args):
     from cad_drawing_plan import resume
 
-    _, root, _, plan = project_context(args)
+    from cad_corrections import hint
+    record, root, raw, plan = project_context(args)
     if plan is None:
         raise ValueError("原清单无该节点的当前计划")
     state = resume(plan, root)
     return {"task": state["task_id"], "stage": state["status"], "current": state["next"],
+            "correction_index":hint(record,plan,state,raw.decode('utf-8-sig')),
             "by_role": {role: [row for row in state["remaining"] if row.get("owner") == role]
                         for role in ROLE_KEYS},
             "waiting_dependencies": [row for row in state["remaining"] if row["state"] == "waiting_dependency"],
@@ -572,6 +648,7 @@ def portable_handoff_command(args):
     ledger = Path(args.ledger)
     if entry.name != "handoff.cjs" or not ledger.is_absolute():
         raise ValueError("请指明已安装的 handoff.cjs 和本项目独立账本的绝对路径")
+    from cad_dispatch_contract import local_program_args
     material = packet_message(packet)
     payload = {"key": packet["id"], "target": target, "title": "CAD · " + packet["event"], "task": material}
     if args.previous:
@@ -593,7 +670,9 @@ def portable_handoff_command(args):
     prompt = (f"会话交接 ID {external_id}\n指纹 {digest}\n角色 {source} → {target}\n" + material)
     return {"state": "reconcile_original" if duplicate else "registered_unsent",
             "cad_id": packet["id"], "handoff_receipt": receipt, "delivery_confirmed": receipt["delivery"] == "received",
-            "native_send_args": None if duplicate else {"threadId": packet["target"], "prompt": prompt}}
+            "native_send_args": None if duplicate else local_program_args(
+                {"threadId":packet["target"],"prompt":prompt}, packet["event"],
+                packet["target"] if target=="execution" or target.startswith("execution-") else None)}
 
 
 def queue_command(args):
@@ -630,7 +709,13 @@ def queue_command(args):
     if process.returncode and not process.stdout:
         raise ValueError(process.stderr.decode("utf-8", errors="replace").strip()
                          + "。先按原号对账，未知状态不重发")
-    return {"queue_exit_code": process.returncode, "queue_receipt": json.loads(process.stdout)}
+    receipt = json.loads(process.stdout)
+    if packet and args.bindings:
+        from cad_dispatch_contract import apply_program_delivery
+        roles=bind_roles(args.bindings)
+        executors={v for k,v in roles.items() if k=="executor" or k.startswith("execution-")}
+        receipt=apply_program_delivery(receipt,packet["event"],packet["target"] if packet["target"] in executors else None)
+    return {"queue_exit_code": process.returncode, "queue_receipt": receipt}
 
 
 def add_project_arguments(parser, required=True):
@@ -675,8 +760,14 @@ def main(argv=None):
     observe.add_argument("--bindings")
     add_project_arguments(observe, required=False)
     observe.set_defaults(handler=observe_command)
+    current = commands.add_parser("next", help="按已验依赖、退修、原版号返回一个下一步")
+    add_project_arguments(current)
+    current.add_argument("--role",choices=sorted(ROLE_KEYS))
+    current.add_argument("--bindings")
+    current.set_defaults(handler=next_command)
     status = commands.add_parser("status", help="按角色看当前原计划、缺依赖、退修与已核结果")
     add_project_arguments(status)
+    status.add_argument("--bindings")
     status.set_defaults(handler=status_command)
     checkpoint = commands.add_parser("checkpoint", help="生成现有队列可读的原步断点")
     add_project_arguments(checkpoint)
@@ -713,6 +804,16 @@ def main(argv=None):
     try:
         add_method_path(args.method_dir)
         result = args.handler(args)
+        if args.action in ('next','status','inspect','plan') and getattr(args,'record',None) and isinstance(result,dict):
+            from cad_dispatch_contract import feedback_hint
+            result['development_feedback']=feedback_hint(args.record,getattr(args,'bindings',None))
+            if args.action=='inspect' and getattr(args,'node',None):
+                import cad_corrections
+                from cad_drawing_plan import resume
+                rec,root,source,live=project_context(args)
+                if live is not None:
+                    current=resume(live,root)
+                    result['correction_index']=cad_corrections.hint(rec,live,current,source.decode('utf-8-sig'))
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return result.get("queue_exit_code", 0)
     except (OSError, TypeError, ValueError, KeyError) as error:

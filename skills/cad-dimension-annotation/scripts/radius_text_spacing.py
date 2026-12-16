@@ -385,3 +385,22 @@ def audit_sheet(calibration, sheet, *, view, drawing_sha256, plot_sha256, handle
         if not matches_style(calibration,sample):return False
         if not evaluate(dict(sample,calibration=calibration))["passes"]:return False
     return True
+
+def project_reference(root,codes=None):
+    """Read the nearest project's measured rule. Do not inherit a parent project's profile."""
+    here=Path(root).resolve()
+    for parent in (here,*here.parents):
+        state=parent/".project-reasoning"
+        scope=state/"cad-approved-scope.json"
+        profile=state/"cad-dimension-standards.json"
+        if not (scope.is_file() or profile.is_file()):continue
+        if not profile.is_file():return None
+        if not scope.is_file():raise ValueError("项目尺寸标准缺归属记录")
+        job=json.loads(scope.read_bytes());record=json.loads(profile.read_bytes())
+        if not job.get('project_id') or job['project_id']!=record['project_id']:raise ValueError("尺寸校准与项目不符")
+        if codes and not set(codes)<=set(job['sheets']):raise ValueError("实印图号不属本项目校准范围")
+        ref=record['spacing']
+        if abs(target(ref)['target_gap_mm']-record['measured_target_mm'])>1e-6:
+            raise ValueError("原净距加两倍字宽与项目目标不符")
+        return ref
+    return None

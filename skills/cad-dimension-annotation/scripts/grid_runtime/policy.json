@@ -1,0 +1,31 @@
+{
+  "axis": [
+    "01-道路中线"
+  ],
+  "edges": [
+    "01-园建"
+  ],
+  "bounds": [
+    "01-广场",
+    "00-设计范围",
+    "00-设计范围-四节点",
+    "01-路沿石-压边"
+  ],
+  "spacing": {
+    "baseline_gap_mm": 1.0,
+    "baseline_ref": "grid 2.975mm compact paper gap",
+    "digit_ref": "same style numerals, measured median",
+    "digit_advances_mm": [
+      1.98334
+    ]
+  },
+  "platforms": [
+    "01-广场"
+  ],
+  "range_overprint": {
+    "layers": [
+      "00-设计范围",
+      "00-设计范围-四节点"
+    ]
+  }
+}

@@ -1,7 +1,9 @@
 """Read and reconcile existing native receipts; never submit or mutate CAD."""
 from pathlib import Path
 import re
-from .common import check
+from .request_io import checked_job, dispatch_detail
+from .common import check, ClientError
+from .host import process_identity
 from .storage import read,digest,same,atomic_new
 from .protocol import SUCCESS,MUTATING_KINDS
 from .dispatch_contract import observe_request_timing
@@ -228,19 +230,51 @@ def resolve_failed_base(folder,request_id,probe_path):
     sidecar=Path(job['receipt']+'.resolution.json');atomic_new(sidecar,resolution)
     return {'state':'RESOLVED_REJECTED','resolution':str(sidecar),'completed':False,'replayed':False}
 
-def request_records(folder):
+def verified_closed_host(req, job, receipt):
+    """Settle a protected close once the exact writer is gone."""
+    if req['kind'] != 'close' or receipt.get('status') != 'DOCUMENTS_CLOSED_AWAITING_ORDINARY_WINDOW_CLOSE':
+        return False
+    host = (req.get('timeline') or {}).get('owner_host') or {}
+    pid = host.get('pid')
+    if not isinstance(pid, int) or pid <= 0 or not host.get('created') or receipt.get('pid') != pid:
+        return False
+    documents = receipt.get('documents') or []
+    if not documents or not all(
+        d.get('closed') is True
+        and same(Path(d['snapshot']).parent, job['recovery_dir'])
+        and digest(d['snapshot']) == d['sha256']
+        for d in documents
+    ):
+        return False
+    if not same(receipt.get('result') or '', job['input']) or (
+        receipt.get('result_hash') != job['input_sha256'] or digest(job['input']) != job['input_sha256']
+    ):
+        return False
+    try:
+        return process_identity(pid)['created'] != host['created']
+    except ClientError as error:
+        return 'HOST_EXITED' in str(error)
+
+
+def request_records(folder, *, routing_handles=None, routing_reader=None):
     records = []
     def names():
         return {p.name for p in folder.glob("request*.json") if p.name == "request.json" or p.name.startswith("request_")}
     before = names(); files = [folder / n for n in before]
     for path in sorted(files):
         try:
-            req = read(path); job_path = Path(req["job_path"])
+            req = read(path)
+            check(isinstance(req, dict), "REQUEST_OBJECT_REQUIRED")
+            job_path = Path(req["job_path"])
             check(same(job_path.parent, folder), "JOB_OUTSIDE_SESSION")
-            check(digest(job_path) == req["job_sha256"], "JOB_IDENTITY")
-            job = read(job_path); receipt_path = Path(job["receipt"])
+            job = checked_job(job_path, req["job_sha256"])
+            receipt_path = Path(job["receipt"])
             check(same(receipt_path.parent, folder), "RECEIPT_OUTSIDE_SESSION")
-            receipt = read(receipt_path) if receipt_path.exists() else None
+            try:
+                receipt = read(receipt_path)
+                check(isinstance(receipt, dict), "RECEIPT_OBJECT_REQUIRED")
+            except FileNotFoundError:
+                receipt = None
             interface_sidecar=Path(str(receipt_path)+'.interface-resolution.json')
             if req['kind']=='reference_read' and interface_sidecar.is_file():
                 from .reference_diagnostic_receipts import verify as verify_xref_interface
@@ -264,6 +298,8 @@ def request_records(folder):
                         from .document_switch import verify_opened
                         if not verify_opened(path, req, job, receipt):
                             outcome = "SWITCH_NOT_SETTLED"
+                elif verified_closed_host(req,job,receipt):
+                    outcome='RECEIPTED'
                 elif receipt.get('status')=='REJECTED_BEFORE_WRITE':
                     check(receipt.get('write_started') is False and receipt.get('committed',False) is False and receipt.get('replayed') is False and receipt.get('emergency') is None and receipt.get('source_sha256')==job['input_sha256'],'PREWRITE_REJECTION_INVALID')
                     outcome='RESOLVED_REJECTED'
@@ -332,11 +368,22 @@ def request_records(folder):
                     resolved_path=Path(str(receipt_path)+'.resolution.json');resolved=read(resolved_path)
                     verify_paper_resolution(path,job,receipt,resolved,receipt_path)
                     receipt_path=resolved_path;receipt=resolved;outcome='RECEIPTED'
-            records.append({"request": str(path), "id": req.get("client_request_id"), "kind": req["kind"],
+            facts = {}
+            if routing_handles and routing_reader is not None:
+                facts = routing_reader(receipt, job, routing_handles)
+            records.append({**facts,"request": str(path), "id": req.get("client_request_id"), "kind": req["kind"],
                             "job": str(job_path), "receipt": str(receipt_path), "state": outcome,
                             "observed_mtime_ns": (receipt_path if receipt is not None else path).stat().st_mtime_ns,
                             "params_sha256": req.get("params_sha256"), "saved_output": receipt.get("output") if receipt else None,
                             **observe_request_timing(req,job,receipt)})
+            record = records[-1]
+            if path.name == "request.json" and settled(record):
+                record["state"] = "QUEUED_WITH_RECEIPT"
+            if (record["state"] == "ACCEPTED_UNSETTLED" and path.name.startswith("request_bound_")
+                    and re.fullmatch(r"[A-Za-z0-9_-]{1,72}", record.get("id") or "")):
+                detail = dispatch_detail(path, record["id"])
+                if detail["stage"] != "transport":
+                    record["dispatch_failure"] = detail
         except (OSError, ValueError, KeyError, TypeError) as exc:
             records.append({"request": str(path), "state": "UNREADABLE_REQUEST", "error": str(exc)})
     check(before == names(), "QUEUE_CHANGED_DURING_READ: 原生正在接单；只重读状态，不发请求")

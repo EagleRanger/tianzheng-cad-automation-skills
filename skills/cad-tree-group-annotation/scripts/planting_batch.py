@@ -89,7 +89,17 @@ def check_native_items(job, plan):
 
 def check_write(job):
     plan = scoped_plan(job)
+    if plan.get("continuous_bands") or plan.get("physical_fragments"):
+        check=continuity_candidates(plan)
+        if check["proposals"] or check["blocked"]:return check
     report = audit_batch(plan)
+    if report["status"]=="READY" and plan.get("tree_groups") and plan.get("source_groups") and plan.get("tree_inventory"):
+        scope=dict(plan,physical_fragments=plan["source_groups"],continuous_bands=[])
+        if all("member_ids" in g for g in scope["physical_fragments"]):
+            report["scope_adjacency"]=continuity_candidates(scope)["adjacency"]
+    if plan.get("complete_scene"):
+        from tree_turns import attach_scene
+        attach_scene(report,plan["complete_scene"],job["input_sha256"],plan["complete_scene"]["all_text_ids"])
     if report["status"] != "READY":
         return report
     if job.get("plans"):
@@ -105,6 +115,16 @@ def check_saved(job, observed, drawing, verify_file=None):
     native = job.get("native_pa")
     if not native:
         return result
+    # Inspect actual dispatch separately from visual/geometry findings. A
+    # re-exported drawing can point back to its original sidecar.
+    runtime=Path(__file__).resolve().parents[2]/"cad-check-review"/"runtime"
+    sys.path.insert(0,str(runtime))
+    try:
+        from cad_runtime.request_io import execution_evidence
+        result["execution"]=execution_evidence(drawing, observed.get("dispatch"),
+            expected_kind=native["kind"],packet=job)
+    finally:
+        sys.path.pop(0)
     for ident,item in zip(native["ids"],native["params"]["items"],strict=True):
         grips = item.get("grips", item["expected"].get("grips"))
         target = [grips[i][:2] for i in (2,0,1)]
@@ -122,16 +142,141 @@ def check_saved(job, observed, drawing, verify_file=None):
     return result
 
 
+def continuity_candidates(job):
+    """Screen source-declared bands. Never approve membership from distance or a sheet."""
+    import sys,math,itertools
+    deps=Path(__file__).resolve().parents[2]/"cad-dimension-annotation"/"scripts"/"grid_runtime"/"deps"
+    if deps.exists():sys.path.insert(0,str(deps))
+    try:
+        from shapely.geometry import LineString,Point,Polygon
+    except ImportError as e:
+        raise ValueError("缺已装CAD几何库，不能推断连续树带") from e
+    trees={r["id"]:r for r in job["tree_inventory"]}
+    groups={r["id"]:r["member_ids"] for r in job["physical_fragments"]}
+    ids=[h for v in groups.values() for h in v]
+    if set(trees)-set(ids):
+        raise ValueError("未登记树心，先补核原注归属 "+",".join(sorted(map(str,set(trees)-set(ids)))))
+    if (not job.get("tree_inventory_basis") or not ids or len(trees)!=len(job["tree_inventory"])
+            or len(groups)!=len(job["physical_fragments"]) or any(not v for v in groups.values())
+            or len(set(ids))!=len(ids) or set(ids)!=set(trees)):
+        raise ValueError("树心盘点与原组成员不一致或存在重复")
+    centres={h:tuple(t["center"][:2]) for h,t in trees.items()}
+    if any(len(p)!=2 or not all(map(math.isfinite,p)) for p in centres.values()):
+        raise ValueError("缺真实树心")
+    proposals=[];blocked=[];touched=set()
+    bands=job.get("continuous_bands",[])
+    if not bands:
+        from pathlib import Path as File
+        path=File(__file__).resolve().parents[2]/"cad-tianzheng-automation/scripts/plant_print"
+        if path.exists():sys.path.insert(0,str(path))
+        from tree_proximity import nearby
+        view=job.get('planting_context',{}).get('crown_bounds',{})
+        for t in trees.values():
+            if t['id'] in view and not t.get('diameter'):
+                a,b,c,d=view[t['id']]
+                t=dict(t,diameter=min(c-a,d-b));trees[t['id']]=t
+        inputs=[dict(text=k,trees=lst,chain=(len(lst)>1))for k,lst in groups.items()]
+        bands=[dict(fragments=[q['text']for q in g['sources']],basis='centres',max_span=g['limit'])
+               for g in nearby(trees,inputs)]
+    for band in bands:
+        keys=band["fragments"]
+        if not band.get("basis") or len(keys)<2 or len(set(keys))!=len(keys) or touched.intersection(keys):
+            raise ValueError("核实连续组归属及原分组唯一性")
+        touched.update(keys)
+        members=[m for i in keys for m in groups[i]]
+        max_span=band["max_span"]
+        props={(trees[h].get("species"),trees[h].get("spec")) for h in members}
+        if len(props)!=1 or not all(next(iter(props))) or not math.isfinite(max_span) or max_span<=0:
+            blocked.append(dict(fragments=keys,reason="核同树种、规格及本图间距依据"));continue
+        if len({trees[x].get("node")for x in members})>1:
+            blocked.append(dict(fragments=keys,reason="不同节点"));continue
+        if any(next(q for q in job["physical_fragments"] if q["id"]==k).get("quantity",len(groups[k]))!=len(groups[k])for k in keys):
+            blocked.append(dict(fragments=keys,reason="源组数量不符"));continue
+        links={h:{} for h in members}
+        for a,b in itertools.combinations(members,2):
+            seg=LineString([centres[a],centres[b]])
+            if 0<seg.length<=max_span:
+                links[a][b]=links[b][a]=seg.length
+        def valid(path):
+            return (all(b in links[a] for a,b in zip(path,path[1:])) and
+                    LineString([centres[h] for h in path]).is_simple)
+        def cost(path):return sum(links[a][b] for a,b in zip(path,path[1:]))
+        # Preserve the original chains when a simple head/tail connection works.
+        direct=[list(groups[keys[0]])]
+        for key in keys[1:]:
+            direct=sorted((x+y for prefix in direct for x in (prefix,prefix[::-1])
+                    for y in (groups[key],groups[key][::-1]) if valid(x+y)),key=cost)[:24]
+        if direct:
+            best=direct[0];mode="join"
+        else:
+            # Bounded search over all actual centres; an exhausted budget only requests review.
+            pool=[[h] for h in sorted(members,key=lambda x:(len(links[x]),x))]
+            for _ in range(len(members)-1):
+                nxt=[]
+                for prefix in pool:
+                    for h in links[prefix[-1]]:
+                        if h not in prefix and valid(prefix+[h]):nxt.append(prefix+[h])
+                pool=sorted(nxt,key=lambda a:(cost(a),a))[:128]
+                if not pool:break
+            # Project the entire band in multiple directions; a greedy partial
+            # path can isolate trees near the far end of a long planting bed.
+            for i in range(24):
+                angle=i*math.pi/24
+                order=sorted(members,key=lambda h:centres[h][0]*math.cos(angle)+centres[h][1]*math.sin(angle))
+                if valid(order):pool.append(order)
+            pool.sort(key=cost)
+            if not pool:
+                blocked.append(dict(fragments=keys,reason="无可核连续简单串线，保留原组待排"));continue
+            best=pool[0];mode="reorder"
+        assert set(best)==set(members) and len(best)==len(members) and valid(best)
+        proposals.append(dict(fragments=keys,member_ids=best,mode=mode,count=len(best),
+                              species=trees[best[0]]["species"],length=cost(best),
+                              longest=max(links[a][b] for a,b in zip(best,best[1:])),simple=True))
+    from tree_adjacency import adjacency
+    scan=adjacency(job,trees,groups,centres,proposals)
+    if scan["conflicts"]:
+        bad={f for link in scan["conflicts"] for f in link["fragments"]}
+        blocked.extend(dict(fragments=p["fragments"],reason="新串线存在实物阻隔、穿组或缺少连续通道") for p in proposals if bad.intersection(p["fragments"]))
+        proposals=[p for p in proposals if not bad.intersection(p["fragments"])]
+    return dict(status="REVIEW_GROUPING",adjacency=scan,inventory=len(trees),groups_before=len(groups),
+                groups_after=len(groups)-sum(len(r["fragments"])-1 for r in proposals),
+                proposals=proposals,blocked=blocked,write_allowed=False)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=["write","saved"])
+    parser.add_argument("phase", choices=["groups","regroup","write","saved","turns"])
     parser.add_argument("job", type=Path)
     parser.add_argument("--readback",type=Path)
     parser.add_argument("--dwg",type=Path)
     args = parser.parse_args()
     try:
         job = json.loads(args.job.read_bytes())
-        if args.phase == "write":
+        if args.phase=="turns":
+            from tree_turns import scene_audit
+            if args.readback or not args.dwg or job.get("basis")!="saved_native_export":
+                raise ValueError("全组复核需原生重开记录与 --dwg 同版保存稿")
+            from regroup_native import digest
+            if digest(args.dwg)!=job.get("drawing_sha256"):
+                raise ValueError("保存稿版本与转角记录不符")
+            report=scene_audit(job)
+            report.update(drawing_sha256=job["drawing_sha256"],visual_acceptance=False)
+        elif args.phase == "regroup":
+            if args.readback or args.dwg:parser.error("regroup 只生成已验参数")
+            from regroup_native import project_group_updates
+            grouped=continuity_candidates(job)
+            if grouped["adjacency"]["conflicts"]:
+                report=dict(status="BLOCKED",error="拟串线存在独立实物阻隔或穿组",adjacency=grouped["adjacency"])
+            else:
+                report=project_group_updates(job,grouped)
+                report["adjacency"]=grouped["adjacency"]
+            if report.get("status")=="READY":
+                check=check_write(report["guard_job"])
+                if check["status"]!="READY":raise ValueError("未通过现用 planting write")
+        elif args.phase == "groups":
+            if args.readback or args.dwg:parser.error("分组建议只读现状资料")
+            report=continuity_candidates(job)
+        elif args.phase == "write":
             if args.readback or args.dwg:
                 parser.error("write 只读拟写作业；保存后用 saved")
             report = check_write(job)
@@ -142,7 +287,7 @@ def main():
     except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
         report = {"status":"BLOCKED","error":str(exc)}
     print(json.dumps(report,ensure_ascii=False,indent=2))
-    return 0 if report["status"]=="READY" else 2
+    return 0 if report["status"]=="READY" or (args.phase=="groups" and report["status"]=="REVIEW_GROUPING") else 2
 
 
 if __name__ == "__main__":

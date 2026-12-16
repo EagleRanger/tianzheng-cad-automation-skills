@@ -1,6 +1,13 @@
 # 2018 接收机业务迁移
 
-在 R2 原包的**新副本**应用本次改动；原先通过的 2018 派生目录和标高登记保留。R4 从本机实际注册、PE 和匹配的天正目录选择宿主。2018 自定义安装可用 `host discover --acad-exe <acad.exe完整路径> --tianzheng-sys <sys22x64完整路径>`。非活动图纸须在同一个已绑定且空闲的私有 CAD 进程内按完整路径唯一匹配。
+在总入口运行 `project-check` 核共用目录，`session capabilities` 查当前安装能识别的命令。已登记名称只表示客户端识别，原生模块可用性按本机回执核定。
+
+从干净发布包生成隔离样本。先用 `cad.py host hosts` 看目标安装；已有合格机器配置直接复用。自定义路径用 `host discover --acad-exe <完整路径> --tianzheng-sys <匹配的天正sys目录>`。按本机实际 AutoCAD 的 SDK 和平台重编所需模块。2018 与其他版本分别登记本机验证范围。
+
+- 使用 `host migration-sample` 时在原样本 job 的 `references` 给同目录 DWG。相对路径的地形外参、影像由 `relative_dependencies` 指明文件与 SHA-256，例如 `{"底图/地形.dwg":"该文件指纹"}`。相对根为 job 所在目录，保持原图引用层级。缺源文件先补参照，避免带缺件样本启动。未声明的依赖需按原图的实际外部参照清单核对。
+- `inspect` 查 WCS 范围用 `space=Model`、`bounds=[xmin,ymin,xmax,ymax]`；加 `polyline_widths=true` 时先看 `width_info.poly_type` 与 `width_type_supported`。旧式二维多段线在此写入接口只支持 SimplePoly，拟合及样条只读。起宽、终宽及每个顶点值均取原生前值。新字段需要用本版源重新构建 view 和 entity_display 后再验证。
+- `entity_display` 只为这批目标声明尚未创建的层，已有层直接用。多批先按目的层组织。
+- `COM_HOST_MISMATCH` 先核绑定进程、窗口、实际文档与参照。按原请求 ID 查已有结果，已登记或超时均有可能触发原生命令。确认已失败、修正原因且新的操作有依据后才换 ID。
 
 ## 先选这次确实需要的业务
 

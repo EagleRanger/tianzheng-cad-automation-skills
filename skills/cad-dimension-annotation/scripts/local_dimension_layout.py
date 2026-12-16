@@ -69,6 +69,8 @@ def _parts(row, family):
 
 
 def _binding(member, candidate):
+    if candidate.get("qualified") is False:
+        return "native_candidate_failed_hard_constraints"
     if _identity(member) != _identity(candidate):
         return "native_owner_or_handle_changed"
     if member["side"] != candidate["side"]:
@@ -177,7 +179,18 @@ def apply_run_bands(scene, road_layout):
 
 def _band_preference(member, candidate, ink, height):
     ref = member.get("repair_band")
+    # An explicit measured edge is already enough to prevent the text
+    # jumping right across a road. A common-band template is not required.
     if not ref:
+        sample=candidate.get("paper_band")
+        if sample and member["role"] not in {"radius","cross_width"}:
+            edge,line,normal=(_point(sample[k]) for k in ("edge","line","outward"))
+            def signed(point):
+                return sum((point[i]-edge[i])*normal[i] for i in (0,1))
+            if not math.hypot(*normal) or signed(line)<0:
+                return 0., "invalid_band_or_text_projection"
+            if signed(_point(candidate["text_anchor"]))<0:
+                return 0., "text_across_physical_edge"
         return 0., None
     if (member["role"] in {"radius","cross_width"} or not ref.get("basis")
             or ref.get("text_side") not in ("outside","between")

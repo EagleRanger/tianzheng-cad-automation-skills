@@ -34,10 +34,35 @@ def road_outline_requested(spec):
     return False
 
 
+def group_companion_sheets(sheets):
+    """Only on new plans. An explicit batch, separate author or a missing slice wins."""
+    import re
+    groups={}
+    out=[dict(r) for r in sheets]
+    for i,row in enumerate(out):
+        if (row.get('mode')!='绘制' or row.get('review_batch') is not None
+                or row.get('family') not in ('dimensions','vertical','plant','division')):
+            continue
+        match=re.fullmatch(r'(.+?)[（(]\s*(\d+)\s*[/／]\s*(\d+)\s*[）)]',row['title'].strip())
+        if not match:continue
+        base,num,total=match.groups()
+        key=(row.get('model'),row.get('workstream'),row.get('unit'),row.get('family'),
+             row.get('dimension_mode'),row.get('scale'),base,int(total))
+        groups.setdefault(key,[]).append((i,int(num)))
+    for key,members in groups.items():
+        first=members[0][0];size=key[-1]
+        if not 2<=size<=4 or members!=[(first+n,n+1) for n in range(size)]:continue
+        for pos,_ in members:
+            out[pos]['review_batch']=out[first]['code']+'..'+out[first+size-1]['code']
+    return out
+
+
 def assemble(spec, index, recipes=None):
     if recipes is None:
         path = Path(__file__).resolve().parents[1]/"references/cad-project-assembly.json"
         recipes = json.loads(path.read_bytes())
+    from cad_regeneration import requested, STAGES
+    rebuilding=bool(spec.get('regenerate_compare')) or requested(str(spec.get('goal',''))+' '+str(spec.get('scope','')))
     depth = spec["design_stage"]
     entry = spec["start"]
     profiles = recipes["profiles"]
@@ -140,6 +165,8 @@ def assemble(spec, index, recipes=None):
         streams={model:{s["workstream"] for s in sheets if s.get("model")==model} for model in (main,donor)}
         if any(len(owners)!=1 for owners in streams.values()) or streams[main]==streams[donor]:
             raise ValueError("两份分稿各自需要不同的登记作者")
+    if spec.get("group_companion_sheets") is True:
+        sheets=group_companion_sheets(sheets)
     groups = {}
     references = []
     waiting = []
@@ -210,6 +237,14 @@ def assemble(spec, index, recipes=None):
     planting_codes = {sheet["code"] for sheet in sheets if sheet["mode"] == "绘制" and sheet["family"] == "plant"
                       and sheet.get("planting_annotations", "种植平面图" in sheet["title"] or "绿化平面图" in sheet["title"])}
 
+    registered_pages=set()
+    for page in sheets:
+        flag=page.get("require_registered_groundcover",False)
+        if not isinstance(flag,bool) or (flag and page["code"] not in planting_codes):
+            raise ValueError("正式地被执行核验应指向本批有效种植标注图位")
+        if flag:
+            registered_pages.add(page["code"])
+
     def add(sid, operation, needs=(), source=None, owner="execution", **fields):
         t = templates[operation]
         if fields.get("target_model") and not fields.get("workstream"):
@@ -274,6 +309,10 @@ def assemble(spec, index, recipes=None):
         affected_planting = sorted(planting_codes.intersection(page_codes))
         if affected_planting and operation in ("plant", "review") and stage != "book":
             row["planting_pages"] = affected_planting
+            guarded=sorted(registered_pages.intersection(affected_planting))
+            if guarded:
+                row["registered_groundcover_pages"]=guarded
+                row["operations"].append("核对指定图位原生地被回执、登记模块及保存稿；图面单独校审。")
             row["planting_job_by_page"] = {s["code"]:s["planting_job"] for s in sheets
                                            if s["code"] in affected_planting and s.get("planting_job")}
             if operation == "plant":
@@ -288,6 +327,20 @@ def assemble(spec, index, recipes=None):
             elif operation not in ("review","print"):
                 row["operations"].append("新增或改写文字先按本幅 text_policy 核文字、原生类型与母样做法；未列文字不写。")
 
+        if rebuilding:
+            row["regenerate_compare"]=True
+            if operation=='brief':row['operations'].insert(0,STAGES[0])
+            elif operation in ('cad_base','trace','model'):row['operations'].insert(0,STAGES[1])
+            elif operation=='frames':row['operations'].insert(0,STAGES[2])
+            elif operation=='links':
+                row['operations'].insert(0,'先合齐全部生成工序，再按本版实物和原生锚点重建关联。旧稿只在本步以后读入比较。')
+            elif operation=='print':
+                row['operations'].insert(0,'先用 project-audit --compare-model 新稿原生输入.json --against 旧稿输入.json --out 原生差量.json 核新增、旧有和手调项。只在比对后合并差异，按受影响图位出图。')
+            elif operation=='review' and row.get('target_model') and row.get('review_stage') not in ('unit','recheck'):
+                row['operations'].insert(0,STAGES[3])
+                row['operations'].append('project-audit --relations 新稿输入.json --against 旧稿输入.json --out 对比.json。核原生全项差异并按原审查回执关联 regeneration_comparison。')
+                row['requires_regeneration_comparison']=True
+            elif operation=='release':row['operations'].insert(0,STAGES[4])
         steps.append(row)
         return sid
 
@@ -361,7 +414,9 @@ def assemble(spec, index, recipes=None):
                         review_stage="unit",sheets=[sheet["code"] for sheet in batch],
                         sheet_positions={s["code"]:{k:s[k] for k in ("layout","paper_window") if k in s} for s in batch},
                         action="独审已另存并自检的本幅或小批",
-                        operations=["核本批图号对应的保存稿和同版图面","原回执记通过或退回及具体问题"],
+                        operations=["对照用户原话与同址母样，先独立看本版整页，试行六成精力用于图面审美与识读",
+                                    "核应有、禁有、真实指向与版间差异，再查执行自检",
+                                    "原回执按图位记录问题和影响，参数及夹点交执行"],
                         accept="本批图号均已独审，退回项带原图号、版本和修复依据",
                         modules=["visual_review"],method_ids=["intermediate_review_views"]))
         incoming = add("references","external",["brief"],sheets=references) if references else None
@@ -501,6 +556,8 @@ def assemble(spec, index, recipes=None):
                 ordered_entries=entries,inherited_duplicate_codes=duplicate_refs)
 
     plan = {k:spec[k] for k in ("task_id","goal","scope","nodes","source_ref","base_version")}
+    if rebuilding:
+        plan['regenerate_compare']=True
     definitions, pages = compact_cards(templates_by_page)
     plan.update(assembly_version=1, design_stage=depth, drawing_type=spec.get("drawing_type", "项目图册"),
                 base_artifact=spec["base_artifact"], constraints=spec.get("constraints",[]),

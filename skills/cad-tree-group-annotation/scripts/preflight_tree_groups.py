@@ -55,7 +55,7 @@ def audit_external(chain, external, tolerance, angle_tolerance=0.0, allowed_elbo
         return {"errors": errors + ["DEGENERATE_EXTERNAL"], "holds": []}
     elbow_angles = [_interior_angle(a, vertex, b) for a, vertex, b
                     in zip(external, external[1:], external[2:])]
-    if any(angle < 90.0 - 1e-9 for angle in elbow_angles):
+    if any(angle < 90.0 - 1e-7 for angle in elbow_angles):
         errors.append("ACUTE_EXTERNAL_ELBOW")
     if allowed_elbows is not None and any(not any(abs(angle - allowed) <= angle_tolerance
                                                   for allowed in allowed_elbows)
@@ -71,7 +71,7 @@ def audit_external(chain, external, tolerance, angle_tolerance=0.0, allowed_elbo
         else:
             angle = _interior_angle(neighbour, anchor, external[1])
             result["chain_leader_join_degrees"] = angle
-            if angle < 90.0 - 1e-9:
+            if angle < 90.0 - 1e-7:
                 errors.append("ACUTE_CHAIN_LEADER_JOIN")
     return result
 
@@ -128,7 +128,11 @@ def audit_group(row, geometry_tolerance, angle_tolerance_degrees, allowed_elbow_
     if len(chain) != len(members):
         errors.append("CHAIN_VERTEX_MEMBER_COUNT_MISMATCH")
 
-    exterior = audit_external(chain, external, geometry_tolerance, angle_tolerance_degrees, allowed_elbow_degrees)
+    from tree_turns import turn_check
+    exterior = turn_check(chain,external,row.get("text_rotation",0.0),geometry_tolerance,
+                          allowed_elbow_degrees,angle_tolerance_degrees)
+    if len(external)>=3 and len(exterior.get("effective_path",[]))==2 and "BEARING_NOT_ON_LABEL_BASELINE" in exterior["errors"]:
+        errors.append("DEGENERATE_EXTERNAL")
     errors.extend(exterior.pop("errors"))
     holds.extend(exterior.pop("holds"))
     result.update(exterior)
@@ -463,6 +467,17 @@ def audit_views(views, *, groundcover_scope=None, drawing_sha256=None):
             elif not required<=roles or "leader" not in kinds or (family=="tree" and not item.get("single_tree") and "chain" not in kinds):
                 missing.append([vid,owner,"INCOMPLETE_DISPLAY_COMPONENTS"])
             labels[owner]=(family,[_element(p) for p in parts])
+            if family=="tree" and target is None:
+                # Check actual displayed geometry, including unselected neighbouring
+                # labels after an edit. The final bearing may be a separate segment.
+                from tree_turns import displayed_turns
+                evidence=displayed_turns(item)
+                for reason in evidence["errors"]+evidence["holds"]:
+                    missing.append([vid,owner,reason])
+            if family=="groundcover":
+                from tree_turns import dual_shelf
+                for reason in dual_shelf(item):
+                    missing.append([vid,owner,reason])
             for reason in own_leader_findings(item):
                 missing.append([vid,owner,reason])
             if boundary_rows and family=="groundcover":
@@ -700,6 +715,10 @@ def review_saved(plan, observed, saved_path, verify_file=None):
         if "table_rows" in wanted or "table_region_ids" in wanted:
             final["groundcover_scope"]["table_region_ids"] = wanted.get("table_region_ids",list(by_id))
     result = audit_batch(final)
+    if plan.get("complete_scene"):
+        from tree_turns import attach_scene
+        attach_scene(result,observed.get("complete_scene"),observed["drawing_sha256"],
+                     plan["complete_scene"]["all_text_ids"])
     saved_issues = []
     if plan.get("tree_inventory_basis"):
         source = {tree["id"]: tree for tree in plan["tree_inventory"]}
@@ -797,6 +816,11 @@ def validate_tree_payload(job):
             or not re.fullmatch(r"[0-9a-fA-F]{64}",job.get("input_sha256") or "")):
         raise ValueError("Current write scope and saved input identity are required")
     audit=audit_batch(guard)
+    if guard.get("complete_scene"):
+        from tree_turns import attach_scene
+        attach_scene(audit,guard["complete_scene"],guard["drawing_sha256"],guard["complete_scene"]["all_text_ids"])
+        if audit["status"]!="READY":
+            raise ValueError("树组联查未通过 "+str(audit["scene"].get("issues",[])[:5]))
     rows={row["id"]:row for row in guard["tree_groups"]}
     ready=set(audit["ready_ids"])
     sent=set()

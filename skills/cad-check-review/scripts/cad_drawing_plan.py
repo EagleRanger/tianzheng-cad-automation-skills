@@ -55,7 +55,7 @@ def _check_result(root, proof, signature, step, input_version, checked, inputs=N
     path = (root / proof["path"]).resolve()
     if not path.is_relative_to(root) or path.suffix.lower() != ".json" or not path.is_file():
         return None
-    reusable=(checked is not None and not step.get("required_method_audit") and not step.get("final_outline") and step.get("print_backend")!="HLCADYTXDIMENSIONSHEETPLOTV2"
+    reusable=(checked is not None and not step.get("requires_regeneration_comparison") and not step.get("required_method_audit") and not step.get("final_outline") and step.get("print_backend")!="HLCADYTXDIMENSIONSHEETPLOTV2"
               and not any(step.get(flag) for flag in ("approved_book","branch_merge","branch_reconcile","required_dimension_text_review"))
               and step.get("review_stage")!="book" and step.get("operation")!="sheet_repair")
     incoming=None
@@ -156,6 +156,22 @@ def _check_result(root, proof, signature, step, input_version, checked, inputs=N
             or version != proof.get("version")):
         return None
     if not sheet_reviews().review_result(step,data,signature,input_version,saved_version=version):return None
+    if step.get("requires_regeneration_comparison"):
+        try:
+            ref=data["regeneration_comparison"]
+            path0=(root/ref["path"]).resolve()
+            if not path0.is_relative_to(root):return None
+            raw0=path0.read_bytes()
+            if hashlib.sha256(raw0).hexdigest()!=ref["sha256"]:return None
+            combo=json.loads(raw0)
+            side=combo["regenerated_vs_old"]
+            if (combo["drawing_sha256"]!=version or side["generated"]!=version or side["prior"]==version or
+                not set(step["sheets"])<=set(combo["pages"]) or not step["sheets"] or
+                combo["scope_review"]["scope_blocks"] or combo["annotations"]["unprinted"] or
+                combo["scope_review"]["reviewed_segments"]!=combo["scope_review"]["segments"] or
+                not all(len(side[k])==side["counts"][k] for k in ("same_candidates","generated_only","prior_only"))):
+                return None
+        except (KeyError,TypeError,ValueError,OSError,AttributeError):return None
     if step.get("segment_review_required") and not sheet_reviews().segment_recheck(step,data,version):return None
     if step.get("required_dimension_text_review") and (version != input_version or
             not sheet_reviews().targeted_dimension_text_result(step, data, version)):
@@ -202,6 +218,26 @@ def _check_result(root, proof, signature, step, input_version, checked, inputs=N
         result["saved_dwg"] = saved
     if reusable: checked[cache_key]=dict(result)
     return result
+
+
+def current_scope(plan):
+    # Scope participates in the signature of the old verified steps. Present
+    # a corrected catalogue only after its physical sheet bindings agree.
+    text=plan.get('catalogue_scope')
+    if not text or text==plan.get('scope'):return {}
+    steps={x['id']:x for x in plan.get('steps',())}
+    release=steps.get('release',{})
+    entries=release.get('ordered_entries',[])
+    codes=[row.get('code') for row in entries]
+    drawn=[row.get('code') for row in entries if row.get('mode')=='绘制']
+    if (not codes or not all(codes) or codes!=release.get('ordered_pages') or
+        len(drawn)!=len(set(drawn)) or set(drawn)!=set(plan.get('sheet_templates',{})) or
+        steps.get('review.book',{}).get('ordered_entries',entries)!=entries):
+        raise ValueError('修订图册范围与目录、图位或独审顺序不一致，核当前清单')
+    import re
+    count=re.search(r'全册\s*(\d+)\s*[幅张]',text)
+    if count and int(count.group(1))!=len(codes):raise ValueError('修订图册标称数量与目录不一致')
+    return dict(scope=text,original_scope=plan["scope"],catalogue_count=len(codes))
 
 
 def resume(plan, root, *, _checked=None):
@@ -304,7 +340,7 @@ def resume(plan, root, *, _checked=None):
                         "ordered_entries": step.get("ordered_entries", []), "inherited_duplicate_codes":step.get("inherited_duplicate_codes", {}),
                         "stage_depth": step.get("stage_depth"), "evidence_pending": bool(step.get("evidence_pending")),
                         "modules": step.get("modules"), "skills": step.get("skills"), "guide": step.get("guide"),
-                        **({key:step[key] for key in ("method_baseline","implementation_baseline","procedure_module","phase","procedure_text","review_stage","required_dimension_text_review","case_id","issues","resume_case","resume_step","superseded_by","sheet_positions","workstream","branch_merge","branch_reconcile","branch_writers","deferred_nodes","affected_nodes","session_dir","writer_thread_id","read_prerequisite","after_merge_node","required_method_audit","dimension_pages","viewport_policy","final_outline","trace_from","trace_image_sha256","road_edge_contract","road_edge_contract_required","segment_review_required","segment_review_contract") if key in step}),
+                        **({key:step[key] for key in ("method_baseline","implementation_baseline","procedure_module","phase","procedure_text","review_stage","required_dimension_text_review","coordinate_leader_pairs","planting_pages","planting_job_by_page","case_id","issues","resume_case","resume_step","superseded_by","sheet_positions","workstream","branch_merge","branch_reconcile","branch_writers","deferred_nodes","affected_nodes","session_dir","writer_thread_id","read_prerequisite","after_merge_node","required_method_audit","dimension_pages","viewport_policy","final_outline","trace_from","trace_image_sha256","road_edge_contract","road_edge_contract_required","segment_review_required","segment_review_contract") if key in step}),
                         "state": ("reconcile_request" if step.get("outstanding_request") else
                                   "reconcile_result" if proof else "waiting_source" if step.get("awaiting_source")
                                   else "bind_receipt" if step.get("evidence_pending") else "ready"),
@@ -325,16 +361,18 @@ def resume(plan, root, *, _checked=None):
                 todo.extend(steps[predecessor].get("needs", ()))
         if not any(steps[key]["owner"] == "review" for key in ancestors):
             raise ValueError("正式交付工序须依赖本批独立校审结果")
+    indexed=sheet_reviews()._sibling('cad_corrections').evidence_rows(plan,list(passed.values())) if cases else []
     active_cases=[sheet_reviews().case_context(root,c,cases) for c in cases.values() if c["state"]=="open"]
     available = [row for row in pending if row["state"] != "waiting_dependency"]
     current = next((row for row in available if row["state"] == "reconcile_request"),
                    next((row for row in available if row["state"] != "waiting_source"),
                         available[0] if available else None))
-    return {"task_id": plan["task_id"], "goal": plan["goal"], "scope": plan["scope"],
+    return {"task_id": plan["task_id"], "goal": plan["goal"], "scope": plan["scope"], **current_scope(plan),
             "base_version": plan["base_version"], "base_artifact": base_artifact,
             "base_dwg": plan.get("base_dwg"), "source_ref": plan["source_ref"],
             "design_stage": plan["design_stage"], "drawing_type": plan["drawing_type"],
             "constraints": plan.get("constraints", []),
+            "correction_index":sheet_reviews()._sibling('cad_corrections').brief(indexed) if indexed else {},
             "sheet_interrupts":active_cases,"queue": plan.get("queue", []), "verified": list(passed.values()), "next": current,
             "remaining": pending, "status": "pending" if pending else "complete",
             "revision": fingerprint(plan),
@@ -345,7 +383,7 @@ def resume(plan, root, *, _checked=None):
 def current_step_context(state, role_step):
     """Return one role's executable step. Full plan and sibling receipts stay in the project record."""
     if not state: return state
-    result={k:state[k] for k in ("task_id","goal","scope","base_version","base_artifact","source_ref",
+    result={k:state[k] for k in ("task_id","goal","scope","original_scope","catalogue_count","base_version","base_artifact","source_ref",
                                  "design_stage","drawing_type","constraints","revision","resume_key","status") if k in state}
     current=state.get("next") or {}
     focus=next((row for row in state["remaining"] if row["id"]==role_step),None)
@@ -354,6 +392,7 @@ def current_step_context(state, role_step):
     result["verified_count"]=len(state["verified"])
     result["remaining_count"]=len(state["remaining"])
     result["queued_count"]=len(state.get("queue",()))
+    if state.get("correction_index"):result["correction_index"]=state["correction_index"]
     if state.get("sheet_interrupts"):
         result["sheet_interrupts"]=[{k:c[k] for k in ("id","sequence","model","origin","sheets","findings",
                      "resume_step","repair","recheck","state","untracked_request","return_point","origin_case","instruction") if k in c} for c in state["sheet_interrupts"]]
@@ -412,6 +451,10 @@ def retain_progress(current, replacement):
                 updated[sid].get("outstanding_request",prior["outstanding_request"]) != prior["outstanding_request"]):
             raise ValueError("先核在途请求 " + prior["outstanding_request"])
         if sid in updated:
+            switching=bool(prior.get("regenerate_compare"))!=bool(updated[sid].get("regenerate_compare"))
+            if switching and prior.get('outstanding_request'):
+                raise ValueError("先取回在途命令，再切换重生范围 "+sid)
+            if switching:continue
             for key in ("result","outstanding_request"):
                 if prior.get(key) and key not in updated[sid]:
                     updated[sid][key] = deepcopy(prior[key])
@@ -469,6 +512,9 @@ def record_on_working_copy(plan, root, completion=None):
             raise ValueError("结算期间原回执发生变化")
         step["result"] = {"path": path.relative_to(root).as_posix(), "sha256": hashlib.sha256(raw).hexdigest(),
                           "version": receipt_field(receipt, step["version_field"]), "for_step": cursor["for_step"]}
+        import os
+        if os.environ.get("CODEX_THREAD_ID"):
+            step["result"]["recorded_by"]=os.environ["CODEX_THREAD_ID"]
         checked[("received",path,stamp,step["result"]["sha256"])]=receipt
         if plan.get("assembly_version") == 1:
             step["result"]["criteria"] = fingerprint({key:step.get(key) for key in

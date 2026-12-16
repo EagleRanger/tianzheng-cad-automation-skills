@@ -57,7 +57,7 @@ def role(row, cfg):
         return hits.pop()
     ty, layer = row["type"], row["layer"]
     native_layer = re.sub(r"^(?:\$\d+\$)+", "", layer)
-    if ty == "insert" and native_layer in ("高程点", "GCD") and "HEIGHT" in row.get("attributes", {}):
+    if ty == "insert" and native_layer in ("高程点", "GCD") and any(k.upper() == "HEIGHT" for k in row.get("attributes", {})):
         return "existing_spot"
     if ty == "tianzheng_elevation":
         return (

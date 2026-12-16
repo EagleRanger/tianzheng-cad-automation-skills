@@ -1,4 +1,4 @@
-"""Role-specific native LINE/ARC endpoint contacts; no refit or junction fillet.
+"""Role-specific native LINE/ARC endpoint contacts with an optional terminal-arc design trial.
 
 Default: extend/trim the existing endpoint primitive to its assigned target.
 Explicit optional centerline policy: if no local same-arc center contact, stop at
@@ -141,7 +141,54 @@ def select_approach_edge(vertices,edge_candidates,at_start=False,max_change=12.)
  return {'selected_id':hits[0]['id'],'entry':hits[0],'candidates':hits,
          'unreached_edges':failures,'geometry_modified':False}
 
-def center_contact(vertices,parent_center,near_edge,at_start=False,allow_edge_tangent=False,max_change=12.,allow_endpoint_tangent=False):
+def terminal_arc_trial(vertices, parent_center, *, start_index, parent_segment,
+                       basis, internal_controls, half_width_m, at_start=False):
+ """Replace only a named smooth tail in a design trial. Never auto-approve it.
+
+ The index is in approach order. Preserve both the entry tangent of the
+ retained preceding segment and the existing true finite parent junction.
+ An old terminal tangent may be a connector, not a mandated tangent at B.
+ """
+ from fit_source_edges import native_arc_merge_trial
+ if not isinstance(basis,str) or not basis.strip() or internal_controls!=[]:
+  raise ValueError("PRESERVE_REAL_OR_UNRESOLVED_CONTROLS")
+ if not math.isfinite(half_width_m) or half_width_m<=0:
+  raise ValueError("NEED_REAL_HALF_WIDTH")
+ w=reverse(vertices) if at_start else list(vertices)
+ i=start_index
+ if type(i)!=int or not 1<=i<=len(w)-3 or type(parent_segment)!=int or not 0<=parent_segment<len(parent_center)-1:
+  raise ValueError("NEED_BOUNDED_TERMINAL_RUN")
+ # Ignore an old open end's unused bulge. Don't allow a kink or a reverse
+ # bend to be swallowed by a single new arc.
+ def delta(a,b):
+  return abs(wrap(end_angles(a)[1]-end_angles(b)[0]))
+ if any(delta(w[k-1:k+1],w[k:k+2])>1e-6 for k in range(i,len(w)-1)):
+  raise ValueError("RETAIN_OR_RESOLVE_CORNER")
+ arrival=end_angles(w[i-1:i+1])[1]
+ trial=native_arc_merge_trial(w[i:],allow_terminal_line=True,entry_angle=arrival)
+ if not trial or trial["radius_m"]<=half_width_m:
+  raise ValueError("NO_VALID_SINGLE_TURN")
+ a,b=np.array(trial["start"]),np.array(trial["end"])
+ target=parent_center[parent_segment:parent_segment+2]
+ if np.linalg.norm(closest(target,b)[0]-b)>1e-6:
+  raise ValueError("END_NOT_ON_NAMED_PARENT_SEGMENT")
+ g=geometry(a,b,trial["bulge"])
+ for m,n in zip(parent_center,parent_center[1:]):
+  p,q=np.array(m[:2]),np.array(n[:2]);h=geometry(p,q,m[2])
+  for pt in intersections(primitive(a,b,g),primitive(p,q,h)):
+   if np.linalg.norm(pt-b)>1e-6 and 0<fraction(g,a,b,pt)<1 and -1e-8<=fraction(h,p,q,pt)<=1+1e-8:
+    raise ValueError("EARLIER_FINITE_PARENT_INTERSECTION")
+ out=w[:i]+[(*a,trial["bulge"]),(*b,0.)]
+ detail=dict(trial,mode="single_terminal_arc_trial",basis=basis,
+             target_segment=parent_segment,previous_segments=len(w)-1-i,
+             angle_deg=math.degrees(abs(g[3])),offset_radii_m=[g[1]-half_width_m,g[1]+half_width_m],
+             needs=["source_edges","both_offsets","junction_fillets","closed_areas","linked_annotations","paper"],
+             production_verified=False)
+ return (reverse(out) if at_start else out),detail,None
+
+def center_contact(vertices,parent_center,near_edge,at_start=False,allow_edge_tangent=False,max_change=12.,allow_endpoint_tangent=False,*,terminal_arc=None):
+ if terminal_arc is not None:
+  return terminal_arc_trial(vertices,parent_center,at_start=at_start,**terminal_arc)
  try:
   body,detail=trim_or_extend_to_target(vertices,parent_center,at_start,max_change)
   return body,detail,None
@@ -162,6 +209,97 @@ def center_contact(vertices,parent_center,near_edge,at_start=False,allow_edge_ta
  # Return temporary geometry pieces. Final delivery merges them into one polyline.
  body[-1]=(*body[-1][:2],0.)
  return (reverse(body) if at_start else body),{'mode':mode,'direct_contact_result':direct_error,'edge_contact':edge_detail,'line_length_m':line['length_m']},line
+
+def inspect_terminal_links(native, history, *, tolerance_m=1e-5):
+    """Compare an as-saved road network with the original connector log.
+
+    Survey both ends, in native units (metres), independently of displayed
+    dimensions. An endpoint match alone never removes linework. In particular
+    a previously replaced connector can share the same end with a new arc.
+    """
+    if not math.isfinite(tolerance_m) or tolerance_m <= 0:
+        raise ValueError("Invalid point tolerance")
+    joins = history["joins"]
+    if not isinstance(joins, list):
+        raise ValueError("Need original connector records")
+    handles = history.get("axis_handles")
+    curves = {}
+    for obj in native["model"]:
+        if (obj["h"] in handles if handles is not None else
+                obj.get("role")=="road_axis" or "道路中线" in obj.get("Layer","")):
+            if obj.get("Closed") is not False or obj["h"] in curves:
+                raise ValueError("Specify unique open road axes for endpoint screening")
+            path = [(*v["p"][:2],v["b"]) for v in obj["v"]]
+            if len(path)<2 or not np.isfinite(path).all() or any(
+                    math.dist(a[:2],b[:2])<=1e-10 for a,b in zip(path,path[1:])):
+                raise ValueError("Invalid axis geometry")
+            curves[obj["h"]] = path
+    if not curves or (handles is not None and set(handles)!=set(curves)):
+        raise ValueError("Bind axis_handles to readable native road polylines")
+    offsets = {}
+    for item in history.get("offset_checks", []):
+        offsets.setdefault(item["route"],set()).add(float(item["signed_left_distance"]))
+    rows = []
+    used = set()
+    for h,path in curves.items():
+        for at_start in (True,False):
+            w = reverse(path) if at_start else path
+            start,end = w[-2][:2],w[-1][:2]
+            rec = dict(axis=h, end="start" if at_start else "finish",
+                       segment=0 if at_start else len(path)-2)
+            rows.append(rec)
+            hits = []
+            for name,parent in curves.items():
+                if name==h:
+                    continue
+                p,k = closest(parent,end)
+                if math.dist(p,end)<=tolerance_m:
+                    hits.append((name,k))
+            rec["contacts"] = hits
+            refs = [(i,v) for i,v in enumerate(joins) if math.dist(end,v["end"][:2])<=tolerance_m]
+            if abs(w[-2][2])>1e-10:
+                rec["state"] = "ARC_AT_PREVIOUS_CONTACT" if refs else "ARC_END"
+                continue
+            linked = [(i,v) for i,v in refs if math.dist(start,v["start"][:2])<=tolerance_m
+                      and abs(math.dist(start,end)-v["length_m"])<=tolerance_m]
+            rec["length_m"] = math.dist(start,end)
+            if len(linked)!=1:
+                rec["state"] = "UNPROVEN_STRAIGHT_KEEP"
+                continue
+            idx,link = linked[0]
+            used.add(idx)
+            rec.update(route=link["route"],log_index=idx)
+            if len(hits)!=1:
+                rec["state"]="REVIEW_PARENT"
+                continue
+            name,k = hits[0]
+            # Unknown provenance, explicit tangent requests and independent
+            # engineering controls take precedence over reducing segment count.
+            role = link.get("role",link.get("origin"))
+            if role not in ("non_control_connector","merged existing connector") or link.get("controls"):
+                rec["state"]="KEEP_CONTROL_OR_REVIEW_ROLE"
+                continue
+            values = offsets.get(link["route"],set())
+            half = link.get("half_width_m")
+            if half is None and len(values)==2 and abs(sum(values))<=tolerance_m:
+                half = max(values)
+            if not half or not math.isfinite(half) or half<=0:
+                rec["state"]="VERIFY_WIDTH"
+                continue
+            if len(w)<4 or abs(w[-3][2])<1e-10:
+                rec["state"]="REVIEW_INCOMING_TANGENT"
+                continue
+            try:
+                _,info,_=center_contact(path,curves[name],None,at_start=at_start,terminal_arc=dict(
+                    start_index=len(w)-3,parent_segment=k,basis=role,internal_controls=[],half_width_m=half))
+            except ValueError as exc:
+                rec.update(state="KEEP_GEOMETRY",reason=str(exc))
+                continue
+            rec.update(state="TRIAL_ONLY",trial=info)
+    return dict(axis_count=len(curves),end_count=len(rows),ends=rows,
+                unused_log_entries=sorted(set(range(len(joins)))-used),
+                production_verified=False,automatic_deletions=[])
+
 
 def merge_tangent_segment(vertices,line,at_start=False,tolerance=1e-6):
  """Join a temporary tangent segment to its source into ONE native polyline.

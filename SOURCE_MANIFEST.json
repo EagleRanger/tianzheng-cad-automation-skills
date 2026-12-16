@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.10-r13",
+  "version": "2026.12.16-r16",
   "kind": "source-integrity-only",
   "files": [
     {
@@ -9,13 +9,13 @@
     },
     {
       "path": ".gitignore",
-      "bytes": 69,
-      "sha256": "23ff9bb654d1c074e1e52dad4583c18e1ce8e573f4c35265016b786489de34b1"
+      "bytes": 245,
+      "sha256": "05a137b6f0ba40e7d2bbb6ad936a4f663e3edc30545da0d73ab96a0ee570391f"
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 6765,
-      "sha256": "e05c58f973ad868820d431f8eb35346bf731a3f770ec33d8aafcd20ac0aa2023"
+      "bytes": 8640,
+      "sha256": "cc8fa6aad9e3d590e4db84070e7a0c865f61dffdf92d8e5d1eaab93e7ff1267d"
     },
     {
       "path": "LICENSES.md",
@@ -24,8 +24,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 3398,
-      "sha256": "382a044655c1929d8fe6631b5275ea5fc193696b73350cd092b3f259c37af4cb"
+      "bytes": 7295,
+      "sha256": "cc3d0c2dfd369dcda3f2c352f16c34cfca30ca4580f8bccf12265ec0d52cebc3"
     },
     {
       "path": "install.ps1",
@@ -34,13 +34,13 @@
     },
     {
       "path": "release.json",
-      "bytes": 3586,
-      "sha256": "f2b1d7e449374ea35867cfec071ff41d4840ab369e8f129c98ab5e5d764e0576"
+      "bytes": 4127,
+      "sha256": "ea16769629327fbbf4ffe994ecd89c36fd6c7e5d2e9d335b4d89378ff778a29f"
     },
     {
       "path": "skills/cad-area-hatch/SKILL.md",
-      "bytes": 12955,
-      "sha256": "ed4f6d9dde66ac5ab5ea186358ce0c54a211e3be5a8d02ea0faea7a363457d17"
+      "bytes": 15017,
+      "sha256": "812d742c686c97420224c4555dc37613b8673ad71af1a38ec0f8fdfd531e9ede"
     },
     {
       "path": "skills/cad-area-hatch/agents/openai.yaml",
@@ -49,8 +49,8 @@
     },
     {
       "path": "skills/cad-area-hatch/scripts/audit_hatch_cut.py",
-      "bytes": 4879,
-      "sha256": "03f3408e6574a4402913fde9fb0cff3a9a7e07579c22b5a78b6654a558bc99e7"
+      "bytes": 6679,
+      "sha256": "fcda9fca0f99bdbd922c85bf7e40b8e915157dda97a682f98ef40c8f588c7e8b"
     },
     {
       "path": "skills/cad-area-hatch/scripts/audit_retired_platform.py",
@@ -64,8 +64,8 @@
     },
     {
       "path": "skills/cad-check-review/SKILL.md",
-      "bytes": 24975,
-      "sha256": "9d67fc535adb94b92b775bb95e5b50cb588cc7164709a9b0772d1d0e656723ff"
+      "bytes": 29523,
+      "sha256": "1582ce799baad0271313cbf459f34a84f1043eb22738c74057a6566dff56c6d9"
     },
     {
       "path": "skills/cad-check-review/agents/openai.yaml",
@@ -79,8 +79,8 @@
     },
     {
       "path": "skills/cad-check-review/library/components/terrain_grid/recognize_terrain.py",
-      "bytes": 26040,
-      "sha256": "f02e289c30540f56baaa19186fc7299dc252c765b97bbe4d31eea661bf84a24f"
+      "bytes": 26064,
+      "sha256": "000f20c0a3c71bb8e90b764a31157e7b51c20a32155fd244d74ae4c1cdfc9fa1"
     },
     {
       "path": "skills/cad-check-review/library/config/annotation_quantized_layout_formula_v5.json",
@@ -153,6 +153,16 @@
       "sha256": "c8b86f0f2f5ee210b53a55b0afb9903586dff26dc5310f3c6bbe639836a208f6"
     },
     {
+      "path": "skills/cad-check-review/library/reports/standard_library_object_relations/initial_graph_v0_1/graph_model.py",
+      "bytes": 10206,
+      "sha256": "f55778e54338077c4a62eb97a4a083deb28454d88b63f0df72359bb916d00ae9"
+    },
+    {
+      "path": "skills/cad-check-review/library/reports/standard_library_object_relations/initial_graph_v0_1/schema.sql",
+      "bytes": 2836,
+      "sha256": "95dbef5eee24885f4769010086cb46dfa18b689a3839fe5d7e2cecb492bac188"
+    },
+    {
       "path": "skills/cad-check-review/library/scripts/annotation_layout_formula.py",
       "bytes": 45215,
       "sha256": "0eaba480b46dc4a3eb34361c6ebc5d741c2cd95bbd05d77d2f9231215e4b8041"
@@ -173,6 +183,11 @@
       "sha256": "4389d1a8dbb8097108a79c0543493d541cf2a3a89c337696bff2d49d3d01171e"
     },
     {
+      "path": "skills/cad-check-review/library/scripts/cad_revision_measurement.py",
+      "bytes": 63684,
+      "sha256": "14fe4b3c1616ad2c93e82efd2a0044d86661774e3c6575094bd755326df1158a"
+    },
+    {
       "path": "skills/cad-check-review/library/scripts/fit_optimal_biarc_alignment.py",
       "bytes": 4694,
       "sha256": "17d6810d6c4a2647a349ee7ab45d681b51b214f57f97dc822f7d7e596b86ea5e"
@@ -181,6 +196,11 @@
       "path": "skills/cad-check-review/library/scripts/read_terrain_grid.py",
       "bytes": 2470,
       "sha256": "9cc77025c48a93cda81c8804e1e3e731966ed2fa94bf4ad29d24601d75b65e37"
+    },
+    {
+      "path": "skills/cad-check-review/library/scripts/test_cad_revision_measurement.py",
+      "bytes": 17928,
+      "sha256": "6dc55299e055d90ec34068ebdd8ba2a10c2a83b271c1128f1d8fe2e49f0ea10a"
     },
     {
       "path": "skills/cad-check-review/library/src/annotation_layout_policy.py",
@@ -434,53 +454,53 @@
     },
     {
       "path": "skills/cad-check-review/references/annotation-control.md",
-      "bytes": 36834,
-      "sha256": "08b083ea4e5e3dcb6e52c7506c8458e3c59cd1452c47db0374eaea99218387b3"
+      "bytes": 36874,
+      "sha256": "49858e2a18bf8fb7b36f917f438163b215cbe602df0a1f5dcd3cdbe38281e24c"
     },
     {
       "path": "skills/cad-check-review/references/annotation-local-repair.md",
-      "bytes": 4820,
-      "sha256": "df03adca22c03fa00d3c86bbc5e721f28c4179761d9674cc5abe754c7ddbcbd4"
+      "bytes": 8804,
+      "sha256": "f9eaf5b6630d2bd10f5404e5fe8c83c3e0861ec72f535063c16b035f6671555a"
     },
     {
       "path": "skills/cad-check-review/references/approved-plan-tracing.md",
-      "bytes": 55797,
-      "sha256": "0eddf78853abccfb48ac5f1ef98f16de46a8675fbd936441603ceb6c5ffd2fa7"
+      "bytes": 72771,
+      "sha256": "f13de5e0bdba09f713c86c069e7cf6cdcba93e59899cb43fa5d9d1688a4a76bc"
     },
     {
       "path": "skills/cad-check-review/references/cad-method-index.json",
-      "bytes": 168001,
-      "sha256": "b5d534ab320b00c9edd3f6ed4e0b3fdc84b19b2bce6fec26a98fbe40106946be"
+      "bytes": 221816,
+      "sha256": "b573657608441c7331ad97c3caa420a670b9453d5adffc266364815e89154845"
     },
     {
       "path": "skills/cad-check-review/references/cad-object-relations.md",
-      "bytes": 5320,
-      "sha256": "8a2d07c9f5ce8642d2b8b4e38ed4bbcf24a9b2050274b9b1a92b84e958ed1c56"
+      "bytes": 6180,
+      "sha256": "392e174fbcf14e581a72f96e623015bdba106a26b79960fc49854a4d932d3047"
     },
     {
       "path": "skills/cad-check-review/references/cad-project-assembly.json",
-      "bytes": 35363,
-      "sha256": "de268f002579b2183648fb78f6146a73d403afbe0b690bcc4d42585d6a9af4c3"
+      "bytes": 38341,
+      "sha256": "a8bb42ff61bd38f0062459515a46ae7e1eac01615e0dbb7f16dfdebca48daa73"
     },
     {
       "path": "skills/cad-check-review/references/cad-project-assembly.md",
-      "bytes": 11473,
-      "sha256": "9bfed78d07686770457a8e298514715ba64cb35f81d81a9f312aa29406f6960c"
+      "bytes": 13966,
+      "sha256": "3d1bcf9c7e8fc2d6e645f19b25faaba8ef9f3ae200796a84bf1634734b539499"
     },
     {
       "path": "skills/cad-check-review/references/cad-review-scope-inputs.md",
-      "bytes": 14102,
-      "sha256": "fcc6d511308311915fd7e5509d3c8f4b9248a43a3e2395363dcfdfe7eea84455"
+      "bytes": 14543,
+      "sha256": "a6a056ac5a41adbeb4bb8501611ec5dbe661a81b8a647f8a28e968adedeb9742"
     },
     {
       "path": "skills/cad-check-review/references/construction-drawing-workflow.md",
-      "bytes": 41669,
-      "sha256": "5bd4add4ecb0a071c63adda7a318d1ae6a374bdaffca42580b6b984ba0ee7614"
+      "bytes": 43006,
+      "sha256": "62f09c6904423cd005ee841f8083a89ea0667b46bf676e3030499272ce523cc5"
     },
     {
       "path": "skills/cad-check-review/references/drafting-standard.md",
-      "bytes": 24456,
-      "sha256": "d17ea5d0923789b385ddbc1e441225d0dfa8c74b22a28a30718dbd58cad41a44"
+      "bytes": 25918,
+      "sha256": "2da1d438bc8e7aeb1752d013f2e65828719a8cf2e4b61fd1e82ef0a59097f3cc"
     },
     {
       "path": "skills/cad-check-review/references/drawing-change-workflow.md",
@@ -494,13 +514,18 @@
     },
     {
       "path": "skills/cad-check-review/references/joint-annotation-layout.md",
-      "bytes": 28728,
-      "sha256": "cd2fde324cb4ba43a4fd7a5bd7acc5b0055e22ee238dec99de3a788c1c546294"
+      "bytes": 28975,
+      "sha256": "b7e61f6143898cf5def14e04b32657cbb1eae575893a8d5271a8fd6213a8b737"
     },
     {
       "path": "skills/cad-check-review/references/large-area-hatch.md",
       "bytes": 2209,
       "sha256": "493a96979ce472cdcbb5fe4ca35cc8f85813360ecd51ad8ecc02ad04c3bf3b96"
+    },
+    {
+      "path": "skills/cad-check-review/references/linked-sheet-audit.md",
+      "bytes": 11661,
+      "sha256": "8eb79a6a18511a63b28e891c0f2865f5873ae005164ed873c2c59dc6d978f92f"
     },
     {
       "path": "skills/cad-check-review/references/markup-config.example.json",
@@ -513,9 +538,19 @@
       "sha256": "3e027a94b7d21e7c581b1f63316f2e9fdd4439470209a98101b08bb2a18c4a78"
     },
     {
+      "path": "skills/cad-check-review/references/paving-viewport.md",
+      "bytes": 4183,
+      "sha256": "207320f11225c4ecec0d28f1418677919663b2e02bd24868ca3d2e2d0db2f805"
+    },
+    {
+      "path": "skills/cad-check-review/references/plan-print-controls.md",
+      "bytes": 7748,
+      "sha256": "c2d1df20050cb4ce667ebff142698b9107678ee5465dc422db1b739c93b084e0"
+    },
+    {
       "path": "skills/cad-check-review/references/polyline-fitting.md",
-      "bytes": 11420,
-      "sha256": "6cdfaffe79f4fe06db6bde4cf27a566e7b88411f84a30b4c0d15d691b2b54b9d"
+      "bytes": 12572,
+      "sha256": "a9fad1527a074a60466e4607632ab3a8b5a610b629044958f1885d336c281a09"
     },
     {
       "path": "skills/cad-check-review/references/receiver-quickstart.md",
@@ -523,9 +558,14 @@
       "sha256": "b8f33bba32446381086b86b1b1f806b1611080d9f5a46b02bd2fbb339c8b2e50"
     },
     {
+      "path": "skills/cad-check-review/references/relation-audit.md",
+      "bytes": 1162,
+      "sha256": "ddc6e6441c4e6016737519b2166c9cabfa87ed530027fed7f2445d6eaf6d9f85"
+    },
+    {
       "path": "skills/cad-check-review/references/review-workflow.md",
-      "bytes": 3034,
-      "sha256": "8c978757c21527895ff69ae3c23391388ee67874e9deb37b693d15c3013b5c55"
+      "bytes": 4371,
+      "sha256": "6a4cf2505d65bb59870a682c165c544c249e88f5a283d5d99e290cb813ecdc27"
     },
     {
       "path": "skills/cad-check-review/references/revision-sheet-checks.md",
@@ -544,8 +584,8 @@
     },
     {
       "path": "skills/cad-check-review/references/terrain-sections.md",
-      "bytes": 16799,
-      "sha256": "511334795b9cded4a72a6b6ccd5c02f80af458072f072378f5f76b8f0b6252be"
+      "bytes": 18714,
+      "sha256": "d9cfe021134fb9106db40b7580c044856d93047fdeb4dd490c052fb212766eef"
     },
     {
       "path": "skills/cad-check-review/references/validation-gates.md",
@@ -609,8 +649,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/CadPolylineWidths.cs",
-      "bytes": 3699,
-      "sha256": "25b4ab96ad1f328802912041bf1d8fc03c2672caacf94ef6b26248d49b5e02d7"
+      "bytes": 4285,
+      "sha256": "7754a149399d2c63ec5faf24441f727a70c81b1731c4170fc2c4d70b48ed7d09"
     },
     {
       "path": "skills/cad-check-review/runtime/CadReferenceRoleV1.cs",
@@ -679,8 +719,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/MIGRATION_2018.md",
-      "bytes": 8612,
-      "sha256": "d53989631154ff31037a9b7e8a120f6cedc0fa8ecb2fe7174d0d027d618ceeb2"
+      "bytes": 9918,
+      "sha256": "84d651f904dff3879a8147136604b6ef219b5cd340985bc6d1bdf7f0c71c35f5"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeAnnotationLayoutV1.cs",
@@ -784,8 +824,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/NativeGroundcoverCreateV1.cs",
-      "bytes": 24787,
-      "sha256": "7dab9123f1882101b554ed244392abbcc26140cb2b327233385a4c800dc42d64"
+      "bytes": 31318,
+      "sha256": "bd685064559dacc0d876b9a177580aef1f4b638b04e101e931ea689440825f18"
     },
     {
       "path": "skills/cad-check-review/runtime/NativeHatchSplitV1.cs",
@@ -1134,8 +1174,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/cad_components.py",
-      "bytes": 22965,
-      "sha256": "7d311c89a333fcdff4953e511f106b3d69758acef9d7c3f5318f64fe7ca7e2d0"
+      "bytes": 24692,
+      "sha256": "1835a989daad4366a24c493e6e6c933fab2842a6328b632daf3224c1397d5bb7"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_geometry_read.py",
@@ -1169,8 +1209,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/bound_edits.py",
-      "bytes": 12833,
-      "sha256": "b9f9b8d0188578f7d06c8219536d749649a9eb2f4d8639b339f00a39b5a23a5f"
+      "bytes": 10332,
+      "sha256": "f2c823b1e072311c5131d9d810f479e341d900d6f09a984869c4921ad0e79d9a"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/common.py",
@@ -1198,14 +1238,19 @@
       "sha256": "b2c6cf33b62f24213ce452c20f133c682855bda97f7246b3ea9e8f737f0af6fd"
     },
     {
+      "path": "skills/cad-check-review/runtime/cad_runtime/execution_kernel.py",
+      "bytes": 25156,
+      "sha256": "6c09a12ff8d79ae7927f0c790d6fee9962e5b9f15d224f2922d86d67c28dfdb0"
+    },
+    {
       "path": "skills/cad-check-review/runtime/cad_runtime/frame_space_copy.py",
       "bytes": 1386,
       "sha256": "36de60421ebe0ca02abac086baf5c2a2be185fcf2ba0e5e941cf2b735272a971"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/host.py",
-      "bytes": 1949,
-      "sha256": "2ed47edf7e222c007e447486337f8d9915aad193e3ddcf554e4a4f3a8da416b3"
+      "bytes": 2063,
+      "sha256": "07d8e6ae1e62fb8498d98b373b582ac2e41bf4f81f0f85dce61372187c06b002"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/layers.py",
@@ -1229,8 +1274,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/migration.py",
-      "bytes": 15847,
-      "sha256": "95687895206e0395cc27f9d06e9c2bd2c0087f3bcb362150ca57ea2aec48c0cc"
+      "bytes": 17664,
+      "sha256": "e8e7bf7cc83d92bcf809a9072478e120e743186a7cf35edbd52e002a65f738da"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/model_block_move.py",
@@ -1264,8 +1309,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/planning.py",
-      "bytes": 5605,
-      "sha256": "b1bad4d291c3c2285bf0a02f92d4a507bcbd84648e13a765e6bba9548aecba83"
+      "bytes": 5709,
+      "sha256": "2250a028d7ef502136e2d543c0c8b88987af064dddab01c737ccaafc0af03ff1"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/project_flow.py",
@@ -1274,13 +1319,13 @@
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/protocol.py",
-      "bytes": 133372,
-      "sha256": "2f5954f3885d1c23872cc4281d791c734e86aca31aed98cde630563ea6018a75"
+      "bytes": 136503,
+      "sha256": "2be2daf3587250967b6e4b29cb255a213833630dc23439858615d7598b6be6ab"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/receipts.py",
-      "bytes": 39003,
-      "sha256": "4a37b3f53272a4530583f48fc106d28d20b87b4a3fdc5e82858dd7450dc4ea80"
+      "bytes": 41180,
+      "sha256": "96b60c9dc2ab98ebe9e2138618e4c2dee4892865ba016f20967546208febf33a"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/reference_diagnostic_receipts.py",
@@ -1291,6 +1336,11 @@
       "path": "skills/cad-check-review/runtime/cad_runtime/release_entries.json",
       "bytes": 19245,
       "sha256": "d9e8013cb8d08ebe7ecbc5c5fde863386a634d907f121e7c9f42647ec9d79779"
+    },
+    {
+      "path": "skills/cad-check-review/runtime/cad_runtime/request_io.py",
+      "bytes": 8454,
+      "sha256": "9e7f1454df9b3df87dd29fcdd7b00e170bc930f705ec56fdb4705a1789e0b424"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/review_contract.py",
@@ -1304,8 +1354,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/session.py",
-      "bytes": 4133,
-      "sha256": "2d58a049b9c9fca343b432351546214a263e67c2a92aa53d52c1ca7a2195ea7d"
+      "bytes": 665,
+      "sha256": "4f4b92941297568853f1eba866382fd96ef425b4d7eec4ba880c92b5bd52f621"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/shared_block_text.py",
@@ -1319,13 +1369,13 @@
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/storage.py",
-      "bytes": 2122,
-      "sha256": "1af8145d0e0080fc122bbd897489a00ced2deeba61d2dcf1018a4ee95fa6f0c6"
+      "bytes": 2181,
+      "sha256": "861a49131db23d0e1645e371d6778b9252c8ea66ea6523cc5683194c28228acc"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/submission.py",
-      "bytes": 6390,
-      "sha256": "33d8e338d731acd15ed25323c6501eb685261e2409df699c2b106d5998782ee4"
+      "bytes": 1925,
+      "sha256": "0d5dffe0514981b791c6faeabd4f1cb2ba7c1f29d520176905e7342d3ce689d0"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/table_expand.py",
@@ -1339,8 +1389,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/workflow.py",
-      "bytes": 13865,
-      "sha256": "d64a9083d49e9cca981c42d99c7d5c9cf487f2119b9320342b72615fdf220061"
+      "bytes": 13875,
+      "sha256": "53f2bef2c64e39f25d707511ff6fbeeac1d0d213e7cac035c5e7e7d114defbc7"
     },
     {
       "path": "skills/cad-check-review/runtime/cad_runtime/xref_recovery.py",
@@ -1349,8 +1399,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/cad_session_client.py",
-      "bytes": 6140,
-      "sha256": "634b2d8c2dca5dc1b34bd9d3288d6b24a49b2a4dcf48a2471f63126238398325"
+      "bytes": 7691,
+      "sha256": "a8b057b0fbbc052604fe9faa19fe5fc6fb56fd15cc563b580940984a4566e7d3"
     },
     {
       "path": "skills/cad-check-review/runtime/capture_private_session.ps1",
@@ -1359,8 +1409,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/close_owned_after_receipt_utf8.ps1",
-      "bytes": 4839,
-      "sha256": "8b0bc19b1fc55c16d709e63d4dca59cb9e8d5635455ef2f2207c8dfba93ad735"
+      "bytes": 5408,
+      "sha256": "cb88b8acc71f1377b248251103906d96891131528a348d83897193de51506f22"
     },
     {
       "path": "skills/cad-check-review/runtime/diagnose_xref_attach.py",
@@ -1389,8 +1439,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/invoke_bound_cad_module.ps1",
-      "bytes": 6424,
-      "sha256": "5356cd8b11ce899ffc2626dc2a907c73a37b48363c541d052d8dd9dc04dd4eae"
+      "bytes": 6799,
+      "sha256": "e4b1f1f8f9cd5aef7f916a7a0cf600d39a86f5c91148621dd2fa0bd390532290"
     },
     {
       "path": "skills/cad-check-review/runtime/read_cad_layers.ps1",
@@ -1439,8 +1489,8 @@
     },
     {
       "path": "skills/cad-check-review/runtime/source-manifest.json",
-      "bytes": 58436,
-      "sha256": "55579432848c721a43b6ebc079f8b5c0149dffa5024c45ff7208372010001e2a"
+      "bytes": 59152,
+      "sha256": "e3de0196b5a2b2b31a7c40012e7768befa3991fc42cf4d0cee062dfdd765336e"
     },
     {
       "path": "skills/cad-check-review/runtime/start_cad_module.ps1",
@@ -1481,6 +1531,11 @@
       "path": "skills/cad-check-review/runtime/test_cad_session_client.py",
       "bytes": 23538,
       "sha256": "6e56bc1b13c56be18d92d3f3ac03080f1a056c3cc314d7766cb228903c2d7c51"
+    },
+    {
+      "path": "skills/cad-check-review/runtime/test_client_recovery.py",
+      "bytes": 5211,
+      "sha256": "6debe131cd898ed4eb8b9306fd860c79d1601b01b04adcb9b27e7dfa65d27a1e"
     },
     {
       "path": "skills/cad-check-review/runtime/test_composing_bearing_recovery.py",
@@ -1769,8 +1824,8 @@
     },
     {
       "path": "skills/cad-check-review/scripts/annotation_clearance.py",
-      "bytes": 16545,
-      "sha256": "e1634617ec63be2de8bb4707af1a4b9f6d3ac50ec5c7b61735f6ad5525bf9f15"
+      "bytes": 16778,
+      "sha256": "bc41ff03f82c5d80a6c644ac590b082c46270c34c4654faf94f6c96840838f1b"
     },
     {
       "path": "skills/cad-check-review/scripts/annotation_paper_vectors.py",
@@ -1784,13 +1839,23 @@
     },
     {
       "path": "skills/cad-check-review/scripts/annotation_repair.py",
-      "bytes": 12244,
-      "sha256": "911d85e0c0f989fc149f4e994e9baf1d78d0f29b628dbc409a1fd7d9d459f928"
+      "bytes": 12374,
+      "sha256": "d94f6c643f647ef12226864f79685f641b96e832dc9b614b91d1afec62188be8"
     },
     {
       "path": "skills/cad-check-review/scripts/biarc_kernel.py",
       "bytes": 1534,
       "sha256": "77fe09659a3b13f9e3d5025f57fdb7886d5b1c9dfc6794b8a358e385b07581b2"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/bind_section_sample.py",
+      "bytes": 4821,
+      "sha256": "99652195125033132a47e7f2ead88328af8aec8e446ba68c2b655c50ab02d199"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/branch_station_binding.py",
+      "bytes": 11812,
+      "sha256": "7b225a0c149040665d2d0cd2044a78c3bad4c15eabc7326587dc6bbd4b0b8fa3"
     },
     {
       "path": "skills/cad-check-review/scripts/cad_canvas_evidence.py",
@@ -1803,19 +1868,29 @@
       "sha256": "1fca56b1188491f8af035ab54124fff49540a7c1d193f31e0a15e4d815c7b06d"
     },
     {
+      "path": "skills/cad-check-review/scripts/cad_corrections.py",
+      "bytes": 33366,
+      "sha256": "c9328837772ca091e8cab6987916bb2b8d29f58f6eb70e9b5d1e47f1a6e3eddc"
+    },
+    {
       "path": "skills/cad-check-review/scripts/cad_dispatch_contract.py",
-      "bytes": 68072,
-      "sha256": "5e50894176f3980432573807ac643f46fadfb98c84b2678a29a6f9a7f70c7962"
+      "bytes": 83768,
+      "sha256": "6b64fb065858f97307f8630097bd1e703e8e65d148a43ef9be4f9b2af993a6f2"
     },
     {
       "path": "skills/cad-check-review/scripts/cad_drawing_plan.py",
-      "bytes": 32207,
-      "sha256": "3581e018a8842beb8091ad834601606e9116eb2d91bf4579377088b1e4003f2f"
+      "bytes": 35337,
+      "sha256": "c4b823baef4c27e7ed374ce5c8b467ff4fc71ac26363ae74ce85b134e212974c"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/cad_feedback.py",
+      "bytes": 20387,
+      "sha256": "98454c4d08fb327157fd845327315aa1d1b4e8b93186406493a71f4afd0a2364"
     },
     {
       "path": "skills/cad-check-review/scripts/cad_object_relations.py",
-      "bytes": 7121,
-      "sha256": "b4de91f702edaef161969fdf66afc6805f36e319e2fd74181dceb564ca2f3d3d"
+      "bytes": 8811,
+      "sha256": "6397ef42f4b3dab96839c84c296de3abd409af54047c7e3badd9357dbc69062b"
     },
     {
       "path": "skills/cad-check-review/scripts/cad_parallel_edits.py",
@@ -1824,13 +1899,28 @@
     },
     {
       "path": "skills/cad-check-review/scripts/cad_project_assembly.py",
-      "bytes": 34872,
-      "sha256": "2c16da5532e9122a6403660f7f3f1b775bc4f31dca3a4c918f113c03dba49296"
+      "bytes": 38550,
+      "sha256": "9a2c10cb9d3606640bcae521cfe4896e92eb13514bb3798b543f36336929d08d"
     },
     {
       "path": "skills/cad-check-review/scripts/cad_reference_write.py",
       "bytes": 19069,
       "sha256": "6f5db5c465a92c1f9b97505d05e7e54d600270af08eac68941cc64e2b1544f5a"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/cad_regeneration.py",
+      "bytes": 8705,
+      "sha256": "92dfb6c00814d7d93b6ba490b2851c7cb6861f14ce90b0e427217c66dfaca1c5"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/cad_relation_audit.py",
+      "bytes": 29360,
+      "sha256": "8bbf8d9b15c7712ab0c954d6aee549d38b2f11ffc717dd2ecba169c9da8a6290"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/cad_review_scope.py",
+      "bytes": 13570,
+      "sha256": "8cacbe8779ee243cb35e141a1f6d00b35ef75f433205d1aef16ef2e73fe2f2a0"
     },
     {
       "path": "skills/cad-check-review/scripts/cad_review_tiles.py",
@@ -1844,8 +1934,8 @@
     },
     {
       "path": "skills/cad-check-review/scripts/cad_sheet_review.py",
-      "bytes": 46355,
-      "sha256": "e47cd5e0fecc1cba09c482344a52dbac097123f2b22963ee1712814f366d6633"
+      "bytes": 47701,
+      "sha256": "023440d47c27b35013a5864b52e6efbeba0669761c16f2721735368299d610bf"
     },
     {
       "path": "skills/cad-check-review/scripts/cad_sheet_template.py",
@@ -1868,24 +1958,59 @@
       "sha256": "9e6fed11b3db77ecaea94badb79a59d85de615943406444a651eea29aa5d3dd8"
     },
     {
+      "path": "skills/cad-check-review/scripts/corridor_material.py",
+      "bytes": 12921,
+      "sha256": "7674c350cf58bc000f73328061d25b83819b98198db2a8e436b0bea617f397f7"
+    },
+    {
       "path": "skills/cad-check-review/scripts/diagnose_polyline_joins.py",
       "bytes": 5518,
       "sha256": "5b3962e81a604817ddafd0ed463cf115d5f4f6085c27b24149b7c2379f09b2ad"
     },
     {
+      "path": "skills/cad-check-review/scripts/drawing_review_basis.py",
+      "bytes": 14543,
+      "sha256": "75cd6269560624981e6e4758912a6ebdc514cd403c4dc111b8a068d867f6f8f3"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/edge_scale_review.py",
+      "bytes": 2694,
+      "sha256": "6b8f7d343411603e953d6f071eb2b3c11ad683ddd0141bc972e0149beda1d008"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/finite_edge_sections.py",
+      "bytes": 5259,
+      "sha256": "c93de046e686b0893e00b0aad6be2a265236cbc27c95091ccd1c23cae7ff637e"
+    },
+    {
       "path": "skills/cad-check-review/scripts/fit_fewer_tangent_arcs.py",
-      "bytes": 5048,
-      "sha256": "93266bf47c39a9e0a37f28934be0e2cf382f380554c9aaa8b5a55b412f9a7994"
+      "bytes": 5702,
+      "sha256": "bf95d039766ae293fbd0e7a5566c2dea36e7892e5944ad8f4da4eb7f80adeb1c"
     },
     {
       "path": "skills/cad-check-review/scripts/fit_source_edges.py",
-      "bytes": 21463,
-      "sha256": "e0f24da2f36a6297f32ad290f1d74e1c607528894d570fb63887a645033f13d0"
+      "bytes": 33020,
+      "sha256": "597a526e335492dca0dc7eda1c950220cb6cff137c95e5b2f79e6e3b790ed364"
     },
     {
       "path": "skills/cad-check-review/scripts/generate_markup_bundle.py",
       "bytes": 20466,
       "sha256": "070990ee65d9cb41ffc1a3cfad55e900c2a2532173c27c3799bea7bae2e6d3ee"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/junction_placement.py",
+      "bytes": 14796,
+      "sha256": "64c68a0e84544fe5b4673ad15c7ef787143e7c4e41e646ac41608b9ae4445c84"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/linked_annotation_audit.py",
+      "bytes": 48682,
+      "sha256": "043f00fd1172d0406781241487c5b9ea582d21b479e6beca95d77406ef1e507e"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/linked_sheet_audit.py",
+      "bytes": 54562,
+      "sha256": "1cfe575e373c132b6f8feb1af67dc63b65592a3000231f2d6123415670e52bf7"
     },
     {
       "path": "skills/cad-check-review/scripts/measure_cad_canvas.ps1",
@@ -1903,14 +2028,49 @@
       "sha256": "28eae129296ac42aebea38a60661bd2d350c51a2bb8409d2fb129ec0d3935493"
     },
     {
+      "path": "skills/cad-check-review/scripts/paving_links.py",
+      "bytes": 13523,
+      "sha256": "dddf076cb9070400b2f66c20b773db109123c029820a7f2e7a204ace4e676adc"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/paving_native.py",
+      "bytes": 23930,
+      "sha256": "934596aa435d1afe90e342c3bcc81027e7cdcd9546ba5c46ce18b31c8ee3c6a8"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/paving_shared_boundary.py",
+      "bytes": 6244,
+      "sha256": "e44c99b662346ad2574c19097e94e590507f4b0af01e5d9a2e3d8727df2b92d2"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/paving_trend.py",
+      "bytes": 6107,
+      "sha256": "a3b91baaedcf7aa9dfbf627a0aab8154fbabbb1a00d7a83dc38fbf9430b3647d"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/pavinghost/SharedPaving.cs",
+      "bytes": 17845,
+      "sha256": "19cea345e382ee26709d27cf52d290c5a025dba8fa4100964462f581bbbfc0cc"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/physical_planting_check.py",
+      "bytes": 10618,
+      "sha256": "8d3eef7b1c53078fb3109d8cb338bc1a2fe56fe4a9f2ed3dee31e5cd705a5c5c"
+    },
+    {
       "path": "skills/cad-check-review/scripts/plan_native_leaders.py",
       "bytes": 45816,
       "sha256": "b53f4c2fa48ffb0533c8dc52a6fcd8c99b641106cc0b461965464d0b9896fe22"
     },
     {
       "path": "skills/cad-check-review/scripts/plan_trace_geometry.py",
-      "bytes": 8130,
-      "sha256": "681acfde493b97d3ccaacb1fb31aa0a9d25d5c010371fbeefd406f32447eda7c"
+      "bytes": 8951,
+      "sha256": "f5436d2a2aa6ed5ccc3278011e24d2b1f744699ecb02965e635b6f9e6c21b312"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/read_planting_reference.ps1",
+      "bytes": 2285,
+      "sha256": "4c6a88061e6cdf051dddc38f08b577aa030d2ea111692446736ec3c918234296"
     },
     {
       "path": "skills/cad-check-review/scripts/reference_drafting.py",
@@ -1923,19 +2083,49 @@
       "sha256": "3ba94f6f6414ebda2840b7765e2cc7919477a05f61dc2b5a70c776e8f304d037"
     },
     {
+      "path": "skills/cad-check-review/scripts/refine_visible_edge.py",
+      "bytes": 26639,
+      "sha256": "11fc14f16ebb97066de029691cf2f219d05d6ca2e400caee2dc1a0d63a4fca8e"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/relation_migration_0_2.sql",
+      "bytes": 1547,
+      "sha256": "51a3a54c30770d2e270588e18d6fbbd0f61c87a5585b582267be64a40ae1876c"
+    },
+    {
       "path": "skills/cad-check-review/scripts/resolve_cad_method.py",
-      "bytes": 40213,
-      "sha256": "76fd0688d80cf0b97fb74cb72d0be9d332b8b8f8c31775a08a12970a79cffa67"
+      "bytes": 55194,
+      "sha256": "75b10e3051d8271567446db152c4f012fcd79d25e9238d166e8c642714ff60f0"
     },
     {
       "path": "skills/cad-check-review/scripts/road_endpoint_contacts.py",
-      "bytes": 18322,
-      "sha256": "4cdbc2cf7e9c9ed658ad82836ad38f5f7896c1dd7377881b66890e7d6574646f"
+      "bytes": 25626,
+      "sha256": "694782252b7e0d28c7d6a656b27d8e580ac6eb83322cfe5004832aaefae54828"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/road_junction_axis.py",
+      "bytes": 4046,
+      "sha256": "0378277a4b7f53d25d78cd18ea9529b000bdb4f52b08cdc1af1d751261140af0"
     },
     {
       "path": "skills/cad-check-review/scripts/round_native_road_joins.py",
       "bytes": 3715,
       "sha256": "48f4d2341b51cfac4128f85ec8542d0c5045413fa1322185e96d93c6c23b4456"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/section_caption_ink.py",
+      "bytes": 4053,
+      "sha256": "439eaea6d082b24a0283cd448fa7de6ca98c55b498bb8792773a16efbed3e9b1"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/sheet_presentation_checks.py",
+      "bytes": 16245,
+      "sha256": "964e827be8050e6cb3e8a87da3a180e9dec50cc965eb1836f259e472dafd8ab4"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/simplify_visible_edge.py",
+      "bytes": 15983,
+      "sha256": "d9f0b6c49bd46cf378bdfb0c9ec85c6b591e3b4e1951684082a4823e792bef37"
     },
     {
       "path": "skills/cad-check-review/scripts/source_edge_shape_review.py",
@@ -1949,8 +2139,8 @@
     },
     {
       "path": "skills/cad-check-review/scripts/test_annotation_repair.py",
-      "bytes": 2206,
-      "sha256": "4cdcffa2f8685c6afc34c6d95e0c6532ceb2c6f689285462e8fd3b5dc33fd312"
+      "bytes": 2232,
+      "sha256": "06977744256e00e429fbf9156b86b075da2c66468290b1e70edda811fa67a146"
     },
     {
       "path": "skills/cad-check-review/scripts/test_cad_dispatch_contract.py",
@@ -1959,8 +2149,18 @@
     },
     {
       "path": "skills/cad-check-review/scripts/test_drafting_feedback.py",
-      "bytes": 5410,
-      "sha256": "5f6163707e83c19cbd712faa03373bb6e3dd9bc901a5cefe2896800fd7759473"
+      "bytes": 7422,
+      "sha256": "90f6f801630a4136b6cc821df82a2251d744be13b622ffa22df5f35234fba59c"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/test_paving_materials.py",
+      "bytes": 2678,
+      "sha256": "bfdc6d7fc7558fe3e48dca852a77deaa413ea49f4cd1923a068eb8958ff2d5ec"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/test_paving_plot_style.py",
+      "bytes": 3006,
+      "sha256": "456cee1aba7ec8b4a263e39f30da933fc97a363e628bb0d9e62015d48d833282"
     },
     {
       "path": "skills/cad-check-review/scripts/test_plan_native_leaders.py",
@@ -1979,8 +2179,8 @@
     },
     {
       "path": "skills/cad-check-review/scripts/test_sheet_text_scope.py",
-      "bytes": 5863,
-      "sha256": "fe53fe6e490977cf5f772c13adcb74a378b1b6e20ce77db0aef9ffd4dcff3a35"
+      "bytes": 5879,
+      "sha256": "5a3a1df9fd4647ac301549cbe80dfdc05602f0d9330b502fa7e8150e16e3d42d"
     },
     {
       "path": "skills/cad-check-review/scripts/trace_outline_audit.py",
@@ -1993,19 +2193,44 @@
       "sha256": "531a408e23f26ccbc11de5dd1cbe3dd118f9bd8ad2862733e4de037493cef137"
     },
     {
+      "path": "skills/cad-check-review/scripts/trace_visible_edge.py",
+      "bytes": 19233,
+      "sha256": "a250d11c333747393ea26331dde699f6932cab2e7d425f7b9cfbd1c1f62b6a91"
+    },
+    {
       "path": "skills/cad-check-review/scripts/verify_review_run.ps1",
       "bytes": 2987,
       "sha256": "92cff98b553a927dab7054f285fe598675ef2da5f1e508d1a63fb13e477573b4"
     },
     {
+      "path": "skills/cad-check-review/scripts/viewport-materials.json",
+      "bytes": 413,
+      "sha256": "8c7f379c6daa7f3e0c69168b92255a28efd02ee7e7aca6c77179c7539cb871c1"
+    },
+    {
+      "path": "skills/cad-check-review/scripts/viewport_materials.py",
+      "bytes": 3242,
+      "sha256": "88dc1e045307c0b514c22ca0e2a5daa2df02237d1db003410778a8bc0b483e66"
+    },
+    {
       "path": "skills/cad-dimension-annotation/SKILL.md",
-      "bytes": 40096,
-      "sha256": "453f9014e02e48827fd1267b9eb95e2d595101767ccf1c1791b32ad83d2992cc"
+      "bytes": 47569,
+      "sha256": "19bb60e20868c12bd2b15d15769c8c53570c303fb344082e4f2f5a9030447d0b"
     },
     {
       "path": "skills/cad-dimension-annotation/agents/openai.yaml",
       "bytes": 295,
       "sha256": "b746db86b1b5cf323bced84e52a942b8d0383c744dec99efdb40e9e3a634de8c"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/references/grid-native.md",
+      "bytes": 12722,
+      "sha256": "90be86793ce384b6bf03287173241a3af1e02872dddf84e5abb3c849dfc2ce61"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/references/plan-layout.md",
+      "bytes": 5436,
+      "sha256": "ad437bddabc54b2ffa8fee05146c88fc6f59b6b86eb77b00828dee84089f2426"
     },
     {
       "path": "skills/cad-dimension-annotation/references/units-and-precision.md",
@@ -2024,13 +2249,88 @@
     },
     {
       "path": "skills/cad-dimension-annotation/scripts/dimension_coverage.py",
-      "bytes": 25647,
-      "sha256": "ccb7e9838935064828949d3950b19899efd70feedfba4d7bfa1db8fcca681e73"
+      "bytes": 30938,
+      "sha256": "ce2e61089726dac4509c8f26cf0ed600d816503ed5c433e77e340b067b3bbec9"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/dimension_line_support.py",
+      "bytes": 14095,
+      "sha256": "afa728374bb170a99d4062eacd6791a8bc1c04b74c77e3f2b3e1aeb233878502"
     },
     {
       "path": "skills/cad-dimension-annotation/scripts/dimension_repair.py",
-      "bytes": 14422,
-      "sha256": "4e4244d51de3795e69d19ce33b31fc1fbe819246ebc341ebd358f8e928055ace"
+      "bytes": 32012,
+      "sha256": "4402a9d60b685848194336fa76ba2b796e2b14b4e1f22ebbbfcb688098beb476"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/dimension_tick_contact.py",
+      "bytes": 3806,
+      "sha256": "cc60e13fd9d1c971337742c5c406ba1b46a071d13107fed9fa0d9d17350ab78b"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/grid_dimensions.py",
+      "bytes": 28875,
+      "sha256": "6052c1f802b17eff3620cccdaad864d40f1f19d0287c9dc98901b34d2df00d88"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/grid_projection.py",
+      "bytes": 1110,
+      "sha256": "462957fd3a92a9f7a802d9e4e93cc908cec79c21bca668a8ebae34a63bda2df7"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/grid_runtime/ExistingRepair.cs",
+      "bytes": 10953,
+      "sha256": "0b330c0b65566e62e04dc5c9bb07ebd3692764fb036d14729cb53b629bb445f6"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/grid_runtime/GridNative.cs",
+      "bytes": 32874,
+      "sha256": "ea9fee2afe61b2e5003cef1d7c67b499b7be7e2fdb3374b508541603628d951d"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/grid_runtime/grid_host.py",
+      "bytes": 6163,
+      "sha256": "f00d70338c510bc6a4d38825ec1d1909a201417187c764e96f2369532dbd2def"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/grid_runtime/grid_plan.py",
+      "bytes": 76799,
+      "sha256": "f7565c4c3b4f0b6e2b85b0a1223f5ae8a6c58cde2c2409d7c6da142c3ffda8c4"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/grid_runtime/grid_references.ps1",
+      "bytes": 1308,
+      "sha256": "195a42eb46a29a5844139a96ed2282b5306f2df4fce524542cd89f74cccb85a4"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/grid_runtime/grid_references.py",
+      "bytes": 6858,
+      "sha256": "2f8df9de4f089ca5256d79fb58218703211aee72da0bc56065b4295e52b0eace"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/grid_runtime/grid_windows.py",
+      "bytes": 2848,
+      "sha256": "c4c1a88820e80e5d1dc07387bbff32bccc6adddd68870707a6ce6c63c389b2f0"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/grid_runtime/host.example.json",
+      "bytes": 342,
+      "sha256": "115eaac7b9788271e2b317f65b55452c2707a57a1a2fe3d3f3ee9d9a41c668c4"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/grid_runtime/policy.json",
+      "bytes": 547,
+      "sha256": "5fc5669f106935a9d29834478956fdfa01775a7b3c23878557fa6461d9dd44ed"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/grid_runtime/private_cad.py",
+      "bytes": 5245,
+      "sha256": "d7d1b7257cee911ce53898df21a67f1946a26d00cf2f78924230313ac90d773d"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/grid_runtime/width_ink.py",
+      "bytes": 4855,
+      "sha256": "69f33e1a9e90fabe6b3f5b8f8bc25aa17dd01f421d903f6e1dc1c739cefb01e3"
     },
     {
       "path": "skills/cad-dimension-annotation/scripts/issued_dimension_coverage.py",
@@ -2038,9 +2338,29 @@
       "sha256": "652e234eb83b0a53b12c0ffdc6848d1f443654407f1d7e71e2ef09826b7015e0"
     },
     {
+      "path": "skills/cad-dimension-annotation/scripts/joint_arc_coverage.py",
+      "bytes": 15621,
+      "sha256": "19357aa95a54140f4de37005e604dce54b45ad455d5b465d95f0863fb6f0e3ac"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/joint_body_layout.py",
+      "bytes": 14862,
+      "sha256": "970f7e093c80509899b12723ee40c62c610f729413f5d69a666efbbc6c38c060"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/layout_native/LayoutEdits.cs",
+      "bytes": 14795,
+      "sha256": "aa0f5546b30d77432f2b6c791f3ff4b2bef0531f6aae90ffb9c96ae2a8caeb2c"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/layout_policy.py",
+      "bytes": 25131,
+      "sha256": "df541c8fe3f8d53e5673226ef740455f7da6d57dfc76a9efd858eacd9be3bd49"
+    },
+    {
       "path": "skills/cad-dimension-annotation/scripts/local_dimension_layout.py",
-      "bytes": 30299,
-      "sha256": "33318b39a6d4ba04595cd892c6e1d586f3c392af60579f9cbc63c2d51462356b"
+      "bytes": 31092,
+      "sha256": "7a11a031e56e637fa97215ff39a6bbe5a5063a56e54760208d78dff6b09bbfcf"
     },
     {
       "path": "skills/cad-dimension-annotation/scripts/mixed_dimension_layout.py",
@@ -2053,29 +2373,94 @@
       "sha256": "7b66d09117df63a2f02bcfa3a773195237ff9821a21e41fba2fa0f8e7e04e5ae"
     },
     {
+      "path": "skills/cad-dimension-annotation/scripts/plan_layout.py",
+      "bytes": 18324,
+      "sha256": "12f409c635dd3eee0c98741bb956f7b0cbe2b242d02e7f58cc77a570b4ab2599"
+    },
+    {
       "path": "skills/cad-dimension-annotation/scripts/radius_arrow.py",
       "bytes": 9860,
       "sha256": "453d6a61af25c83124f57662c96406157ed7f54525ed176a6d4cf49872a8cdfb"
     },
     {
       "path": "skills/cad-dimension-annotation/scripts/radius_text_spacing.py",
-      "bytes": 20155,
-      "sha256": "e8e60344b65207e57333241d5e9d218e54c569dff9e2c12471c61b38de9e2c6a"
+      "bytes": 21651,
+      "sha256": "2528f418efb2f6374187ef91fea9fa8d7a51f553ccde682922e078a45f6b88da"
     },
     {
       "path": "skills/cad-dimension-annotation/scripts/road_chain_layout.py",
-      "bytes": 16326,
-      "sha256": "7bf3bb0c053b80aa7a78aaa8a2d819f71da76a152402165eecf2bebd594090c6"
+      "bytes": 21604,
+      "sha256": "5d18f0997bfb391bf741d94ee283e08c15bb6543d862ceb22a9faeb0c0547972"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/road_ink_screen.py",
+      "bytes": 27246,
+      "sha256": "3c62788dc0713126bc6fa44dfac92a4a572cb6a90936d78c9c8c16453831a4e2"
     },
     {
       "path": "skills/cad-dimension-annotation/scripts/sheet_annotation_roles.py",
-      "bytes": 23169,
-      "sha256": "e502e3cfb3a8c3e5f1f028008b06bdf2f72f39de06b50ca70828faad8315b232"
+      "bytes": 23960,
+      "sha256": "49d7607c3d9293fb2c3769c23a32ec919ee90531166d7fcc4df26147a855cc10"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/test_continuous_height_bands.py",
+      "bytes": 2442,
+      "sha256": "2a8a7da813a73cc08d93b4d160c5badc1a70f687c4d1328456ed5def4f5d9508"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/test_dimension_coverage.py",
+      "bytes": 7750,
+      "sha256": "dbf6f42dedfcdef98806d56562c5228953264e159c71f2771324cf6df68ea5d5"
     },
     {
       "path": "skills/cad-dimension-annotation/scripts/test_dimension_repair.py",
-      "bytes": 4842,
-      "sha256": "47eea2cff8acfdceafa7e79c63797c22be74eb332618bc586b76ed775302ea09"
+      "bytes": 11202,
+      "sha256": "fb6ac1290ac984aef4dcf0e23a37845ed3fcceb879300672cb22228a5502588f"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/test_dimension_tick_contact.py",
+      "bytes": 1762,
+      "sha256": "75624d3203c388c569c6d1bc50c694be15404148d6d9f96cef27d226ed2c2da4"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/test_grid_dimensions.py",
+      "bytes": 6453,
+      "sha256": "0e3548512d5907b7da19793fdeeef057b8fac572aa4c3c5f54ea26dd5a4c3c98"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/test_grid_radius_side.py",
+      "bytes": 3330,
+      "sha256": "cf03ce2a1460debde8ad6f280c4c406b435d5d0e3e2ed849a64c5ec15489623f"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/test_grid_references_projection.py",
+      "bytes": 8559,
+      "sha256": "0cbed505d2997d97649a2d582101c3c0085708cf584fcf9253aa4dab6180e50a"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/test_grid_road_priority.py",
+      "bytes": 2977,
+      "sha256": "4511e722b0ff9388fa20b7399241b872d861f5d39100c001419d6bbd25f0359e"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/test_joint_arc_coverage.py",
+      "bytes": 2301,
+      "sha256": "2e152464183cd997dfea03fa170e035acb406fc9b80a16f4f80d9cf311008b5f"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/test_joint_body_layout.py",
+      "bytes": 3858,
+      "sha256": "79281977ced467e97545b9313680ce102b2f93eb2f40b1834485af3825d537d7"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/test_plan_layout.py",
+      "bytes": 5222,
+      "sha256": "282685a952e37a153dccf6e12e3edc8bf5676a0cdaaaadfab51a919c4b9adc03"
+    },
+    {
+      "path": "skills/cad-dimension-annotation/scripts/test_radius_text_spacing.py",
+      "bytes": 17948,
+      "sha256": "e80087c8b6dcf1de74a0600f7e0b5d5b04f541271f72e76e849d4e201fed5fdc"
     },
     {
       "path": "skills/cad-dimension-annotation/scripts/viewport_dimension_ink.py",
@@ -2089,8 +2474,8 @@
     },
     {
       "path": "skills/cad-drawing-visual-review/SKILL.md",
-      "bytes": 7626,
-      "sha256": "d9568127f00bc5ab21b92cf5843e1b7d4589f9af3094d1b7c6096c4b50c11965"
+      "bytes": 10587,
+      "sha256": "55d6fd2e04c75727d132726c73aae811766b84ab8fb6c562b637a21e8b46a1ce"
     },
     {
       "path": "skills/cad-drawing-visual-review/agents/openai.yaml",
@@ -2099,8 +2484,8 @@
     },
     {
       "path": "skills/cad-layout-sheet/SKILL.md",
-      "bytes": 19817,
-      "sha256": "f4bcb3166209cbc1fc43cc7a11a118b5d7e35e16d0bb2a55166d526514ef0161"
+      "bytes": 23071,
+      "sha256": "89480d8662facb17362681313efadeb872b849e43a3399ef00b6323ad53c810b"
     },
     {
       "path": "skills/cad-layout-sheet/agents/openai.yaml",
@@ -2108,14 +2493,19 @@
       "sha256": "48c2f7eb797e3b2a495a0bd32c30c649d0337bc6eebf5a63630dcdb3db7fb7a4"
     },
     {
+      "path": "skills/cad-layout-sheet/references/north-layout.md",
+      "bytes": 2175,
+      "sha256": "ac80f25e714b45320542e145ac0a06fabf9a131e75cf032ef01a0b7549f4b81c"
+    },
+    {
       "path": "skills/cad-layout-sheet/references/sheet-frame-templates.json",
-      "bytes": 20596,
-      "sha256": "0d9d895a8daa3fda22ed0183129ebdfda04c7a1d6a01812a0bb3d7457d6559eb"
+      "bytes": 21040,
+      "sha256": "2d2cbf35f7552fa093607af42ccd0aacc9c55d2161cc9031a2a94948ccfeb230"
     },
     {
       "path": "skills/cad-layout-sheet/references/sheet-frame-templates.md",
-      "bytes": 8644,
-      "sha256": "6c817714d52f4d43592d50ee35ef11c25479aa0def76fc47ddb53cde5df5f871"
+      "bytes": 8699,
+      "sha256": "dfcc5abc22f4c6e5307e26bf7248f6b97795298b7a0195e1d86c30b52416bb32"
     },
     {
       "path": "skills/cad-layout-sheet/references/verified-frame-readbacks.json",
@@ -2134,8 +2524,8 @@
     },
     {
       "path": "skills/cad-layout-sheet/scripts/SheetDelivery.cs",
-      "bytes": 11351,
-      "sha256": "df8fc36fc25b59ab5df6d8d7c3d7375a5cc3e6de411cc370f1b328a379b08ccd"
+      "bytes": 12007,
+      "sha256": "948baae5a8021de6475ad645a0d5d8656e9e5cfd31994a625300dae6e339947f"
     },
     {
       "path": "skills/cad-layout-sheet/scripts/cad_module_cache.py",
@@ -2143,9 +2533,19 @@
       "sha256": "d87c28b2c357031f820a4a858264484b07cd41a172f3d1010bab65780005549e"
     },
     {
+      "path": "skills/cad-layout-sheet/scripts/north/NorthSheet.cs",
+      "bytes": 9369,
+      "sha256": "08ee424985134c70ef450562d77aa7938607ffeaaaf583b210f106f75f144290"
+    },
+    {
+      "path": "skills/cad-layout-sheet/scripts/north_layout.py",
+      "bytes": 14897,
+      "sha256": "d5a781f53b0d278ea93232e61a0b34f3575c23fac70176c7fc2768953a7a9550"
+    },
+    {
       "path": "skills/cad-layout-sheet/scripts/sheet_delivery.py",
-      "bytes": 30284,
-      "sha256": "c17bd93f8a9b8acf1549feacc900446bea501346c33f345428d58ab02728025a"
+      "bytes": 30689,
+      "sha256": "e3e1f37003c3f2396e834f8fafbd53de579fe4859666bf53ab174c8a9b4ffae5"
     },
     {
       "path": "skills/cad-layout-sheet/scripts/sheet_replacement.py",
@@ -2153,9 +2553,14 @@
       "sha256": "ce06d1570d6036ace6bf9965270984ad8240ced912a63c4b32883a3ab340ab7e"
     },
     {
+      "path": "skills/cad-layout-sheet/scripts/test_north_layout.py",
+      "bytes": 2573,
+      "sha256": "e0b9fc26272a86ea614f4fd488c87f9124dc6a7d69a7b9592b09dd56b1f06188"
+    },
+    {
       "path": "skills/cad-planting-legend/SKILL.md",
-      "bytes": 8707,
-      "sha256": "9e5a9e0fefdd1159165be6e257fa7efce2d3a5ce17b26cc1c42510865fe99cb8"
+      "bytes": 9096,
+      "sha256": "4c11430e5e18ef2ef4413388ebe5457786240dd336c70c9d18bec8bce0b9d8ea"
     },
     {
       "path": "skills/cad-planting-legend/agents/openai.yaml",
@@ -2184,8 +2589,8 @@
     },
     {
       "path": "skills/cad-terrain-reference/SKILL.md",
-      "bytes": 14402,
-      "sha256": "4abbd95a402da1a694bf08b7ee12b0bb0988f8fb18bd5865d65234ff358aef9f"
+      "bytes": 14413,
+      "sha256": "853625ce7e5a91bcdf6cf04168e488dac43c2189ffa327bed627985448837600"
     },
     {
       "path": "skills/cad-terrain-reference/references/template-contracts.md",
@@ -2194,8 +2599,8 @@
     },
     {
       "path": "skills/cad-text-style/SKILL.md",
-      "bytes": 8741,
-      "sha256": "f61abafc679e093be6f821628827b5728b5136dd672df19930084d03b70cde1b"
+      "bytes": 9282,
+      "sha256": "c2a9d08631235b02708fc3ad0a11032b4a6dedd644e933c7af2102b404276257"
     },
     {
       "path": "skills/cad-text-style/agents/openai.yaml",
@@ -2214,8 +2619,8 @@
     },
     {
       "path": "skills/cad-tianzheng-automation/SKILL.md",
-      "bytes": 8475,
-      "sha256": "89711f03d4f561330497d35188eb23d66462672b31dac67150c3f8c16835e6cb"
+      "bytes": 19760,
+      "sha256": "1f59956dec29ddc29657b7adcc7a5bf3fa9bed1aafed59cd725e9ac6a105ceab"
     },
     {
       "path": "skills/cad-tianzheng-automation/agents/openai.yaml",
@@ -2283,29 +2688,164 @@
       "sha256": "95ab57cc60d12a1c2a3ae4ad05bfa85d5551ab8fc9f43dc79e244095ef27aa98"
     },
     {
+      "path": "skills/cad-tianzheng-automation/references/existing-repair.md",
+      "bytes": 5129,
+      "sha256": "4c3e298f9c9050470ef23982a3e42d90d636dbb36ebe16e7e5d42802e8812af6"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/references/planting-layout.md",
+      "bytes": 3604,
+      "sha256": "0b1f2419897aa51d700ee479d0f717e327f0937ce3c05bd20dbcf272f34c30e1"
+    },
+    {
       "path": "skills/cad-tianzheng-automation/references/production-model.md",
       "bytes": 5760,
       "sha256": "1ffe7757e0334f0e49e0b51d0c15c928c258661dc95668d482dd0c82db423d9a"
     },
     {
+      "path": "skills/cad-tianzheng-automation/references/receiver-native.md",
+      "bytes": 3649,
+      "sha256": "709834abe2e1170c7e4d002ed949d30a2ca3887d2cfc91742ab45eeb778e55fd"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/references/river-viewport.md",
+      "bytes": 5306,
+      "sha256": "0082975ef0e80b94051ae81f3dd6d22d2e607536fb58e9406ac6bfd55a2297fe"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/requirements.txt",
+      "bytes": 151,
+      "sha256": "0d5a41800dea6bb67a59c20df241669dac19993d616d3a8a5a368bf21b135aa7"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/SheetProof.cs",
+      "bytes": 7060,
+      "sha256": "e371d331a364552f06a0231b2d9bb1a10fa61e00b16008d04bb9175612dfde8e"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/build_native.py",
+      "bytes": 4971,
+      "sha256": "e836d19b5d341fb7fc18f9191d2e8201d3f5bbd4a8062b391502f3f6895a37af"
+    },
+    {
       "path": "skills/cad-tianzheng-automation/scripts/cad.py",
-      "bytes": 16323,
-      "sha256": "5c38d424a61f9dc3174dc15d92f39c77b9275b1e9e46de628431748689e177c9"
+      "bytes": 37056,
+      "sha256": "65fc0b7f36ce602c6548ec40eafd320e0a58824ea894e1f02288fb596b95af41"
     },
     {
       "path": "skills/cad-tianzheng-automation/scripts/cad_collaboration.py",
-      "bytes": 38573,
-      "sha256": "7dbdb941c7509af78550394d8045ded84183b1dbc4dc3ae5e5b419e32c0da75c"
+      "bytes": 45642,
+      "sha256": "1be392c80c3e0b12fa7488d18b8af9b4e42b987ef54079c943aa4531904dea55"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/cad_project_audit.py",
+      "bytes": 28170,
+      "sha256": "6b5a9db18e8922666cb79867d6b974a0e6e15c73a5b0c963cb27a7bf26a37dc7"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/plant_print/native/ExistingRepair.cs",
+      "bytes": 12437,
+      "sha256": "3cfc4abee84ee9d8d94fa422070ce46a636d6b0381f355d92a4b408ae44a967b"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/plant_print/native/GridNative.cs",
+      "bytes": 32874,
+      "sha256": "ea9fee2afe61b2e5003cef1d7c67b499b7be7e2fdb3374b508541603628d951d"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/plant_print/native/NativeGroundcoverCreateV1.cs",
+      "bytes": 31326,
+      "sha256": "b1aab0dc8e63d570b6388a7f43f077198322105a6060ae66c03efcb78da040fc"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/plant_print/native/PlantLayout.cs",
+      "bytes": 5392,
+      "sha256": "b5bca3608825695da703eff1a16a3d8d91817b9f9b959a6f2a1e249c390cd415"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/plant_print/plant_vector.py",
+      "bytes": 22039,
+      "sha256": "f44c3df68b9c182b933a5fa425b31e7175e05a1a821c354c7a56cd798a214527"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/plant_print/run.py",
+      "bytes": 6375,
+      "sha256": "e4c6ed3b91f7251397bd8dc90ea327d3d82679a7cda8b551c97baf7974be21bb"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/plant_print/tree_proximity.py",
+      "bytes": 4785,
+      "sha256": "40c0ed4bf1c58b4581c3cac80a890a30c4c66a96171f179c70bc7a006f7ff506"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/plant_print/verify_after.py",
+      "bytes": 15043,
+      "sha256": "c1afc821076ccd09bd5dacf0b989cd6ffac999b39cd15f555ab9061d4f71d280"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/project_catalogue.py",
+      "bytes": 5119,
+      "sha256": "b1897308a291e6462eb2354192fb0c69e597a4139cc41a1c86c6ba341a7d36a3"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/repair_existing.py",
+      "bytes": 23096,
+      "sha256": "e00ace5f2191764dccd8e69517cd2e255d0aa5b15e4afddff778a9eb2112e618"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/river_notes/annotate_bank.py",
+      "bytes": 17926,
+      "sha256": "161d969bb157c966a86568c739cfa9f7b6610d3b1ac127bd92cb9c7e0d6f4c94"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/river_notes/native/River.cs",
+      "bytes": 19525,
+      "sha256": "2e5fc576018e2f5826df8d18e3e36385111655cff7dcec98a0bb304a05f23824"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/river_notes/plan_river.py",
+      "bytes": 1585,
+      "sha256": "398494133f1ea912651776fafccf2fbdd74de7b4b3e4d1819d3f7e885e972e96"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/river_notes/river_after_tiling.py",
+      "bytes": 11955,
+      "sha256": "56654066b25f5eddc9dec364c50842fbce756bba68681cc3ed2b7395998157de"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/river_notes/test_viewport_text.py",
+      "bytes": 4402,
+      "sha256": "de1e223bbcec24d6da9d1d8e8471e67842ea0c20b6e2103a6e5bfd3c0c8913a8"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/river_notes/textnative/ViewText.cs",
+      "bytes": 18438,
+      "sha256": "be105a60436b605a6317bf02e3740dfccd5855f0834612921ea76bd3b8f13ac3"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/river_notes/viewport_text.py",
+      "bytes": 15029,
+      "sha256": "53cdc04da127d012efeee4ee2e0908347939c972b909394aacb3a39550e42706"
     },
     {
       "path": "skills/cad-tianzheng-automation/scripts/test_cad_collaboration.py",
-      "bytes": 18547,
-      "sha256": "a52f54a73258319760354ebfc8bc561c1c1fafb2818219093225f172bcbf893a"
+      "bytes": 18948,
+      "sha256": "c95611e796272e6f1aa7be4f8f966a3bfe179f071ac2e5642c76f5f47e92fbcb"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/test_receiver_tasks.py",
+      "bytes": 9736,
+      "sha256": "9750cc279fed498c3b276003614c8fda7160d32ed20f4cfcbdf03e03e4ee4c8e"
+    },
+    {
+      "path": "skills/cad-tianzheng-automation/scripts/test_repair_existing.py",
+      "bytes": 6424,
+      "sha256": "0929c75b6fd277a163af9173d95ca262a8d8b6bd54bb40847440286bfd0d888d"
     },
     {
       "path": "skills/cad-tree-group-annotation/SKILL.md",
-      "bytes": 14081,
-      "sha256": "172d9a722163b5fcc54313c98326126f6a6d8f97c78aa6580b51aa64f78e6e6d"
+      "bytes": 18159,
+      "sha256": "8575503a5a35cc6bcdef122b2eeee1a81080e8bf81142b3cae20c06e299343be"
     },
     {
       "path": "skills/cad-tree-group-annotation/agents/openai.yaml",
@@ -2323,14 +2863,34 @@
       "sha256": "ae95337e86a3ec89b832a2b6aff8e2024ce75c51cdfd20122ac134557a7abf23"
     },
     {
+      "path": "skills/cad-tree-group-annotation/scripts/old_tree_repair.py",
+      "bytes": 12795,
+      "sha256": "0fbe2c92cd7b4445a079a77067301e9ae9310dcc98a5f6377d397f7d5f15af8f"
+    },
+    {
       "path": "skills/cad-tree-group-annotation/scripts/planting_batch.py",
-      "bytes": 7682,
-      "sha256": "419106df5420337bb0761f9e2af77fd06253bd1479a46bb694d572c0f932237f"
+      "bytes": 16852,
+      "sha256": "3025f083d9ed11b19e4dbdf90c251d00d19efb59f229ca8e3d521eb2c8f7abc3"
+    },
+    {
+      "path": "skills/cad-tree-group-annotation/scripts/planting_inline.py",
+      "bytes": 4133,
+      "sha256": "aa2f95deaa6faa0668f14f5a0155d41ff1450891fb575dade590a983683ac245"
+    },
+    {
+      "path": "skills/cad-tree-group-annotation/scripts/planting_neighborhood.py",
+      "bytes": 7979,
+      "sha256": "f542561d4e6dae984f2671d6380a8c2308724181c51372727355324fa56e1944"
     },
     {
       "path": "skills/cad-tree-group-annotation/scripts/preflight_tree_groups.py",
-      "bytes": 47803,
-      "sha256": "838b4a4510d48c2277a4eded2f2c51932431b7e4ab38b0d6bd3ab274c9434aac"
+      "bytes": 49279,
+      "sha256": "5b3ec1d00338381f3c3e0c147f2074b3772c09ea83ab10eaafbe58f27db10faf"
+    },
+    {
+      "path": "skills/cad-tree-group-annotation/scripts/regroup_native.py",
+      "bytes": 11216,
+      "sha256": "1843719f0ea76c546a341bce5f50fb6d3a726daea34dfe5b67667a3632d86a56"
     },
     {
       "path": "skills/cad-tree-group-annotation/scripts/review_planting_layout.py",
@@ -2348,9 +2908,29 @@
       "sha256": "6411e05152a4c54f0ecd2219df55691a543cd2b04fcbabb500d51d5694f50941"
     },
     {
+      "path": "skills/cad-tree-group-annotation/scripts/tree_adjacency.py",
+      "bytes": 7251,
+      "sha256": "19e1543fb29877cdee828880443ba32cd9bdd99581fa27668fb9c24949f3ecaf"
+    },
+    {
+      "path": "skills/cad-tree-group-annotation/scripts/tree_count_links.py",
+      "bytes": 4733,
+      "sha256": "564625d7d285d726e88c379c6521c8a839f6802a5163b28c8dbc75e6e2d51d23"
+    },
+    {
+      "path": "skills/cad-tree-group-annotation/scripts/tree_turns.py",
+      "bytes": 9018,
+      "sha256": "5c8f4cf222e4e41f57760db8d056b356ebe28436a63ca4db173af1a4b815ddac"
+    },
+    {
+      "path": "skills/cad-tree-group-annotation/scripts/visible_groundcover.py",
+      "bytes": 9131,
+      "sha256": "29bf6eae828076bff9928f07b47d22925ce5e28cac50dbbbd9c51edfbe435222"
+    },
+    {
       "path": "skills/tianzheng-batch-polyline-dimension/SKILL.md",
-      "bytes": 5544,
-      "sha256": "b90af2db243eac588673967d34aac9337323e9118237535179615fdf22ada5aa"
+      "bytes": 6086,
+      "sha256": "5b1252ec7edd404f03d41866c76f183fef9b053cd771a54e39eab8ff4a57d0c6"
     },
     {
       "path": "skills/tianzheng-batch-polyline-dimension/agents/openai.yaml",
@@ -4069,8 +4649,8 @@
     },
     {
       "path": "skills/tianzheng-coordinate-annotation/SKILL.md",
-      "bytes": 8939,
-      "sha256": "e3691fba266dbb94f830483115ed643a185355e828e2cadd92aec1709745cdd6"
+      "bytes": 10651,
+      "sha256": "b894fb940de8410edcb04e374bce59a2a27b86cc2e98ba6b75fee11a2208f76d"
     },
     {
       "path": "skills/tianzheng-coordinate-annotation/agents/openai.yaml",
@@ -4094,8 +4674,8 @@
     },
     {
       "path": "skills/tianzheng-elevation-annotation/SKILL.md",
-      "bytes": 24019,
-      "sha256": "ea266b40648e4ce29db478a338075a4cefa30d278e006952089cdf26bd25478f"
+      "bytes": 24835,
+      "sha256": "82580c44b54d36cced68ddcab898d084b01c04cf1f806d288e265330e37242fe"
     },
     {
       "path": "skills/tianzheng-elevation-annotation/agents/openai.yaml",
@@ -4109,8 +4689,8 @@
     },
     {
       "path": "skills/tianzheng-groundcover-annotation/SKILL.md",
-      "bytes": 7690,
-      "sha256": "21dd5ce50a52546a0e91de7cdecf1e1be53beed05693794b1dab842c6586b0d0"
+      "bytes": 11964,
+      "sha256": "29f9eb6acc277e3947fa729f331816a5adc1fbc12a9ac53fae3e518a1aae4938"
     },
     {
       "path": "skills/tianzheng-groundcover-annotation/agents/openai.yaml",
@@ -4119,8 +4699,8 @@
     },
     {
       "path": "skills/tianzheng-index-annotation/SKILL.md",
-      "bytes": 9639,
-      "sha256": "d0b71a5012200e9e15c784a49c517c2baf497b3a1c18dd9d824e638671d8c19b"
+      "bytes": 10447,
+      "sha256": "d904f8cfb9ccff70c6ceb7b4dd1ff3f59aaaea6afe8e0b388c70972f44ad967e"
     },
     {
       "path": "skills/tianzheng-index-annotation/agents/openai.yaml",
@@ -4134,8 +4714,8 @@
     },
     {
       "path": "skills/tianzheng-planting-annotation/SKILL.md",
-      "bytes": 3904,
-      "sha256": "d1bfba25267443c60718feb24fda1147d0c8de77fa3c20c446c7196abfae4ace"
+      "bytes": 5493,
+      "sha256": "1ac9a176850e217a6b25260c18f63df39d31d735ac701720cc685b0bc11e294a"
     },
     {
       "path": "skills/tianzheng-planting-annotation/agents/openai.yaml",
@@ -4144,8 +4724,8 @@
     },
     {
       "path": "skills/tianzheng-planting-annotation/references/planting-batch.md",
-      "bytes": 3578,
-      "sha256": "29e2e517b99a8f2226cb69009bdbe70099d61cfad1ca28ed5b2ef3900fcba35e"
+      "bytes": 5289,
+      "sha256": "c86ccd09a8fb8d0c6cfa10dd2cb05e9fd9aed5998b80a8860b68a670c81ac276"
     }
   ]
 }

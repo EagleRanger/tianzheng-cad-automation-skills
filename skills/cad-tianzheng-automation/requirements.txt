@@ -1,0 +1,7 @@
+# Install these in the Python environment that runs cad.py.
+numpy>=1.26
+shapely>=2.0.6
+PyMuPDF>=1.24
+Pillow>=10
+ezdxf>=1.3
+opencv-python-headless>=4.9

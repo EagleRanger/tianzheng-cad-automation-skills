@@ -9,6 +9,81 @@ from pathlib import Path
 CONTINUOUS_ROLES = {"linear", "station_length", "arc_length", "included_angle_deg", "cross_width"}
 
 
+def audit_axis_marks(native, network, ink_review, length_factor):
+    """Match current road primitives, *not* an old list of dimensions, to printed roots.
+
+    This profile is for full road stations and grid-based coordinate sheets.
+    It never implies that unrelated plaza dimensions must be added or removed.
+    """
+    if not math.isfinite(length_factor) or length_factor<=0:
+        raise ValueError("Need printed length units per model unit")
+    axes={s["axis"] for s in network["ends"]}
+    if not axes:
+        raise ValueError("Need reopened axes")
+    sheets=defaultdict(list)
+    for code,page in ink_review.items():
+        for h in page["text_handles"]:
+            sheets[h].append(code)
+    notes=[a for a in native["annotations"] if a["h"] in sheets]
+    need,dimensions,used,ambiguous=[],[],defaultdict(list),[]
+    epsilon=1e-5
+    for path in native["model"]:
+        h=path["h"]
+        if h not in axes:continue
+        v=path["v"]
+        for i,(a,b) in enumerate(zip(v,v[1:])):
+            start,end=a["p"][:2],b["p"][:2]
+            bulge=a["b"]
+            spec=dict(points=(start,end),bulge=bulge)
+            arc=abs(bulge)>1e-10
+            if arc:
+                t=(1-bulge**2)/(4*bulge)
+                dx,dy=end[0]-start[0],end[1]-start[1]
+                center=((start[0]+end[0])/2-dy*t,(start[1]+end[1])/2+dx*t)
+                origin=math.atan2(start[1]-center[1],start[0]-center[0])
+                sweep=4*math.atan(bulge)
+            for role in (("included_angle_deg","radius") if arc else ("linear",)):
+                expected=measure_geometry(dict(spec,kind=role,length_factor=length_factor))
+                matches=[]
+                for note in notes:
+                    if role=="radius":
+                        if not note.get("tradius") or len(note.get("g",[]))<3:continue
+                        c,_,point=note["g"][:3]
+                        if math.dist(c[:2],center)>epsilon or abs(math.dist(point[:2],center)-expected/length_factor)>epsilon:continue
+                        delta=math.atan2(point[1]-center[1],point[0]-center[0])-origin
+                        along=(delta*math.copysign(1.,sweep))%(2*math.pi)
+                        if along>abs(sweep)+1e-7 and along<2*math.pi-1e-7:continue
+                    else:
+                        row=note.get("angle" if arc else "linear")
+                        if not row:continue
+                        x,y=row["first"][:2],row["last"][:2]
+                        if min(max(math.dist(p,x),math.dist(q,y)) for p,q in ((start,end),(end,start)))>epsilon:continue
+                        if arc and (math.dist(center,row["center"][:2])>epsilon or
+                                    abs(math.degrees(row["Measurement"])-expected)>1e-5):continue
+                    text=note["tt"][0]["s"].strip()
+                    raw=text[1:] if role=="radius" and text.upper().startswith("R") else text
+                    if role=="included_angle_deg":raw=raw.removesuffix("°")
+                    try:
+                        precision=len(raw.partition(".")[2])
+                        match=math.isfinite(float(raw)) and abs(float(raw)-expected)<=0.5*10**(-precision)+1e-6
+                    except ValueError:
+                        match=False
+                    if role=="radius":match=match and text.upper().startswith("R")
+                    if role=="included_angle_deg":match=match and text.endswith("°")
+                    matches.append(dict(handle=note["h"],text=text,value_ok=match,sheets=sheets[note["h"]]))
+                    used[note["h"]].append([h,i,role])
+                entry=dict(axis=h,segment=i,role=role,expected=round(expected,6),marks=matches)
+                dimensions.append(entry)
+                if len(matches)!=1 or not matches[0]["value_ok"]:
+                    need.append(entry)
+    for mark,refs in used.items():
+        if len(refs)>1:ambiguous.append(dict(handle=mark,possible=refs))
+    other=[o["h"] for o in notes if any(o.get(key) for key in ("angle","linear","tradius"))
+           and o["h"] not in used]
+    return dict(required=len(dimensions),unresolved=need,ambiguous=ambiguous,
+                other_scope_or_stale=other,bindings=dimensions,automatic_deletions=[])
+
+
 def continuous_findings(snapshot, expected, waived, passed, witnessed=None):
     """Reconcile current-source work with native dimensions visible in the scoped sheets."""
     declared = set(snapshot["required_sheets"])
@@ -150,11 +225,16 @@ def shared_edge_omissions(tasks, features):
     """
     available = set(tasks)
     candidates = {}
+    # A radius is independent of an included angle. Only an explicitly verified
+    # finite overlap on the same native circle can discharge the radius role.
+    by_source = {(str(f["source"]),str(f["segment"])):f for f in features}
     for feature in features:
+        if feature.get("must_keep") or feature.get("independent_control") or feature.get("shared_required"):
+            continue
         for proof in feature.get("shared_edge_coverage", ()):
             view, role = proof["view"], proof["role"]
             key = (view, str(feature["source"]), str(feature["segment"]), role)
-            if (key not in available or role not in {"linear", "included_angle_deg", "arc_length", "station_length"}
+            if (key not in available or role not in {"linear", "included_angle_deg", "arc_length", "station_length", "radius"}
                     or proof.get("independent_control") is not False or not proof.get("boundary_evidence")
                     or not proof.get("visible_order_evidence")):
                 continue
@@ -163,6 +243,14 @@ def shared_edge_omissions(tasks, features):
                 upper = (view, str(control["source"]), str(control["segment"]), role)
                 if upper == key or upper not in available:
                     continue
+                if role=="radius":
+                    u=by_source.get(upper[1:3],{})
+                    lo,hi=feature.get("circle_xy_radius"),u.get("circle_xy_radius")
+                    eps=proof.get("source_precision")
+                    if (not isinstance(eps,(float,int)) or isinstance(eps,bool) or not math.isfinite(eps) or eps<0 or
+                        not all(isinstance(v,(tuple,list)) and len(v)==3 and all(math.isfinite(c) for c in v)
+                                and v[2]>0 for v in (lo,hi)) or math.dist(lo[:2],hi[:2])>eps or abs(lo[2]-hi[2])>eps):
+                        continue
                 a, b = control["projected_range"]
                 if not all(map(math.isfinite, (a, b))):
                     raise ValueError("Nonfinite shared-edge projection")

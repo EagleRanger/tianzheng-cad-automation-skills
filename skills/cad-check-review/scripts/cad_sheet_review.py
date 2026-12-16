@@ -414,6 +414,10 @@ def planting_result(step, data, version, write_input=None):
             if not requested.intersection(codes):
                 continue
             result = check_saved(job, export, batch["dwg"], verify_file=verify_saved_file)
+            if codes.intersection(step.get("registered_groundcover_pages",())):
+                evidence=result.get("execution",{})
+                if evidence.get("route")!="registered" or not evidence.get("source_match"):
+                    return False
             if result["status"] != "READY":
                 return False
             remaining -= codes
@@ -479,7 +483,14 @@ def review_result(step,data,signature,input_version, saved_version=None):
             or sorted(v["code"] for v in rows)!=sorted(_codes(step))):
         return False
     findings=data.get("findings")
-    if data.get("verdict")=="pass":return findings==[]
+    # A recorded visual rejection or missing evidence cannot be cancelled by
+    # an empty technical list. Existing visual issues use the same repair loop.
+    if data.get("verdict")=="pass":
+        if isinstance(data.get("review_basis"),dict) and data["review_basis"].get("status") in ("CONFLICT","UNVERIFIED"):return False
+        if any(x.get("missing_required") or x.get("forbidden_content") or x.get("wrong_targets") or x.get("annotation_mismatches")
+               or x.get("visual_verdict") in ("revise","unverified") or x.get("visual_findings")
+               or x.get("unverified_evidence") for x in rows):return False
+        return findings==[]
     if data.get("verdict")!="revise" or not isinstance(findings,list) or not findings:return False
     return all(isinstance(f,dict) and f.get("code") in _codes(step) and
                all(isinstance(f.get(k),str) and f[k].strip() for k in ("issue","expected")) for f in findings)
@@ -624,8 +635,12 @@ def after_review(plan,root,step,receipt,state):
     if not findings:
         if prior:prior["state"]="cleared_by_user_override"
         return True
-    add_case(plan,root,state,step["target_model"],list(dict.fromkeys(f["code"] for f in findings)),findings,"review",
-             step["id"],step["result"]["sha256"],receipt["sha256"],prior=prior)
+    joint=next((r for r in plan["steps"] if prior and r["id"]==prior.get("after_merge")),None)
+    created=add_case(plan,root,state,step["target_model"],list(dict.fromkeys(f["code"] for f in findings)),findings,"review",
+             step["id"],step["result"]["sha256"],receipt["sha256"],prior=prior,after_merge=joint)
+    if prior and prior.get("scope_key"):
+        for field in ("timing","handles","scope_key","reports","source_steps"):
+            if field in prior:created[field]=prior[field]
     return True
 
 
@@ -766,11 +781,11 @@ def add_case(plan,root,state,model,codes,findings,origin,trigger,evidence,versio
              action="在最近已保存稿上修正本次退回项",accept="另存修订稿并按原问题自检",
              sheets=list(codes),needs=needs,input_from=base,evidence_pending=True,case_id=ident,
              issues=case["findings"],resume_step=paused["id"])
-    fix.update(repair_method(ordered,codes,findings,after_merge))
+    fix.update(repair_method(ordered,codes,findings,None if origin=="project" else after_merge))
     check=dict(id=recheck,owner="review",operation="review",module="visual_review",target_model=model,
                review_stage="recheck",case_id=ident,needs=[repair],input_from=repair,sheets=list(codes),
                receipt_match={"status":"SHEET_REVIEWED"},version_field="sha256",input_field="sha256",
-               action="复审已修订的原退回项",accept="逐项核对本版实际改动与指定图位",
+               action="复审原退项及周围图面，不代执行选参数",accept="本版同窗实印核问题已消、未转移，读图与同类图一致",
                issues=findings)
     positions={code:position for st in ordered if st.get("target_model")==model
                for code,position in st.get("sheet_positions",{}).items() if code in codes}
@@ -789,7 +804,8 @@ def add_case(plan,root,state,model,codes,findings,origin,trigger,evidence,versio
     else:
         # All drawing operations are complete. Rebind this model's final evidence to the repair.
         for row in ordered:
-            if row.get("target_model")==model and (row.get("operation")=="print" or row.get("review_stage")=="final_model"):
+            if row.get("target_model")==model and (row.get("operation")=="print" or row.get("review_stage")=="final_model" or
+                    (row.get("operation")=="review" and not row.get("review_stage"))):
                 _depends(row,recheck,use_version=True)
         links=by_id.get("links")
         if links: _depends(links,recheck)

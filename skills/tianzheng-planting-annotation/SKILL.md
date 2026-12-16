@@ -10,9 +10,23 @@ description: 在AutoCAD或天正中批改和核对绿化种植标注，按乔木
 
 # 天正绿化种植标注入口
 
+<!-- VIEWPORT-TEXT-20261216 -->
+**视口所有标注**按纸面 4.0 mm 布置，紧凑时最低 3.5 mm。普通正文低于下限时重排。天正原生索引以 Height 3.5 为基准，圈内文字由天正自动适配，保留整圈和比例，不按小字放大。生成和返修均按真实视口和出图倍率换算，含底图及叠在图窗的纸空间引出。保存重开后用 [cad.py viewport-text](<../cad-tianzheng-automation/references/river-viewport.md>) 逐窗查显示子件，偏小或未核不通过全图字高。
+
+
+### 乔木以树心邻近关系分组
+
+同节点、同种同规格的近邻直接串注。树心和当地株距决定近邻，计数线保持简单并避开别组树心、串线。道路、广场、草地分区、视口和底图显隐都不参与成员划分，无需路网资料。文字、横托与引线的图面避让在合组以后做。保留真实种植点和总株数，原标注组数可以改变。用 `cad.py planting groups` 读树表试分，用 `cad.py planting-layout` 写入副本并复验。
+
+
+## 既有种植图整批重标
+
+同版已有乔木树组、计数线和单支双行地被，需联动重排时优先走 `cad.py planting-layout 实物关联.json --out 新目录`。本机用已构建的原生模块，输出独立副本与重开实印。不得手填候选点或为个别对象指定避让方向。先读[全组输入及印后检查](<../cad-tianzheng-automation/references/planting-layout.md>)。仅改既有标注，新增分组、合组与缺失标注另走对应专项。
+
+
 绿化标注选位、写前和保存后逐幅核查均用[文字优先草坪或空地，引线与承托可跨园路和铺装](<../cad-check-review/references/joint-annotation-layout.md#绿化引出文字优先落草坪和空地>)。
 
-按本次对象读下表的专项。批量落图先用 CAD 总入口 `cad.py planting write 作业.json` 校实际载荷；另存后用 `cad.py planting saved 作业.json --readback 原生读回.json --dwg 保存稿.dwg` 核受影响图幅。乔木查组端与同幅邻注，PA 查真锚、扭转后的实际字向和母样，地被重划核原范围内未舍入净量。[作业格式与原生提交](references/planting-batch.md)。
+按本次对象读下表的专项。批量落图先用 CAD 总入口 `cad.py planting write 作业.json` 校实际载荷；另存后用 `cad.py planting saved 作业.json --readback 原生读回.json --dwg 保存稿.dwg` 核受影响图幅。乔木查组端与同幅邻注，PA 查真锚、扭转后的实际字向和母样，地被重划核原范围内未舍入净量。[作业格式与原生提交](<references/planting-batch.md>)。
 
 | 当前对象 | 必读入口 |
 |---|---|

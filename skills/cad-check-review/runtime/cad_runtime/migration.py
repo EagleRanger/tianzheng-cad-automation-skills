@@ -61,6 +61,34 @@ def plan(destination=None, selected_kind=None):
             "routes":routes}
 
 
+def _copy_relative_dependencies(base, staged, config):
+    """Carry declared relative DWG/Xref and image paths, without scanning the entire project."""
+    copied = {}
+    for name, expected in config.get("relative_dependencies", {}).items():
+        relative = Path(name)
+        check(not relative.anchor and ".." not in relative.parts
+              and relative.suffix.lower() in {".dwg",".tif",".tiff",".jpg",".jpeg",".png",".bmp",".pdf",".dgn"},
+              "MIGRATION_RELATIVE_DEPENDENCY_PATH")
+        source = (base / relative).resolve(strict=True)
+        check(source.is_relative_to(base) and source.is_file(), "MIGRATION_DEPENDENCY_OUTSIDE_SAMPLE_SOURCE")
+        target = staged / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if not target.exists():
+            shutil.copyfile(source, target)
+        check(digest(source) == expected == digest(target), "MIGRATION_DEPENDENCY_CHANGED: " + name)
+        copied[relative.as_posix()] = {"source": str(source), "sha256": expected}
+    return copied
+
+
+def _check_dependencies(folder, marker):
+    for name, row in marker.get("relative_dependencies", {}).items():
+        path = (folder / name).resolve(strict=True)
+        original = Path(row["source"]).resolve(strict=True)
+        check(path.is_relative_to(folder) and not original.is_relative_to(folder) and
+              path.stat().st_nlink == 1 and not path.samefile(original) and
+              digest(path) == row["sha256"] == digest(original), "MIGRATION_DEPENDENCY_CHANGED: " + name)
+
+
 def make_sample(base_job, destination):
     base_job=Path(base_job).resolve(strict=True)
     destination=Path(destination).resolve()
@@ -95,11 +123,14 @@ def make_sample(base_job, destination):
         job["references"]={copy_input(p,h):h for p,h in config.get("references",{}).items()}
         atomic_new(staged/"base_job.json",job)
         marker={"base_job_sha256":digest(staged/"base_job.json"),"sources":originals, "scope":"isolated_migration"}
+        dependencies = _copy_relative_dependencies(base_job.parent, staged, config)
+        if dependencies:
+            marker["relative_dependencies"] = dependencies
         atomic_new(staged/MARKER,marker)
         atomic_new(staged/"project-state.json",{})
         staged.rename(destination)
     return {"sample":str(destination),"job":str(destination/"base_job.json"),
-            "state":str(destination/"project-state.json"),"job_sha256":marker["base_job_sha256"],"cad_started":False}
+            "state":str(destination/"project-state.json"),"job_sha256":marker["base_job_sha256"],"relative_dependencies":sorted(dependencies),"cad_started":False}
 
 
 def trial_release(binding,kind,params,job,point,build_file):
@@ -107,6 +138,7 @@ def trial_release(binding,kind,params,job,point,build_file):
     marker=read(folder/MARKER)
     check(marker["scope"]=="isolated_migration" and Path(binding["base_job"]).resolve()==folder/"base_job.json"
           and marker["base_job_sha256"]==binding["base_job_sha256"]==digest(folder/"base_job.json"), "MIGRATION_SAMPLE_JOB_MISMATCH")
+    _check_dependencies(folder,marker)
     config=read(folder/"base_job.json")
     sources={Path(config[k]).resolve():config[k+"_sha256"] for k in ("garden","planting","terrain")}
     sources.update({Path(p).resolve():h for p,h in config.get("references",{}).items()})

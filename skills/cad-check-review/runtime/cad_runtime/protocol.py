@@ -245,7 +245,7 @@ def parameter_contract(kind):
     required, optional = KINDS[kind]
     result = {"required":sorted(required), "optional":sorted(optional)}
     if kind == "inspect":
-        result.update(width_read={"polyline_widths":True,"width_layers_example":["DGX"],"output":"width_info contains native vertex_widths, defaults for old 2D, layer/entity lineweight, model elevation. Plot overrides and unresolved block inheritance remain separate."},bounds_example={"space":"Model","bounds":[100,200,120,220]},
+        result.update(width_read={"polyline_widths":True,"width_layers_example":["DGX"],"output":"width_info contains poly_type, width_type_supported (legacy Polyline2d: SimplePoly only), native vertex_widths, defaults for old 2D, layer/entity lineweight, model elevation. Plot overrides and unresolved block inheritance remain separate."},bounds_example={"space":"Model","bounds":[100,200,120,220]},
             scope="未知句柄时直接给模型空间 WCS 矩形；省略 handles 和 view。范围匹配有包围框并与矩形相交的模型根对象。回执 entities 可按层和类型筛选；这是候选清单。")
     if kind == "coord_create":
         result.update(item_fields={"items[]":{"required":sorted(COORD_CREATE_FIELDS),
@@ -271,6 +271,33 @@ def exact_fields(row, required, code, where, optional=()):
         check(False, f"{code} at {where}: missing={missing}, unexpected={extra}, "
                      f"required={sorted(required)}, optional={sorted(optional)}")
 
+
+
+def validate_planting_shelf(row, create):
+    fields={"layer","expected","side_template","grips"}
+    fields.update({"template_handle","up_text","down_text"} if create else {"handle"})
+    check(set(row)==fields or (create and set(row)==fields|{"scale"}),"DUAL_SHELF_FIELDS")
+    src=row["template_handle" if create else "handle"]
+    check(all(isinstance(h,str) and re.fullmatch(r"[a-fA-F0-9]+",h) for h in (src,row["side_template"])),"DUAL_SHELF_HANDLES")
+    check(isinstance(row["layer"],str) and row["layer"].strip(),"DUAL_SHELF_LAYER")
+    e=row["expected"]
+    check(isinstance(e,dict) and set(e)=={"up","down","grips","scale","height","rotation"},"DUAL_SHELF_EXPECTED")
+    labels=[e["up"],e["down"],e["height"]]
+    if create:
+        check(src.upper()==row["side_template"].upper(),"SAME_CREATE_DONOR_REQUIRED")
+        labels.extend([row["up_text"],row["down_text"]])
+    check(all(isinstance(t,str) and t.strip() and all(ord(c)>=32 for c in t) for t in labels),"DUAL_SHELF_TEXT")
+    check(number(e["rotation"]) and all(number(v) and v>0 for v in (e["scale"],row.get("scale",1))),"DUAL_SHELF_SCALE")
+    for g,n in ((e["grips"],5),(row["grips"],3)):
+        check(isinstance(g,list) and len(g)==n and all(isinstance(p,list) and len(p)==3 and all(number(v) for v in p) for p in g),"DUAL_SHELF_GRIPS")
+    g=row["grips"]
+    if not create:check(math.dist(e["grips"][2],g[2])<1e-7,"KEEP_SHELF_ANCHOR")
+    u=[x-y for x,y in zip(g[1],g[0])];v=[x-y for x,y in zip(g[2],g[0])]
+    nu,nv=math.hypot(*u),math.hypot(*v)
+    check(nu>1e-6 and nv>1e-6 and abs(u[2])+abs(v[2])<1e-7 and sum(a*b for a,b in zip(u,v))<=1e-8*nu*nv,"ACUTE_OR_EMPTY_SHELF")
+    if create or row["side_template"].upper()==src.upper():
+        origin=[x-y for x,y in zip(e["grips"][1],e["grips"][0])]
+        check(math.hypot(*origin)>1e-6 and sum(x*y for x,y in zip(origin,u))>(1-1e-9)*nu*math.hypot(*origin),"REQUIRE_SAME_SIDE_TEMPLATE")
 
 def validate(kind, params):
     check(kind in KINDS, "UNSUPPORTED_KIND: 先describe；不让CAD试错")
@@ -508,6 +535,14 @@ def validate(kind, params):
     elif kind == 'groundcover_update':
         check(isinstance(params['items'],list) and params['items'],'UPDATE_ITEMS_REQUIRED');seen=set()
         for row in params['items']:
+            if isinstance(row,dict) and "side_template" in row:
+                check(all(isinstance(s,dict) and "side_template" in s for s in params["items"]),"SHELF_ONLY_MODEL_BATCH")
+                validate_planting_shelf(row,False)
+                check(row["handle"].upper() not in seen,"DUPLICATE_UPDATE_TARGET")
+                seen.add(row["handle"].upper())
+                check(row["side_template"]==row["handle"] or row["side_template"].upper() not in
+                      {str(t.get("handle")).upper() for t in params["items"]},"DONOR_IS_ALSO_AN_UPDATE_TARGET")
+                continue
             check(isinstance(row,dict) and {'handle','layer','expected'}<=set(row)<={'handle','layer','expected','grips','up_text','down_text','scale','layout','text_grip','rotation','display_delta'},'GROUNDCOVER_UPDATE_FIELDS')
             check(bool({'grips','up_text','down_text','scale','text_grip','rotation','display_delta'}&set(row)),'UPDATE_ACTION_REQUIRED')
             check(isinstance(row['handle'],str) and re.fullmatch(r'[0-9A-Fa-f]+',row['handle']) and row['handle'].upper() not in seen,'DUPLICATE_UPDATE_TARGET');seen.add(row['handle'].upper())
@@ -626,6 +661,10 @@ def validate(kind, params):
     elif kind == "groundcover_create":
         check(isinstance(params['items'],list) and params['items'],'GROUNDCOVER_ITEMS_REQUIRED')
         for row in params['items']:
+            if isinstance(row,dict) and "side_template" in row:
+                check(all(isinstance(s,dict) and "side_template" in s for s in params["items"]),"SHELF_ONLY_MODEL_BATCH")
+                validate_planting_shelf(row,True)
+                continue
             check(isinstance(row,dict) and set(row)=={'template_handle','layer','up_text','expected','grips'},'GROUNDCOVER_FIELDS')
             check(isinstance(row['template_handle'],str) and re.fullmatch(r'[0-9A-Fa-f]+',row['template_handle']) and isinstance(row['layer'],str) and row['layer'].strip() and isinstance(row['up_text'],str) and row['up_text'].strip() and not any(ord(c)<32 for c in row['up_text']),'GROUNDCOVER_IDENTITY_TEXT')
             e=row['expected'];check(isinstance(e,dict) and set(e)=={'up','down','height','scale','rotation','grips'},'GROUNDCOVER_EXPECTED_FIELDS')
@@ -1037,3 +1076,6 @@ OPERATION_CONTRACTS['model_import']['scope']+='; optional unused_layer_colors:[{
 OPERATION_CONTRACTS['xref_instantiate']['scope']='relative_path/xref_sha256/name/existing local layer/reuse_definition exact handle; no direct/layout/multiple references; optionally one exact nested_instance plus full container identity of its unique WCS model xref owner. Add one direct Model instance, retain nested predecessor until model_import removes that declared container; source file and name preserved.'
 
 OPERATION_CONTRACTS["entity_display"]["scope"] += "; root TEXT, rotated dimension, circle, point, raster image, spline and block instance can move layers with original color. Definition-child edits still require complete definition scope."
+
+for _kind in ("groundcover_create","groundcover_update"):
+    OPERATION_CONTRACTS[_kind]["side_template"]="Five-grip two-row native callout. Use an actual donor facing the requested side. Check both text rows after placement and reopen."

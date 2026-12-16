@@ -28,10 +28,11 @@ class EditTests(unittest.TestCase):
         self.assertTrue(plan["targeted_read"])
         self.assertFalse(plan["batches"])
 
-    def test_linear_dimension_text_can_move_only_parallel_to_its_own_line(self):
+    def test_obsolete_parallel_text_shift_never_queued(self):
         self.base["roots"]=[{"h":"A0","type":"TDbDimension2","layout":"Model","layer":"尺寸",
                               "grips":[[0,0,0],[10,0,0],[0,2,0],[10,2,0],[5,2,0]]}]
         self.req["edits"]=[{"handle":"A0","set":{"text_grip":[6,2,0]}}]
-        self.assertEqual(diff_edits(self.base,self.req)["batches"][0]["kind"],"dimension_text_move")
+        self.assertFalse(diff_edits(self.base,self.req)["batches"])
+        self.assertEqual(diff_edits(self.base,self.req)["status"],"PARTIAL")
         self.req["edits"][0]["set"]["text_grip"]=[6,4,0]
         self.assertEqual(diff_edits(self.base,self.req)["status"],"PARTIAL")

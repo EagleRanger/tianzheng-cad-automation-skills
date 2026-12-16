@@ -243,6 +243,110 @@ def _plan_run(view, chain, members, spacing=None, radius_mode="midpoint"):
     return dict(view=view,chain=chain,road_side=side,main_edge_band_h=band,reference_radius_length_h=family_length,rows=rows)
 
 
+def group_guide_reviews(joins):
+    """One geometry decision per physical join. Keep every sheet as evidence."""
+    by_joint = {}
+    for sheet,summary in joins.items():
+        for row in summary["review"]:
+            key = row["source"],row["vertex"]
+            obj = by_joint.setdefault(key,dict(source=key[0],vertex=key[1],views=[]))
+            obj["views"].append(dict(sheet=sheet,handles=row["handles"],gap_mm=row["gap_mm"]))
+    return sorted(by_joint.values(),key=lambda obj:(obj["source"],obj["vertex"]))
+
+
+def native_guide_joints(native, visible, scale, *, focus=(), tolerance_mm=.05):
+    """Compare ends of dimension bands on contiguous, G1 segments in ONE view.
+
+    Match measured endpoints, centres and sweep to open native polylines.
+    Never join two nearby road roots, intentional corners or different views.
+    tolerance_mm is a print screening threshold, not a model snap distance.
+    """
+    if not math.isfinite(scale) or scale <= 0 or not math.isfinite(tolerance_mm) or tolerance_mm < 0:
+        raise ValueError("Invalid viewport scale or paper tolerance")
+    inventory = {o["h"].upper():o for o in native["annotations"] if o.get("h")}
+    rows = [inventory[h] for h in visible if h in inventory]
+    by_end = defaultdict(list)
+    grid = lambda p: (round(p[0]*scale, 3),round(p[1]*scale, 3))
+    for o in rows:
+        m = o.get("angle") or o.get("linear")
+        if m and "first" in m and "last" in m:
+            for p in (m["first"],m["last"]):
+                by_end[grid(p)].append(o)
+
+    def along_band(a,b,bulge,idx):
+        dx,dy = b[0]-a[0],b[1]-a[1]
+        chord = math.hypot(dx,dy)
+        if not chord:
+            return []
+        heading = math.atan2(dy,dx)
+        swing = 4*math.atan(bulge)
+        gx, gy = grid(a)
+        near = {item["h"]:item for x in (-.001,0,.001) for y in (-.001,0,.001)
+                for item in by_end.get((round(gx+x,3),round(gy+y,3)),())}.values()
+        hits = []
+        for obj in near:
+            m = obj.get("angle") if abs(bulge)>1e-10 else obj.get("linear")
+            if not m:
+                continue
+            src = (m["first"][:2],m["last"][:2])
+            if min(max(math.dist(a,u),math.dist(b,v)) for u,v in (src,src[::-1]))*scale > .001:
+                continue
+            if obj.get("angle"):
+                c = m["center"][:2]
+                ratio = (1-bulge**2)/(4*bulge)
+                center = ((a[0]+b[0])/2-dy*ratio,(a[1]+b[1])/2+dx*ratio)
+                if math.dist(center,c)*scale > .001 or abs(abs(swing)-m["Measurement"]) > 1e-6:
+                    continue
+                offset = (math.dist(a,c)-math.dist(m["arc"][:2],c))*(1 if bulge>0 else -1)
+            else:
+                u,v = m["guide"][:2]
+                offset = (dx*(v-a[1])-dy*(u-a[0]))/chord
+            hits.append((obj["h"].upper(),idx,heading-swing/2,heading+swing/2,offset*scale))
+        return hits
+
+    result = []
+    for line in native.get("model") or []:
+        if not isinstance(line,dict) or line.get("Closed") is not False or not line.get("v"):
+            continue
+        previous = []
+        for i,(pa,pb) in enumerate(zip(line["v"],line["v"][1:])):
+            at = pa["p"][:2]
+            current = along_band(at,pb["p"][:2],pa["b"],i)
+            if len(previous)==len(current)==1:
+                x,y = previous[0],current[0]
+                if abs(math.remainder(x[3]-y[2],2*math.pi)) <= 1e-5:
+                    gap = math.hypot(x[4]*math.sin(x[3])-y[4]*math.sin(y[2]),
+                                     x[4]*math.cos(x[3])-y[4]*math.cos(y[2]))
+                    result.append(dict(source=line["h"],vertex=i,handles=[x[0],y[0]],
+                                       signed_offset_mm=[round(x[4],5),round(y[4],5)],
+                                       gap_mm=round(gap,5),check_alignment=gap>tolerance_mm,
+                                       opposite_sides=x[4]*y[4]<0))
+            previous = current
+    # A lone reversal between aligned neighbours has one natural trial.
+    # The target is a guide point, never the dimension text or measured root.
+    for p,q in zip(result,result[1:]):
+        if (p["source"] != q["source"] or p["vertex"]+1 != q["vertex"]
+                or p["handles"][1] != q["handles"][0] or not p["check_alignment"]
+                or not q["check_alignment"]):
+            continue
+        d1,d2 = p["signed_offset_mm"][0],q["signed_offset_mm"][1]
+        if abs(d1-d2) > tolerance_mm or d1*d2 <= 0:
+            continue
+        h = p["handles"][1]
+        src = next(f for f in native["model"] if f.get("h")==p["source"])["v"]
+        start,end = src[p["vertex"]],src[q["vertex"]]
+        a,b = start["p"],end["p"]
+        chord = math.dist(a[:2],b[:2])
+        nx,ny = (a[1]-b[1])/chord,(b[0]-a[0])/chord
+        shift = (d1+d2)/(2*scale)-chord*start["b"]/2
+        offset = (d1+d2)/2
+        if abs(start["b"])>1e-10 and offset*math.copysign(1,start["b"])/scale >= chord*(1+start["b"]**2)/(4*abs(start["b"])):
+            continue
+        p["trial"] = dict(handle=h, signed_offset_mm=offset, guide_xy=[(a[0]+b[0])/2+nx*shift,
+                                                                      (a[1]+b[1])/2+ny*shift])
+    return [pair for pair in result if not focus or any(h in focus for h in pair["handles"])]
+
+
 def plan_road_chains(tasks, features, spacing_by_view=None, radius_mode="midpoint"):
     """Use source station and oriented end points. Never use handle or string segment order for layout."""
     required=defaultdict(set)

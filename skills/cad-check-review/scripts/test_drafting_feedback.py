@@ -59,6 +59,33 @@ def run():
         try:saved(vertices)
         except ValueError as exc:assert "control" in str(exc)
         else:raise AssertionError("mandatory junction was merged")
+    from road_endpoint_contacts import center_contact, reverse
+    from road_chain_layout import native_guide_joints
+    # A real tangent entering an arc, and an artificial tangent tail ending on the parent.
+    branch=[(-2.,0.,0.),(0.,0.,math.tan(math.pi/8)),(4.,4.,0.),(4.,5.,0.)]
+    target=[(-1.,5.,0.),(6.,5.,0.)]
+    opts=dict(start_index=1,parent_segment=0,half_width_m=.75,internal_controls=[],basis="known connector")
+    assert native_arc_merge_trial(branch[1:]) is None
+    assert center_contact(branch,target,None)[1]["mode"]=="already_on_target"
+    merged,detail,extra=center_contact(branch,target,None,terminal_arc=opts)
+    assert len(merged)==3 and not extra and not detail["production_verified"]
+    assert abs(detail["radius_m"]-4.1)<1e-8 and merged[-1][:2]==branch[-1][:2]
+    assert reverse(center_contact(reverse(branch),target,None,True,terminal_arc=opts)[0])==merged
+    for change in (dict(internal_controls=["step"]),dict(half_width_m=5),dict(basis="")):
+        try:center_contact(branch,target,None,terminal_arc={**opts,**change})
+        except ValueError:pass
+        else:raise AssertionError("unsafe terminal refit")
+    # Measure guide ends in source direction, even when the middle dimension was created in reverse.
+    points=[[0,0],[3,0],[6,0],[9,0]]
+    members=[dict(h=h,linear=dict(first=p,last=q,guide=[p[0],d]))
+             for h,p,q,d in (("A",points[0],points[1],2),("B",points[2],points[1],-3),("C",points[2],points[3],2))]
+    scene=dict(model=[dict(h="road",Closed=False,v=[dict(p=p,b=0) for p in points])],annotations=members)
+    joints=native_guide_joints(scene,["A","B","C"],2)
+    assert len(joints)==2 and joints[0]["trial"]["guide_xy"]==[4.5,2.]
+    assert all(k["gap_mm"]==10. and k["opposite_sides"] for k in joints)
+    assert not native_guide_joints(scene,["A","C"],2)
+    members[1]["linear"]["guide"]=joints[0]["trial"]["guide_xy"]
+    assert not any(k["check_alignment"] for k in native_guide_joints(scene,["A","B","C"],2))
     return {"status":"passed","native_run_compared":False,"one_arc_feasible":True,"fragmented_fixture_rejected":True,
             "mandatory_join_kept":True,"extra_legend_rejected":True,"wrong_layer_and_colour_rejected":True}
 

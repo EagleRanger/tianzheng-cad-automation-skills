@@ -67,7 +67,7 @@
       "adapted": false
     },
     "cad_components.py": {
-      "sha256": "7d311c89a333fcdff4953e511f106b3d69758acef9d7c3f5318f64fe7ca7e2d0",
+      "sha256": "1835a989daad4366a24c493e6e6c933fab2842a6328b632daf3224c1397d5bb7",
       "source_sha256": "407466e8ced56ad2efe7615a934a60cc6919c38be70d76a60c8dabc4ec6dbb0f",
       "adapted": true
     },
@@ -102,7 +102,7 @@
       "adapted": false
     },
     "cad_runtime/bound_edits.py": {
-      "sha256": "b9f9b8d0188578f7d06c8219536d749649a9eb2f4d8639b339f00a39b5a23a5f",
+      "sha256": "f2c823b1e072311c5131d9d810f479e341d900d6f09a984869c4921ad0e79d9a",
       "source_sha256": "62ccff25a72f86799cf71ec893917f42e373c2acbc583f3e7106966ef1c5faea",
       "adapted": true
     },
@@ -137,9 +137,9 @@
       "adapted": false
     },
     "cad_runtime/host.py": {
-      "sha256": "2ed47edf7e222c007e447486337f8d9915aad193e3ddcf554e4a4f3a8da416b3",
+      "sha256": "07d8e6ae1e62fb8498d98b373b582ac2e41bf4f81f0f85dce61372187c06b002",
       "source_sha256": "2ed47edf7e222c007e447486337f8d9915aad193e3ddcf554e4a4f3a8da416b3",
-      "adapted": false
+      "adapted": true
     },
     "cad_runtime/layers.py": {
       "sha256": "22189b6c64e4958113bd31cb01ed6a82a36e6f1928c1a4d86c0c95242fc933ad",
@@ -192,9 +192,9 @@
       "adapted": false
     },
     "cad_runtime/planning.py": {
-      "sha256": "b1bad4d291c3c2285bf0a02f92d4a507bcbd84648e13a765e6bba9548aecba83",
+      "sha256": "2250a028d7ef502136e2d543c0c8b88987af064dddab01c737ccaafc0af03ff1",
       "source_sha256": "b1bad4d291c3c2285bf0a02f92d4a507bcbd84648e13a765e6bba9548aecba83",
-      "adapted": false
+      "adapted": true
     },
     "cad_runtime/project_flow.py": {
       "sha256": "871cf0f31095ef224c266bc2b122206ed3e4ed10b5dd3624d3de94c266f3b2f1",
@@ -202,12 +202,12 @@
       "adapted": true
     },
     "cad_runtime/protocol.py": {
-      "sha256": "2f5954f3885d1c23872cc4281d791c734e86aca31aed98cde630563ea6018a75",
+      "sha256": "2be2daf3587250967b6e4b29cb255a213833630dc23439858615d7598b6be6ab",
       "source_sha256": "c671c38c9297e8e04c2187a1433248c8966ecd5722ff668e0a64cac49e8f1d4b",
       "adapted": true
     },
     "cad_runtime/receipts.py": {
-      "sha256": "4a37b3f53272a4530583f48fc106d28d20b87b4a3fdc5e82858dd7450dc4ea80",
+      "sha256": "96b60c9dc2ab98ebe9e2138618e4c2dee4892865ba016f20967546208febf33a",
       "source_sha256": "f4339a272de5381057f8d288c6f3c26edc2277d453d9e71e654dcbde0ff2fcc2",
       "adapted": true
     },
@@ -227,9 +227,9 @@
       "adapted": false
     },
     "cad_runtime/session.py": {
-      "sha256": "2d58a049b9c9fca343b432351546214a263e67c2a92aa53d52c1ca7a2195ea7d",
+      "sha256": "4f4b92941297568853f1eba866382fd96ef425b4d7eec4ba880c92b5bd52f621",
       "source_sha256": "2d58a049b9c9fca343b432351546214a263e67c2a92aa53d52c1ca7a2195ea7d",
-      "adapted": false
+      "adapted": true
     },
     "cad_runtime/shared_block_text.py": {
       "sha256": "d6f149292423da205868f2caf457e77b2bdc65f29c5eea60163920bc38d88f4a",
@@ -242,12 +242,12 @@
       "adapted": false
     },
     "cad_runtime/storage.py": {
-      "sha256": "1af8145d0e0080fc122bbd897489a00ced2deeba61d2dcf1018a4ee95fa6f0c6",
+      "sha256": "861a49131db23d0e1645e371d6778b9252c8ea66ea6523cc5683194c28228acc",
       "source_sha256": "1af8145d0e0080fc122bbd897489a00ced2deeba61d2dcf1018a4ee95fa6f0c6",
-      "adapted": false
+      "adapted": true
     },
     "cad_runtime/submission.py": {
-      "sha256": "33d8e338d731acd15ed25323c6501eb685261e2409df699c2b106d5998782ee4",
+      "sha256": "0d5dffe0514981b791c6faeabd4f1cb2ba7c1f29d520176905e7342d3ce689d0",
       "source_sha256": "37a420b975ec6352e774e2782c8e93c82447a3d44158991583a7bb9a3375110b",
       "adapted": true
     },
@@ -262,7 +262,7 @@
       "adapted": false
     },
     "cad_runtime/workflow.py": {
-      "sha256": "d64a9083d49e9cca981c42d99c7d5c9cf487f2119b9320342b72615fdf220061",
+      "sha256": "53f2bef2c64e39f25d707511ff6fbeeac1d0d213e7cac035c5e7e7d114defbc7",
       "source_sha256": "342c44feac782b548779f52c74063b01855b9630b1b8b60846d8b6e9517f790e",
       "adapted": true
     },
@@ -272,7 +272,7 @@
       "adapted": false
     },
     "cad_session_client.py": {
-      "sha256": "634b2d8c2dca5dc1b34bd9d3288d6b24a49b2a4dcf48a2471f63126238398325",
+      "sha256": "a8b057b0fbbc052604fe9faa19fe5fc6fb56fd15cc563b580940984a4566e7d3",
       "source_sha256": "9e32e1ab2702f1d6420d5b7b60824cb35bd8c599fc2113cb806cd8d89c36a2f2",
       "adapted": true
     },
@@ -307,9 +307,9 @@
       "adapted": true
     },
     "close_owned_after_receipt_utf8.ps1": {
-      "sha256": "8b0bc19b1fc55c16d709e63d4dca59cb9e8d5635455ef2f2207c8dfba93ad735",
+      "sha256": "cb88b8acc71f1377b248251103906d96891131528a348d83897193de51506f22",
       "source_sha256": "8b0bc19b1fc55c16d709e63d4dca59cb9e8d5635455ef2f2207c8dfba93ad735",
-      "adapted": false
+      "adapted": true
     },
     "ComposingBearingRecoveryV1.cs": {
       "sha256": "96029c32aa32483adb7d07d384d8df3ab6d9a6c235a1ba248a1fd45de552db7c",
@@ -387,7 +387,7 @@
       "adapted": false
     },
     "invoke_bound_cad_module.ps1": {
-      "sha256": "5356cd8b11ce899ffc2626dc2a907c73a37b48363c541d052d8dd9dc04dd4eae",
+      "sha256": "e4b1f1f8f9cd5aef7f916a7a0cf600d39a86f5c91148621dd2fa0bd390532290",
       "source_sha256": "994601d522064ef04483f0019b691be128eccbc1e562f36ab2d651fa8531ec02",
       "adapted": true
     },
@@ -492,7 +492,7 @@
       "adapted": false
     },
     "NativeGroundcoverCreateV1.cs": {
-      "sha256": "7dab9123f1882101b554ed244392abbcc26140cb2b327233385a4c800dc42d64",
+      "sha256": "bd685064559dacc0d876b9a177580aef1f4b638b04e101e931ea689440825f18",
       "source_sha256": "b41ed4f9423eaef114775da8831e68688e2b311abf01f795030aa926d812e69f",
       "adapted": true
     },
@@ -1173,7 +1173,7 @@
     },
     "cad_runtime/migration.py": {
       "source_sha256": "90c0241efff85e003135d6251ce449f75b38f0a172b6268d05c92ff85e82ce80",
-      "sha256": "95687895206e0395cc27f9d06e9c2bd2c0087f3bcb362150ca57ea2aec48c0cc",
+      "sha256": "e8e7bf7cc83d92bcf809a9072478e120e743186a7cf35edbd52e002a65f738da",
       "adapted": true
     },
     "cad_runtime/release_entries.json": {
@@ -1188,7 +1188,7 @@
     },
     "MIGRATION_2018.md": {
       "source_sha256": "cad5a1229d96f36a7044c6b401e1d49fe0fbf1ed139a07c9f25fe7259c57240b",
-      "sha256": "d53989631154ff31037a9b7e8a120f6cedc0fa8ecb2fe7174d0d027d618ceeb2",
+      "sha256": "84d651f904dff3879a8147136604b6ef219b5cd340985bc6d1bdf7f0c71c35f5",
       "adapted": true
     },
     "test_host_profiles.py": {
@@ -1208,12 +1208,27 @@
     },
     "CadPolylineWidths.cs": {
       "source_sha256": "25b4ab96ad1f328802912041bf1d8fc03c2672caacf94ef6b26248d49b5e02d7",
-      "sha256": "25b4ab96ad1f328802912041bf1d8fc03c2672caacf94ef6b26248d49b5e02d7",
+      "sha256": "7754a149399d2c63ec5faf24441f727a70c81b1731c4170fc2c4d70b48ed7d09",
       "adapted": true
     },
     "test_hsx_scope.py": {
       "source_sha256": "f6b812fb2fc5fe3bbc689dabe036d5f07c4db34ad6a1fbb1df7dd35823d97fb1",
       "sha256": "f6b812fb2fc5fe3bbc689dabe036d5f07c4db34ad6a1fbb1df7dd35823d97fb1",
+      "adapted": true
+    },
+    "test_client_recovery.py": {
+      "source_sha256": "6debe131cd898ed4eb8b9306fd860c79d1601b01b04adcb9b27e7dfa65d27a1e",
+      "sha256": "6debe131cd898ed4eb8b9306fd860c79d1601b01b04adcb9b27e7dfa65d27a1e",
+      "adapted": true
+    },
+    "cad_runtime/request_io.py": {
+      "source_sha256": "6cd6f679de1380e388f97722dc5ff00d604e391bad2e1b18e0ab06e37ca75835",
+      "sha256": "9e7f1454df9b3df87dd29fcdd7b00e170bc930f705ec56fdb4705a1789e0b424",
+      "adapted": true
+    },
+    "cad_runtime/execution_kernel.py": {
+      "source_sha256": "6c09a12ff8d79ae7927f0c790d6fee9962e5b9f15d224f2922d86d67c28dfdb0",
+      "sha256": "6c09a12ff8d79ae7927f0c790d6fee9962e5b9f15d224f2922d86d67c28dfdb0",
       "adapted": true
     }
   },

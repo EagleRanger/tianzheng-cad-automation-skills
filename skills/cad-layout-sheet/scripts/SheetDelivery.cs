@@ -69,7 +69,15 @@ public static class SheetDelivery
                 }
                 tx.Commit();
             }
+            // The database is an isolated side drawing. Never change a user's open document.
+            db.LineWeightDisplay = false;
             db.SaveAs(tmp, db.OriginalFileVersion);
+        }
+        using (var reopened = new Database(false, true))
+        {
+            reopened.ReadDwgFile(tmp, FileOpenMode.OpenForReadAndAllShare, true, null);
+            reopened.CloseInput(true);
+            Need(!reopened.LineWeightDisplay, "Saved drawing has lineweight display enabled");
         }
         Publish(Path.Combine(job.work, "save-commit.json"), new SaveCommit {
             request_key = job.request_key, pending = tmp, sha256 = Hash(tmp) });

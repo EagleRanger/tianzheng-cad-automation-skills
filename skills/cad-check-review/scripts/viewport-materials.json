@@ -1,0 +1,20 @@
+{
+  "paving_visible": [
+    "planting",
+    "plan",
+    "vertical"
+  ],
+  "green_auxiliary": {
+    "plot": false,
+    "default_visible": false,
+    "retain_association": true
+  },
+  "hardscape": {
+    "scope": "entire_model_layer",
+    "phase": "after_all_plan_fills",
+    "action": "move_to_top",
+    "passes": 1
+  },
+  "other_roles": "keep_existing",
+  "mixed_layer": "separate_before_thaw"
+}

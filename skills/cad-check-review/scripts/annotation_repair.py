@@ -117,8 +117,9 @@ def diff_edits(source,request):
                 item=dict(handle=h,layer=layer,expected=expected,**delta)
                 if owner!="Model": item["layout"]=owner
             elif cls==DIM and set(delta)=={"text_grip"}:
-                kind,key="dimension_text_move","dimension_texts"
-                item=dict(handle=h,layout=owner,layer=layer,expected_grips=grips,**delta)
+                # This old actuator only translates along the measured line.
+                # It cannot move the dimension body or flip a native centred slot.
+                raise ValueError("禁用顺线滑字。按原测端重排尺寸本体，文字只取线上或线下正中")
             elif cls in FIELDS:
                 kind,key="native_annotation_update","annotations"
                 item=dict(handle=h,type=cls,layout=owner,layer=layer,

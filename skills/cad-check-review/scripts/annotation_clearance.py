@@ -276,6 +276,9 @@ def blocked(a,b,gap=0,free_crossings=True):
     elif "boundary" in kinds:
         if not kinds & INK:
             return False
+    elif kinds=={"leader"} and all(t.family in {"coordinate","coord","TDbSymbCoord"} for t in (a,b)):
+        # Unrestricted leader crossings in a view never apply between two coordinate groups.
+        return intersects(a,b,gap)
     elif not kinds & INK and not (free_crossings and kinds=={"leader"}):
         return False
     return intersects(a,b,gap)

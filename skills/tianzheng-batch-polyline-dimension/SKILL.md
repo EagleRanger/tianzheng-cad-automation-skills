@@ -1,13 +1,18 @@
 ---
 name: tianzheng-batch-polyline-dimension
 description: Automate native Tianzheng/AutoCAD dimensions for selected or runtime-discovered polylines, including ARC included-angle and LINE dimensions, ordinary exterior-band layout, exceptional collapsed-angle rescue, text-anchor restoration, machine audits, timing, and readable screenshots. Use when developing, testing, packaging, or running the project's batch polyline dimension command; do not use for unrelated CAD review or unvalidated production claims.
----
+---
+
 
 实际CAD执行及施工图绘制/校审共用[执行优化 V3](<../cad-check-review/references/construction-drawing-workflow.md#lean-cad-execution-v3>)；首次接入或版本变化读该节，未变直接复用，项目只留差异。
 
 实际新增或改绘CAD对象时，先调用[共用标准画法](<../cad-check-review/references/drafting-standard.md>)，复用用户既有施工图的道路、铺装、图层及专业样式；本项目已选且条件未变的样本直接沿用。只读检查、纯代码开发不因此启动绘图。
 
 # Tianzheng Batch Polyline Dimension
+
+<!-- VIEWPORT-TEXT-20261216 -->
+**视口所有标注**按纸面 4.0 mm 布置，紧凑时最低 3.5 mm。普通正文低于下限时重排。天正原生索引以 Height 3.5 为基准，圈内文字由天正自动适配，保留整圈和比例，不按小字放大。生成和返修均按真实视口和出图倍率换算，含底图及叠在图窗的纸空间引出。保存重开后用 [cad.py viewport-text](<../cad-tianzheng-automation/references/river-viewport.md>) 逐窗查显示子件，偏小或未核不通过全图字高。
+
 
 Use this Skill as the stable project entry for the `自动批量多段线尺寸` capability. Reuse the project's registered scripts and contracts. Do not recreate the business algorithm inside the Skill.
 

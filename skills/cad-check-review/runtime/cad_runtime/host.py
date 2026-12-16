@@ -16,6 +16,8 @@ def process_identity(pid):
     kernel.QueryFullProcessImageNameW.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)]
     kernel.CloseHandle.argtypes = [wintypes.HANDLE]
     handle = kernel.OpenProcess(0x1000, False, int(pid))
+    if not handle and ctypes.get_last_error()==87:
+        check(False, "HOST_EXITED: 当前 PID 已不存在")
     check(bool(handle), "HOST_UNAVAILABLE: 当前PID不存在或不可读；不据旧READY续发")
     try:
         exit_code = wintypes.DWORD()

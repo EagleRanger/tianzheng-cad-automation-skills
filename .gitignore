@@ -5,3 +5,16 @@
 **/obj/
 .env
 local-receipts/
+
+# Local host configuration and compiled CAD adapters
+*.dll
+*.pdb
+**/host.json
+**/build.json
+**/repair-build.json
+**/receiver-releases/
+**/grid-run-*/
+*.dwg
+*.dwl
+*.dwl2
+*.bak

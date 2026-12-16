@@ -5,6 +5,7 @@ Uses the original request/receipt registry and lock, not a second queue or sched
 from pathlib import Path
 import subprocess,uuid,re,time
 from datetime import datetime,timezone
+from .request_io import RegisteredDispatchError
 from .common import check, ClientError
 from .storage import read,digest,atomic_new
 from .machine import load_profile
@@ -100,8 +101,12 @@ def needed_display_entry(kind, params):
     return None
 
 
-def verified_release(binding,kind=None,params=None):
+def verified_release(binding,kind=None,params=None,*,native_registry=None):
     path=release_path(kind,params)
+    if native_registry is not None:
+        if kind=="paper_patch" and any(i.get("action")=="endpoint" for i in (params or {}).get("items",[])):
+            path=path.with_name("NativePaperEndpointV19.release.json")
+        path=Path(native_registry)/path.name
     local=receiver_record(binding,path,kind)
     if local is not None and local.is_file():
         path=local
@@ -126,6 +131,10 @@ def verified_release(binding,kind=None,params=None):
     else:
         check(binding['loaded_dll_sha256'] in release['compatible_adapters'],'BOUND_ADAPTER_NOT_VALIDATED')
     check(digest(release['dll'])==release['sha256'],'BOUND_MODULE_BINARY_CHANGED')
+    if kind in ("groundcover_create","groundcover_update") and any("side_template" in x for x in (params or {}).get("items",[])):
+        # The previous client can deserialize a new job while ignoring its donor.
+        # Check this method only when the job actually asks to use it.
+        check(b"PlaceDual\x00" in Path(release["dll"]).read_bytes(), "NATIVE_DUAL_SHELF_METHOD_MISSING")
     capability=needed_display_entry(kind,params)
     if capability:
         require_entry(release["dll"],capability)
@@ -134,47 +143,5 @@ def verified_release(binding,kind=None,params=None):
 
 def publish(binding,envelope,job_path,point,release=None):
     if release is None:release=verified_release(binding,envelope['kind'],read(job_path)) if envelope['kind']=='viewport_layers' else verified_release(binding,envelope['kind'])
-    folder=Path(binding['session_dir']);request_id=envelope['client_request_id']
-    # Archive registration is already an accepted request. Never feed an unknown
-    # kind to the older idle-pump's request.json, and never replay this dispatch.
-    profile = load_profile(binding["environment"]) if binding.get("environment") else None
-    if profile:
-        check(Path(profile["acad_exe"]) == Path(binding["host"]["image"]), "BOUND_PROFILE_HOST_MISMATCH")
-        proof = Path(release["dll"]).with_suffix(".build.json")
-        if proof.is_file():
-            built = read(proof)
-            check(built.get("backend") == profile["backend"] and built.get("sha256") == release["sha256"], "BOUND_MODULE_BUILD_MISMATCH")
-        if release.get("backend"):
-            check(release["backend"] == profile["backend"], "BOUND_MODULE_BACKEND_MISMATCH")
-    request=folder/('request_bound_'+uuid.uuid4().hex+'.json')
-    atomic_new(request,envelope)
-    manifest_path=folder/(request_id+'.dispatch.json')
-    manifest={'request':str(request),'request_sha256':digest(request),
-              'loaded_dll':binding['loaded_dll'],'loaded_dll_sha256':binding['loaded_dll_sha256'],
-              'session_dir':str(folder),'host':binding['host'],'document':point['live_document'],
-              'source_sha256':point['last_sha256'],'saved_path':point['last_saved'],
-              'dll':release['dll'],'dll_sha256':release['sha256'],
-              'dispatch_receipt':str(folder/(request_id+'.dispatch.receipt.json'))}
-    if profile:
-        manifest["com_progid"] = profile["com_progid"]
-    if 'entry' in release:manifest['entry']=release['entry']
-    atomic_new(manifest_path,manifest)
-    q=lambda s:"'"+str(s).replace("'","''")+"'"
-    script=folder/(request_id+'.dispatch.ps1')
-    with script.open('x',encoding='utf-8-sig') as f:
-        f.write("$ErrorActionPreference='Stop'\n& "+q(RUNTIME/'invoke_bound_cad_module.ps1')+' -Manifest '+q(manifest_path)+'\nif($LASTEXITCODE){exit $LASTEXITCODE}\n')
-    # These timestamps bracket the existing transport invocation, not native
-    # acceptance/start/save or the internal COM SendCommand call.
-    transport_started_utc=datetime.now(timezone.utc).isoformat().replace("+00:00","Z")
-    transport_started_ns=time.monotonic_ns()
-    result=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',
-        str(RUNTIME/'run_private_cad_script.ps1'),'-Desktop','HLBase736_'+binding['base_job_sha256'][:12],'-Script',str(script)],
-        capture_output=True,timeout=20,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
-    transport_elapsed_ms=(time.monotonic_ns()-transport_started_ns)/1_000_000
-    transport_returned_utc=datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
-    check(result.returncode==0,'BOUND_DISPATCH_FAILED: 已登记请求，禁止重发；检查其dispatch回执')
-    return {'transport':'bound_native_extension','request':str(request),'dispatch':str(manifest_path),'replayed':False,
-            'caller_transport':{'client_request_id':request_id,
-                'owner_host':binding['host'],'input_version':point.get('last_sha256'),
-                'started_utc':transport_started_utc,'returned_utc':transport_returned_utc,
-                'elapsed_monotonic_ms':transport_elapsed_ms,'clock_scope':'caller_transport_invocation'}}
+    from .execution_kernel import publish as publish_bound_request
+    return publish_bound_request(RUNTIME,binding,envelope,job_path,point,release,load_profile)

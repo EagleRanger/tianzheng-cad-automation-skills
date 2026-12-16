@@ -4,7 +4,7 @@ using Autodesk.AutoCAD.Runtime;using Autodesk.AutoCAD.DatabaseServices;using Aut
 using App=Autodesk.AutoCAD.ApplicationServices.Core.Application;
 public class NativeGroundcoverCreateV1 {
  public class Expected{public string up,down,height;public double scale,rotation;public double[][] grips;}
- public class Item{public string template_handle,layer,up_text,down_text,layout;public Expected expected;public double[][] grips;public double? scale,rotation;public double[] text_grip,display_delta;}
+ public class Item{public string template_handle,side_template,layer,up_text,down_text,layout;public Expected expected;public double[][] grips;public double? scale,rotation;public double[] text_grip,display_delta;}
  public class Job{public string input,input_sha256,output,receipt;public Item[] items;public bool update_existing;}
  public class Host {public int pid;public long created;public string image;}
  public class Manifest {public string request,request_sha256,loaded_dll,loaded_dll_sha256,session_dir;public Host host;}
@@ -23,9 +23,68 @@ public class NativeGroundcoverCreateV1 {
  static object Prop(Entity e,string n){var c=e.AcadObject;return c.GetType().InvokeMember(n,BindingFlags.GetProperty,null,c,null);}
  static void Put(Entity e,string n,object v){var c=e.AcadObject;c.GetType().InvokeMember(n,BindingFlags.SetProperty,null,c,new[]{v});}
  static double AngleError(double a,double b){return Math.Abs((a-b+540)%360-180);}
- static void TextParts(Entity e,List<string> rows,int depth){Need(depth<8,"TEXT_EXPLODE_DEPTH");var text=e as DBText;if(text!=null){rows.Add(J.Serialize(new{text=text.TextString,height=text.Height,width=text.WidthFactor,style=text.TextStyleId.Handle.ToString()}));return;}if(e is Line||e is Polyline||e is Arc||e is Circle)return;var parts=new DBObjectCollection();try{e.Explode(parts);foreach(DBObject p in parts){var x=p as Entity;if(x!=null)TextParts(x,rows,depth+1);}}finally{foreach(DBObject p in parts)p.Dispose();}}
+ static void TextParts(Entity e,List<string> rows,int depth){Need(depth<8,"TEXT_EXPLODE_DEPTH");var text=e as DBText;if(text!=null){rows.Add(J.Serialize(new{text=text.TextString,height=Math.Round(text.Height,9),width=Math.Round(text.WidthFactor,9),style=text.TextStyleId.Handle.ToString()}));return;}if(e is Line||e is Polyline||e is Arc||e is Circle)return;var parts=new DBObjectCollection();try{e.Explode(parts);foreach(DBObject p in parts){var x=p as Entity;if(x!=null)TextParts(x,rows,depth+1);}}finally{foreach(DBObject p in parts)p.Dispose();}}
  static string TextFormat(Entity e){var rows=new List<string>();TextParts(e,rows,0);Need(rows.Count>0,"NATIVE_DISPLAY_TEXT_REQUIRED");return J.Serialize(rows);}
  // Explicit single-anchor, two-line mode. Five grips alone are not a topology proof.
+ // Check all derived text fragments in the local shelf frame. Neither the
+ // text control grips nor the object's global bounds are ink extents.
+ static void InkParts(Entity e,Matrix3d local,List<Extents3d> ink,int depth){
+  Need(depth<8,"SHELF_EXPLODE_DEPTH");
+  var text=e as DBText;
+  if(text!=null){using(var clone=(DBText)text.Clone()){
+    clone.TransformBy(local);Need(Math.Abs(Math.IEEERemainder(clone.Rotation,Math.PI))<.002,"SHELF_ROTATION");
+    ink.Add(clone.GeometricExtents);}return;}
+  if(e is Line||e is Polyline||e is Arc||e is Circle)return;
+  var parts=new DBObjectCollection();
+  try{e.Explode(parts);foreach(DBObject part in parts)if(part is Entity)InkParts((Entity)part,local,ink,depth+1);}
+  finally{foreach(DBObject part in parts)part.Dispose();}
+ }
+ public static double[] VerifyShelf(Entity e){
+  var g=AllGrips(e);Need(g.Count==5 && e.GetRXClass().Name=="TDbSymbMultiLeader","DUAL_LINE_GRIPS");
+  var start=g[0].GripPoint;var axis=g[1].GripPoint-start;var leg=g[2].GripPoint-start;
+  Need(axis.Length>1e-7&&leg.Length>1e-7&&axis.DotProduct(leg)<=1e-8*axis.Length*leg.Length,"LEADER_ACUTE_OR_EMPTY");
+  var ink=new List<Extents3d>();
+  InkParts(e,Matrix3d.Rotation(-Math.Atan2(axis.Y,axis.X),Vector3d.ZAxis,start),ink,0);
+  Need(ink.Count>=2,"DUAL_TEXT_INK_MISSING");
+  var span=new[]{ink.Min(t=>t.MinPoint.X)-start.X,start.X+axis.Length-ink.Max(t=>t.MaxPoint.X),
+    ink.Min(t=>Math.Max(t.MinPoint.Y-start.Y,start.Y-t.MaxPoint.Y))};
+  Need(span[0]>=-1e-6 && span[1]>=-1e-6,"ROW_OUTSIDE_SHELF "+String.Join(",",span));
+  Need(span[2]>1e-6&&ink.Any(t=>t.MinPoint.Y>start.Y)&&ink.Any(t=>t.MaxPoint.Y<start.Y),"ROW_ON_SHELF");
+  return span;
+ }
+ // Caller owns the transaction. Supply a qualified same-direction native
+ // donor. Never mirror an opposite-facing block or move the two text grips.
+ public static Entity PlaceDual(Transaction tx,BlockTableRecord space,Entity donor,Entity target,
+   Point3d root,Point3d bend,Point3d free,string up,string down,double ratio){
+  Need(donor.GetRXClass().Name=="TDbSymbMultiLeader"&&donor.OwnerId==space.ObjectId&&ratio>0&&ratio<1e6,"SHELF_DONOR");
+  Need(!String.IsNullOrWhiteSpace(up)&&!String.IsNullOrWhiteSpace(down),"DUAL_CONTENT");
+  var d=AllGrips(donor);Need(d.Count==5,"SHELF_GRIPS");
+  var want=free-bend;var side=d[1].GripPoint-d[0].GripPoint;
+  Need(want.Length>1e-7&&side.Length>1e-7&&side.GetNormal().DotProduct(want.GetNormal())>1-1e-9,"REQUIRE_SAME_SIDE_TEMPLATE");
+  string original=null;ObjectId oldId=ObjectId.Null;
+  if(target!=null){
+   Need(target.OwnerId==space.ObjectId&&target.GetRXClass().Name==donor.GetRXClass().Name,"UPDATE_TARGET");
+   var old=AllGrips(target);Need(old.Count==5&&old[2].GripPoint.DistanceTo(root)<1e-7,"TARGET_ANCHOR");
+   Need((string)Prop(target,"UpText")==up&&(string)Prop(target,"DownText")==down,"TARGET_TEXT");
+   oldId=target.ObjectId;original=TextFormat(target);
+  }
+  var made=(Entity)donor.Clone();space.AppendEntity(made);tx.AddNewlyCreatedDBObject(made,true);
+  if(Math.Abs(ratio-1)>1e-10)made.TransformBy(Matrix3d.Scaling(ratio,d[0].GripPoint));
+  made.TransformBy(Matrix3d.Displacement(bend-AllGrips(made)[0].GripPoint));
+  Put(made,"UpText",up);Put(made,"DownText",down);
+  MoveTo(made,1,free);MoveTo(made,2,root);made.RecordGraphicsModified(true);
+  VerifyShelf(made);
+  if(target!=null){
+   var layer=target.LayerId;var color=target.Color;var line=target.LinetypeId;var pen=target.LineWeight;
+   target.CopyFrom(made);target.LayerId=layer;target.Color=color;target.LinetypeId=line;target.LineWeight=pen;
+   target.RecordGraphicsModified(true);made.Erase();made=target;
+   Need(made.ObjectId==oldId&&original==TextFormat(made),"SHELF_STYLE_CHANGED");
+  }
+  var after=AllGrips(made);
+  Need(after.Count==5&&after[0].GripPoint.DistanceTo(bend)<1e-7&&after[1].GripPoint.DistanceTo(free)<1e-7&&after[2].GripPoint.DistanceTo(root)<1e-7,"SHELF_CONTROL_CHANGED");
+  Need((string)Prop(made,"UpText")==up&&(string)Prop(made,"DownText")==down,"SHELF_TEXT_CHANGED");
+  VerifyShelf(made);return made;
+ }
  static void DualLineTopology(Entity e){
   var g=AllGrips(e);Need(g.Count==5&&!String.IsNullOrWhiteSpace((string)Prop(e,"UpText"))&&!String.IsNullOrWhiteSpace((string)Prop(e,"DownText")),"DUAL_LINE_FIVE_GRIPS_REQUIRED");
   var parts=new DBObjectCollection();try{e.Explode(parts);var lines=parts.Cast<DBObject>().OfType<Line>().ToArray();
@@ -86,17 +145,49 @@ Need(g.Count>=3&&i.expected.grips!=null&&g.Count==i.expected.grips.Length,"EXPEC
    foreach(var i in job.items){var e=(Entity)tr.GetObject(db.GetObjectId(false,new Handle(Convert.ToInt64(i.template_handle,16)),0),OpenMode.ForRead);Need(e.OwnerId==UpdateOwner(db,tr,i.layout)&&e.Layer==i.layer,"EXACT_LAYOUT_TARGET_LAYER_CHANGED");if(i.display_delta!=null)CheckDisplayMove(e,i);CheckUpdate(e,i);Need(i.text_grip==null,"TEXT_GRIP_NOT_TRANSLATION_USE_LEDGE_CONTROL");if(i.rotation.HasValue){Need(job.items.Length==1&&i.grips!=null&&!i.scale.HasValue&&i.up_text==null&&i.down_text==null&&!Double.IsNaN(i.rotation.Value)&&!Double.IsInfinity(i.rotation.Value)&&Math.Abs(i.rotation.Value)<=360,"ROTATION_SINGLE_GEOMETRY_ONLY");}Need(i.grips!=null||i.up_text!=null||i.down_text!=null||i.scale.HasValue||i.display_delta!=null,"UPDATE_ACTION_REQUIRED");if(i.scale.HasValue)Need(i.scale.Value>0&&!Double.IsInfinity(i.scale.Value)&&i.expected.scale>0,"POSITIVE_SCALE_AND_EXPECTED_SCALE_REQUIRED");if(i.grips!=null){CheckTemplate(e,i);Need(i.grips.Length==3&&(i.down_text==null||i.down_text==""),"SINGLE_UPTEXT_MOVE_REQUIRED");var u=P(i.grips[1])-P(i.grips[0]);var v=P(i.grips[2])-P(i.grips[0]);Need(u.Length>1e-6&&v.Length>1e-6&&Math.Abs(u.DotProduct(v)/(u.Length*v.Length))<1e-7,"ORTHOGONAL_LEADER_REQUIRED");}}
    db.ObjectModified+=modified;db.ObjectAppended+=modified;db.ObjectErased+=erased;
    try{mutate();foreach(var i in job.items){var e=(Entity)tr.GetObject(db.GetObjectId(false,new Handle(Convert.ToInt64(i.template_handle,16)),0),OpenMode.ForWrite);string textFormat=i.rotation.HasValue?TextFormat(e):null;string style=J.Serialize(new{owner=e.OwnerId.Handle.ToString(),layer=e.Layer,color=e.Color.ToString(),lt=e.Linetype,lw=(int)e.LineWeight});
-    if(i.display_delta!=null){MoveDisplay(e,i);CheckUpdateDisplayProperties(e,i,style);continue;}
+    if(i.display_delta!=null){MoveDisplay(e,i);VerifyShelf(e);CheckUpdateDisplayProperties(e,i,style);continue;}
     if(i.rotation.HasValue)Put(e,"LayoutRotation",(i.rotation.Value%360+360)%360);
     if(i.up_text!=null)Put(e,"UpText",i.up_text);if(i.down_text!=null)Put(e,"DownText",i.down_text);if(i.scale.HasValue)Put(e,"Scale",i.scale.Value);
     if(i.grips!=null||i.scale.HasValue){var targets=i.grips??i.expected.grips;for(int k=0;k<3;k++){MoveTo(e,k,P(targets[k]));}}
     e.RecordGraphicsModified(true);if(i.grips!=null)Topology(e);var actual=AllGrips(e);Need(actual.Count>=3,"NATIVE_LEADER_GEOMETRY_MISSING");var target=i.grips??i.expected.grips;for(int k=0;k<3;k++)Need(actual[k].GripPoint.DistanceTo(P(target[k]))<1e-8,"UPDATE_GRIP_MISMATCH");
-    Need((string)Prop(e,"UpText")== (i.up_text??i.expected.up)&&(string)Prop(e,"DownText")== (i.down_text??i.expected.down)&&(string)Prop(e,"Height")==i.expected.height&&Math.Abs(Convert.ToDouble(Prop(e,"Scale"))-(i.scale??i.expected.scale))<1e-10&&AngleError(Convert.ToDouble(Prop(e,"LayoutRotation")),i.rotation??i.expected.rotation)<1e-8,"UPDATE_TEXT_STYLE_CHANGED");if(i.rotation.HasValue)Need(textFormat==TextFormat(e),"ROTATION_DISPLAY_TEXT_FORMAT_CHANGED");Need(style==J.Serialize(new{owner=e.OwnerId.Handle.ToString(),layer=e.Layer,color=e.Color.ToString(),lt=e.Linetype,lw=(int)e.LineWeight}),"UPDATE_ENTITY_STYLE_CHANGED");}
+    Need((string)Prop(e,"UpText")== (i.up_text??i.expected.up)&&(string)Prop(e,"DownText")== (i.down_text??i.expected.down)&&(string)Prop(e,"Height")==i.expected.height&&Math.Abs(Convert.ToDouble(Prop(e,"Scale"))-(i.scale??i.expected.scale))<1e-10&&AngleError(Convert.ToDouble(Prop(e,"LayoutRotation")),i.rotation??i.expected.rotation)<1e-8,"UPDATE_TEXT_STYLE_CHANGED");if(actual.Count==5&&!String.IsNullOrWhiteSpace((string)Prop(e,"DownText")))VerifyShelf(e);if(i.rotation.HasValue)Need(textFormat==TextFormat(e),"ROTATION_DISPLAY_TEXT_FORMAT_CHANGED");Need(style==J.Serialize(new{owner=e.OwnerId.Handle.ToString(),layer=e.Layer,color=e.Color.ToString(),lt=e.Linetype,lw=(int)e.LineWeight}),"UPDATE_ENTITY_STYLE_CHANGED");}
     Need(touched.Count==0,"UNSELECTED_ENTITY_TOUCHED:"+String.Join(",",touched));tr.Commit();Need(touched.Count==0,"UNSELECTED_ENTITY_TOUCHED_ON_COMMIT:"+String.Join(",",touched));}
    finally{db.ObjectModified-=modified;db.ObjectAppended-=modified;db.ObjectErased-=erased;}
   }return job.items.Select(i=>i.template_handle).ToArray();
  }
- public static string[] Apply(Document doc,Job job,Action mutate){if(job.update_existing)return Update(doc,job,mutate);Need(job.items!=null&&job.items.Length>0,"ITEMS_REQUIRED");var db=doc.Database;var result=new List<string>();using(var tr=db.TransactionManager.StartTransaction()){var ms=(BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db),OpenMode.ForRead);var lt=(LayerTable)tr.GetObject(db.LayerTableId,OpenMode.ForRead);
+ static string[] ApplyShelves(Document doc,Job job,Action mutate){
+  var db=doc.Database;var result=new List<string>();
+  Need(job.items.All(i=>i.side_template!=null&&i.expected!=null&&i.grips!=null&&i.grips.Length==3&&i.layout==null),"SHELF_ONLY_MODEL_BATCH");
+  using(var tx=db.TransactionManager.StartTransaction()){
+   var space=(BlockTableRecord)tx.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db),OpenMode.ForWrite);
+   var layers=(LayerTable)tx.GetObject(db.LayerTableId,OpenMode.ForRead);
+   Func<string,Entity> lookup=h=>(Entity)tx.GetObject(db.GetObjectId(false,new Handle(Convert.ToInt64(h,16)),0),OpenMode.ForRead);
+   foreach(var i in job.items){
+    Entity before=lookup(i.template_handle),source=lookup(i.side_template);
+    Need(source.OwnerId==space.ObjectId&&before.OwnerId==space.ObjectId&&layers.Has(i.layer),"MODEL_SHELF_REQUIRED");
+    Need(i.expected.grips!=null&&i.expected.grips.Length==5&&AllGrips(source).Count==5,"SHELF_EXPECTED_5");
+    CheckUpdate(before,i);
+    if(job.update_existing)Need(before.Layer==i.layer && i.up_text==null&&i.down_text==null,"DISPLAY_ONLY_UPDATE");
+    else Need(before.ObjectId==source.ObjectId,"SAME_CREATE_DONOR_REQUIRED");
+    Need(Math.Abs(Convert.ToDouble(Prop(source,"LayoutRotation"))-i.expected.rotation)<1e-7&&
+      (string)Prop(source,"Height")==i.expected.height,"SHELF_DONOR_STYLE");
+   }
+   mutate();
+   foreach(var i in job.items){
+    Entity donor=lookup(i.side_template),target=job.update_existing?lookup(i.template_handle):null;
+    double ratio=(i.scale??i.expected.scale)/Convert.ToDouble(Prop(donor,"Scale"));
+    if(target!=null){Need(!i.scale.HasValue,"KEEP_TARGET_SCALE");target.UpgradeOpen();}
+    var obj=PlaceDual(tx,space,donor,target,P(i.grips[2]),P(i.grips[0]),P(i.grips[1]),i.up_text??i.expected.up,i.down_text??i.expected.down,ratio);
+    if(target==null)obj.LayerId=layers[i.layer];
+    Need(Math.Abs(Convert.ToDouble(Prop(obj,"Scale"))-(i.scale??i.expected.scale))<1e-7&&
+       Math.Abs(Convert.ToDouble(Prop(obj,"LayoutRotation"))-i.expected.rotation)<1e-7,"SHELF_FINAL_STYLE");
+    result.Add(obj.Handle.ToString());
+   }
+   tx.Commit();
+  }
+  return result.ToArray();
+ }
+ public static string[] Apply(Document doc,Job job,Action mutate){if(job.items!=null&&job.items.Any(i=>i.side_template!=null))return ApplyShelves(doc,job,mutate);if(job.update_existing)return Update(doc,job,mutate);Need(job.items!=null&&job.items.Length>0,"ITEMS_REQUIRED");var db=doc.Database;var result=new List<string>();using(var tr=db.TransactionManager.StartTransaction()){var ms=(BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db),OpenMode.ForRead);var lt=(LayerTable)tr.GetObject(db.LayerTableId,OpenMode.ForRead);
   foreach(var i in job.items){Need(i.grips!=null&&i.grips.Length==3&&lt.Has(i.layer)&&!String.IsNullOrWhiteSpace(i.up_text),"THREE_TARGET_GRIPS_TEXT_LAYER_REQUIRED");var e=(Entity)tr.GetObject(db.GetObjectId(false,new Handle(Convert.ToInt64(i.template_handle,16)),0),OpenMode.ForRead);Need(e.OwnerId==ms.ObjectId,"MODEL_TEMPLATE_REQUIRED");CheckTemplate(e,i);var u=P(i.grips[1])-P(i.grips[0]);var v=P(i.grips[2])-P(i.grips[0]);Need(u.Length>1e-6&&v.Length>1e-6&&Math.Abs(u.DotProduct(v)/(u.Length*v.Length))<1e-7,"ORTHOGONAL_LEADER_REQUIRED");}
   mutate();ms.UpgradeOpen();foreach(var i in job.items){var id=db.GetObjectId(false,new Handle(Convert.ToInt64(i.template_handle,16)),0);var map=new IdMapping();db.DeepCloneObjects(new ObjectIdCollection(new[]{id}),ms.ObjectId,map,false);var e=(Entity)tr.GetObject(map[id].Value,OpenMode.ForWrite);e.LayerId=lt[i.layer];Put(e,"UpText",i.up_text);for(int k=0;k<3;k++){MoveTo(e,k,P(i.grips[k]));}e.RecordGraphicsModified(true);Topology(e);var actual=Grips(e);for(int k=0;k<3;k++)Need(actual[k].GripPoint.DistanceTo(P(i.grips[k]))<1e-8,"LEADER_GRIP_MISMATCH");Need((string)Prop(e,"UpText")==i.up_text&&(string)Prop(e,"DownText")==""&&(string)Prop(e,"Height")==i.expected.height&&Math.Abs(Convert.ToDouble(Prop(e,"Scale"))-i.expected.scale)<1e-10&&Math.Abs(Convert.ToDouble(Prop(e,"LayoutRotation"))-i.expected.rotation)<1e-8,"LEADER_STYLE_OR_TEXT_CHANGED");result.Add(e.Handle.ToString());}tr.Commit();}return result.ToArray();}
  static string Read(Document d,string[] h){return J.Serialize(NativeDetailsReadV2.Read(d,h));}

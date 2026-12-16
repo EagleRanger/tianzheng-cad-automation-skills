@@ -41,6 +41,7 @@ MODULE_SOURCES['viewport'] += ['NativeTDbTextV1.cs','NativeDimensionStateV1.cs']
 MODULE_SOURCES['viewport_alpha']=MODULE_SOURCES['viewport']+['ViewportAlphaEntryV1.cs']
 MODULE_SOURCES['viewport_save_diff']=['NativeViewportSaveDiffV1.cs']
 EXPORT_FILES = [
+    "cad_runtime/request_io.py", "cad_runtime/execution_kernel.py", "test_client_recovery.py",
     "cad_session_client.py", "cad_components.py", "cad_geometry_read.py", "V736BaseSession.cs", "SafeCadSessionLifecycleV42.cs",
     "start_cad_module.ps1", "run_private_cad_script.ps1", "capture_private_session.ps1", "handle_cad_startup.ps1",
     "test_cad_session_client.py", "test_cad_components.py", "CAD组件接入.md", "PaperTransformTestsV1.cs", "recover_cad_paper_transform.py", "NativeDbTextFormatTestsV1.cs", "NativeTableReadFormatTestsV1.cs",
@@ -199,14 +200,45 @@ def build(profile, output, module="session"):
     atomic_new(output.with_suffix(".build.json"), proof)
     return proof
 
+def check_export_imports(payloads):
+    """Every explicit local runtime import must ship in the same export, including deferred paths."""
+    import ast
+    missing = set()
+    for name, raw in payloads.items():
+        if not name.endswith(".py"):
+            continue
+        for item in ast.walk(ast.parse(raw.decode("utf-8-sig"), filename=name)):
+            if isinstance(item, ast.ImportFrom):
+                module = item.module or ""
+                if item.level == 1 and name.startswith("cad_runtime/"):
+                    module = "cad_runtime" + ("." + module if module else "")
+                if module == "cad_runtime":
+                    modules = ["cad_runtime." + obj.name for obj in item.names if obj.name != "__version__"]
+                else:
+                    modules = [module]
+            elif isinstance(item, ast.Import):
+                modules = [obj.name for obj in item.names]
+            else:
+                continue
+            for module in modules:
+                if module.startswith("cad_runtime."):
+                    path = module.replace(".", "/") + ".py"
+                    if path not in payloads:
+                        missing.add(name+" -> "+path)
+    check(not missing, "EXPORT_IMPORT_MISSING: " + ", ".join(sorted(missing)))
+
+
 def export_bundle(profile, destination):
     destination = Path(destination).resolve()
     check(not destination.exists(), "EXPORT_EXISTS")
+    from cad_runtime import execution_kernel
     files = {n:ROOT/n for n in EXPORT_FILES}
+    files["cad_runtime/execution_kernel.py"]=Path(execution_kernel.__file__).resolve()
     files["vendor/cad_capture_compat.ps1"] = Path(profile["capture_script"])
     check(all(p.is_file() for p in files.values()), "EXPORT_COMPONENT_MISSING")
     # Snapshot exact bytes once; the archive and its hashes must describe the same revision.
     payloads = {n:p.read_bytes() for n,p in files.items()}
+    check_export_imports(payloads)
     import hashlib
     manifest = {"schema_version":1, "package":"cad-session-components", "version":__version__,
                 "files":{n:hashlib.sha256(v).hexdigest() for n,v in payloads.items()},
@@ -246,7 +278,9 @@ def main():
     try:
         if args.command == "check-params":
             from cad_runtime.storage import read
-            validate(args.kind,read(args.params))
+            from cad_runtime.submission import request_payload, check_planting
+            _, repair, planting = request_payload(args.kind, read(args.params))
+            check_planting(planting)
             result={"status":"PARAMETERS_VALID","kind":args.kind,"cad_started":False,"submitted":False,
                     "scope":"input only; native object and DWG state are checked on use"}
         elif args.command == "release-plan":

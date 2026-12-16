@@ -3,11 +3,18 @@ name: tianzheng-index-annotation
 description: 修改和核对天正构造详图索引、剖切、多落点组成说明及图号引用，保持实际构件指向、原生整体拓扑与跨模型布局显示。不用于坐标、高程或植物数量面积标注。
 ---
 
+索引尖反投到真实构件，先核对象归属。单内容断面上格按项目横杠母样，多项详图保留真实序号；剖切两端保持原生位置和编号。 参照[同版图面核查](<../cad-check-review/references/plan-print-controls.md>)。
+
+
 实际CAD执行及施工图绘制/校审共用[执行优化 V3](<../cad-check-review/references/construction-drawing-workflow.md#lean-cad-execution-v3>)；首次接入或版本变化读该节，未变直接复用，项目只留差异。
 
 实际新增或改绘CAD对象时，先调用[共用标准画法](<../cad-check-review/references/drafting-standard.md>)，复用用户既有施工图的道路、铺装、图层及专业样式；本项目已选且条件未变的样本直接沿用。只读检查、纯代码开发不因此启动绘图。
 
 # 天正索引、剖切与多落点说明
+
+<!-- VIEWPORT-TEXT-20261216 -->
+**视口所有标注**按纸面 4.0 mm 布置，紧凑时最低 3.5 mm。普通正文低于下限时重排。天正原生索引以 Height 3.5 为基准，圈内文字由天正自动适配，保留整圈和比例，不按小字放大。生成和返修均按真实视口和出图倍率换算，含底图及叠在图窗的纸空间引出。保存重开后用 [cad.py viewport-text](<../cad-tianzheng-automation/references/river-viewport.md>) 逐窗查显示子件，偏小或未核不通过全图字高。
+
 
 先读项目唯一要求及[六类标注共同判据](<../cad-check-review/references/annotation-control.md#annotation-common>)。索引源构件、正文、详图号/图号、范围框和实际承接详图分别核；不凭文字附近或最近曲线改指向。
 

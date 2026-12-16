@@ -167,6 +167,9 @@ def replay(tool, method_dir, *, entry_prefix=(), published_entry=None, two_autho
         proposal.write_text(json.dumps({"plan": data}, ensure_ascii=False), encoding="utf-16")
         assert call("plan", *project, "--plan-file", str(proposal), "--commit")["committed"]
         assert reading()["next"]["id"] == "draw"
+        first=call("next",*project)
+        assert first["current"]["id"]=="draw" and first["decision"]=="bind_current_receipt"
+        assert call("next",*project,"--role","review")["decision"]=="await_dependency"
         assert "保留历史。" in record.read_text(encoding="utf-8")
 
         task = {"event": "business_request", "step": "draw", "body": "请做隔离图位"}
@@ -277,6 +280,9 @@ def replay(tool, method_dir, *, entry_prefix=(), published_entry=None, two_autho
             settle(replacement_taken, "accepted", case["recheck"] + "-receipt.json")
         assert call("status", *project)["open_repairs"] == []
         assert reading()["next"]["id"] == "next" and reading()["next"]["input_version"] == digest(repaired)
+        resumed=call("next",*project)
+        assert resumed["current"]["id"]=="next" and resumed["current"]["input_version"]==digest(repaired)
+        assert resumed["open_repairs"]==0
         local = prepare("review", {"event": "item_pass", "step": case["recheck"], "body": "局部通过"})
         assert local["state"] == "unsent"
         final, _ = save("next", "final.dwg")

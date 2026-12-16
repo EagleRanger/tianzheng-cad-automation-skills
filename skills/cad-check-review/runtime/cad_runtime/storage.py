@@ -19,6 +19,8 @@ def encode(value):
 
 
 def same(a, b):
+    if os.fspath(a) == os.fspath(b):
+        return True
     return os.path.normcase(str(Path(a).resolve())) == os.path.normcase(str(Path(b).resolve()))
 
 

@@ -6,13 +6,15 @@ from .storage import read,same,digest
 from .protocol import validate,MUTATING_KINDS
 from .receipts import request_records
 
-def approved_sources(binding):
+def approved_sources(binding, records=None):
     config = read(binding["base_job"])
     result = {os.path.normcase(str(Path(config[k]).resolve())): config[k + "_sha256"] for k in ("garden", "planting")}
     for path,value in config.get('references',{}).items():
         check(same(Path(path).parent,binding['session_dir']),'REFERENCE_OUTSIDE_SESSION')
         result[os.path.normcase(str(Path(path).resolve()))]=value
-    for rec in request_records(Path(binding["session_dir"])):
+    if records is None:
+        records = request_records(Path(binding["session_dir"]))
+    for rec in records:
         if rec["state"] != "RECEIPTED": continue
         receipt = read(rec["receipt"])
         if rec['kind']=='source_register':
@@ -56,7 +58,7 @@ def build_job(binding, kind, params, request_id, snap):
         check(same(Path(job['path']).parent,folder),'REFERENCE_OUTSIDE_SESSION')
         check(digest(job['path'])==params['expected_sha256'],'SOURCE_HASH_CHANGED')
     if kind == "groundcover_update":
-        job["items"]=[{"template_handle":i["handle"],"layer":i["layer"],"expected":i["expected"],**{k:i[k] for k in ("grips","up_text","down_text","scale","layout","text_grip","rotation","display_delta") if k in i}} for i in params["items"]]
+        job["items"]=[{"template_handle":i["handle"],"layer":i["layer"],"expected":i["expected"],**{k:i[k] for k in ("grips","up_text","down_text","scale","layout","text_grip","rotation","display_delta","side_template") if k in i}} for i in params["items"]]
     if kind == "inspect":
         job.pop("space")
         if "view" in job:
@@ -65,7 +67,7 @@ def build_job(binding, kind, params, request_id, snap):
         job["output"] = str(folder / (request_id + ".dwg"))
     if kind in ("layout_import", "viewport_restore", "paper_roots_copy", "frame_space_copy", "paper_leaders_copy", "transfer", "switch", "paper_read", "paper_copy", "paper_entities_copy", "paper_note", "polyline_sync", "base_replace","model_import","viewport_camera","viewport_layers") or (kind in ("text_read","text_style_import") and "source" in params):
         key = "next_path" if kind == "switch" else "source"
-        path = str(Path(job[key]).resolve()); allowed = approved_sources(binding); lookup = os.path.normcase(path)
+        path = str(Path(job[key]).resolve()); allowed = approved_sources(binding, snap.get("requests")); lookup = os.path.normcase(path)
         check(lookup in allowed and same(Path(path).parent, folder), "SOURCE_NOT_ALLOWLISTED")
         job[key] = path; job["next_sha256" if kind == "switch" else "source_sha256"] = allowed[lookup]
     if kind == "switch":

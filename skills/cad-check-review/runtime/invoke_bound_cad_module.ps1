@@ -35,19 +35,30 @@ public static class BoundCadDispatchIdentity {
  [uint32]$windowPid=0
  [void][BoundCadDispatchIdentity]::GetWindowThreadProcessId([IntPtr][int64]$hwnd,[ref]$windowPid)
  if($windowPid -ne [uint32]$m.host.pid){throw 'COM_HOST_MISMATCH'}
- $stage='active_document';$doc=Read-Rpc {$app.ActiveDocument};$fullName=if($doc){Read-Rpc {$doc.FullName}}
+ $stage='active_document'
  $want=[IO.Path]::GetFullPath($m.document)
- $isTarget=$fullName -and [String]::Equals([IO.Path]::GetFullPath($fullName),$want,[StringComparison]::OrdinalIgnoreCase)
- if(-not $isTarget){
-  if($doc -and [int](Read-Rpc {$doc.GetVariable('CMDACTIVE')}) -ne 0){throw 'COMMAND_ACTIVE_ON_OTHER_DOCUMENT'}
-  $matches=@(foreach($item in $app.Documents){
+ # The session can become READY before COM exposes its drawing. Only
+ # repeat the read. Never activate another document or repeat SendCommand.
+ $doc=$null
+ for($attemptDocument=0;$attemptDocument -lt 12;$attemptDocument++){
+  $activeDoc=Read-Rpc {$app.ActiveDocument}
+  $fullName=if($activeDoc){Read-Rpc {$activeDoc.FullName}}
+  if($fullName -and [String]::Equals([IO.Path]::GetFullPath($fullName),$want,[StringComparison]::OrdinalIgnoreCase)){
+   $doc=$activeDoc
+   break
+  }
+  if($activeDoc -and [int](Read-Rpc {$activeDoc.GetVariable('CMDACTIVE')}) -ne 0){throw 'COMMAND_ACTIVE_ON_OTHER_DOCUMENT'}
+  $candidates=@(foreach($item in $app.Documents){
    $path=Read-Rpc {$item.FullName}
-   if($path -and [string]::Equals([IO.Path]::GetFullPath($path),[IO.Path]::GetFullPath($m.document),[StringComparison]::OrdinalIgnoreCase)){,$item}
+   if($path -and [string]::Equals([IO.Path]::GetFullPath($path),$want,[StringComparison]::OrdinalIgnoreCase)){,$item}
   })
-  if($matches.Count -ne 1){throw 'DOCUMENT_CHANGED'}
-  $doc=$matches[0];$fullName=Read-Rpc {$doc.FullName}
+  if($candidates.Count -gt 1){throw 'DOCUMENT_CHANGED'}
+  if($candidates.Count -eq 1){$doc=$candidates[0];break}
+  if($attemptDocument -lt 11){Start-Sleep -Milliseconds 200}
  }
- if(-not [String]::Equals([IO.Path]::GetFullPath($fullName),[IO.Path]::GetFullPath($m.document),[StringComparison]::OrdinalIgnoreCase)){throw 'DOCUMENT_CHANGED'}
+ if(!$doc){throw 'DOCUMENT_CHANGED'}
+ $fullName=Read-Rpc {$doc.FullName}
+ if(!$fullName -or -not [String]::Equals([IO.Path]::GetFullPath($fullName),$want,[StringComparison]::OrdinalIgnoreCase)){throw 'DOCUMENT_CHANGED'}
  $stage='command_idle';$active=Read-Rpc {$doc.GetVariable('CMDACTIVE')};$names=Read-Rpc {$doc.GetVariable('CMDNAMES')}
  if([int]$active -ne 0){throw ('COMMAND_ACTIVE:'+ $names)}
  $s=ConvertFrom-Json ([IO.File]::ReadAllText((Join-Path $m.session_dir 'session_status.json')))

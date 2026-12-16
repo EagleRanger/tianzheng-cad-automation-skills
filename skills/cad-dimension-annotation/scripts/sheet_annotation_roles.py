@@ -201,6 +201,8 @@ def annotation_request(*, sheets, features, instruction=None, requested_roles=No
                 tasks.add((view,str(row["source"]),str(row["segment"]),role))
     coverage = run_path(str(Path(__file__).with_name("dimension_coverage.py")))
     layout = run_path(str(Path(__file__).with_name("mixed_dimension_layout.py")))
+    # Classify full-interval physical duplicates before density choices and placement.
+    shared = coverage["shared_edge_omissions"](tasks, features)
     density = {}
     if density_evidence is not None:
         coverage["validate_depth_evidence"](density_evidence)
@@ -211,7 +213,9 @@ def annotation_request(*, sheets, features, instruction=None, requested_roles=No
         density["scoped_omissions"] = [dict(key=key, reason=omitted[key]) for key in sorted(tasks & omitted.keys())]
         density["plaza_decisions"] = decisions
         tasks.difference_update(omitted)
-    shared = coverage["shared_edge_omissions"](tasks, features)
+        if omitted and shared:
+            # Never remove the lower expression if the responsible upper control was dropped.
+            shared = coverage["shared_edge_omissions"](tasks, features)
     tasks.difference_update(shared)
     if density_evidence is not None:
         needed, covered = layout["detail_coverage"](snapshot, source_keys - omitted.keys(), decisions)
@@ -234,6 +238,13 @@ def annotation_request(*, sheets, features, instruction=None, requested_roles=No
             if subset:
                 execution_sequence.extend([dict(step=family,tasks=subset),
                                            dict(step=family+"_visual_review",views=sorted({k[0] for k in subset}))])
+    for step in execution_sequence:
+        if step["step"]=="coordinate":
+            step.update(reserve_before_dimensions=False,placement="remaining_clear_space",
+                        on_no_space="reduce_secondary_then_minimal_local_adjustment",
+                        grid_priority="key_controls_only_unless_explicit_full")
+        if step["step"]=="coordinate_visual_review":
+            step.update(no_inter_coordinate_crossings=True,inspect=["sloping_leg","support","neighbour_text"])
     recipes={"native_annotation_execution": dict(NATIVE_EXECUTION_RECIPE)} if tasks else {}
     if any(key[-1] in FULL_DIMENSIONS|{"cross_width"} for key in tasks):
         from local_dimension_layout import TEXT_PLACEMENT_RECIPE

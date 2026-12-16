@@ -63,7 +63,7 @@ def check_keys(value, allowed, required):
 
 
 def validate(plan):
-    fields = "project request_id step source sha256 sheets stage edits ctb prior resources resources_complete book vector_context batch_id independent_reopen".split()
+    fields = "project request_id step source sha256 sheets stage edits ctb prior resources resources_complete book vector_context batch_id independent_reopen material_display".split()
     check_keys(plan, fields, fields[:7])
     for k in ("project", "step"):
         require(isinstance(plan[k], str) and plan[k].strip(), "Missing " + k)
@@ -82,6 +82,12 @@ def validate(plan):
     require(len({s["code"].casefold() for s in sheets}) == len(sheets), "Duplicate sheet code")
     edits = plan.get("edits", [])
     require(isinstance(edits, list), "edits must be a list")
+    if plan.get("material_display"):
+        import viewport_materials
+        display=plan["material_display"]
+        require(display.get("dedicated") is True, "Need verified dedicated paving layers")
+        require({v["code"] for v in display["views"]}=={v["code"] for v in sheets}, "Wrong display scope")
+        edits=plan["edits"]=viewport_materials.edits_for_sheet(display,edits)
     pairs = set()
     for edit in edits:
         fields = ("viewport", "layer", "from_frozen", "to_frozen")

@@ -39,6 +39,23 @@ def check_controls(model, pixels, worlds):
     return [math.dist(transform(model,p),q) for p,q in zip(pixels,worlds)]
 
 
+def measured_left_offset(origin, tangent, observed, *, station_tolerance):
+    """Positive on the directed WCS left. Use a confirmed homologous point on this station normal."""
+    if not all(len(p)==2 and all(math.isfinite(a) for a in p) for p in (origin,tangent,observed)):
+        raise ValueError("finite planar coordinates required")
+    tx,ty=tangent
+    d=math.hypot(tx,ty)
+    if d<1e-10 or not math.isfinite(station_tolerance) or station_tolerance<0:
+        raise ValueError("invalid tangent or station tolerance")
+    dx,dy=observed[0]-origin[0],observed[1]-origin[1]
+    if abs(dx*tx+dy*ty)/d>station_tolerance:
+        raise ValueError("wrong normal station; verify source and direction")
+    side=(tx*dy-ty*dx)/d
+    if abs(side)<1e-10:
+        raise ValueError("no distinguishable side")
+    return side
+
+
 def offset_line(start, end, left_distance):
     dx,dy = end[0]-start[0],end[1]-start[1]
     length=math.hypot(dx,dy)

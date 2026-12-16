@@ -35,7 +35,7 @@ class SheetTextScope(unittest.TestCase):
 
     def test_visibility_of_paper_and_model_annotations(self):
         version = "a" * 64
-        view = {"viewport":"DFF80", "layout":"布局A", "named_view":"V-02-202"}
+        view = {"viewport":"DFF80", "layout":"样例布局", "named_view":"EXAMPLE-C851-02-202"}
         policy = text_policy({"code":"02-202", "visibility_check":{
             **view, "excluded":["coordinate", "radius"], "preserve":["detail_index"]}})
         index = {"id":"F023E", "role":"detail_index"}

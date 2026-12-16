@@ -3,6 +3,18 @@ name: cad-check-review
 description: Safely inspect, redline, audit, and modify AutoCAD or Tianzheng DWG drawings while preserving the source. Use for CAD连续审图意见保真与合批、检查修改流程规范、跨对话派单与校审接续、CAD检查、校审、图纸核对、图例/标注/数量表一致性检查、红框问题标注、按明确要求修改DWG、现状地形断面绘制、CAD轮廓描边与圆弧多段线拟合、保存重开复核、天正专有对象检查，或需要生成可审计修改副本的任务。
 ---
 
+**先核图种内容和标注标准，再独立看图面。** 先取原话、同址母样与整页，记录漏项、错指、主次和衔接。约六成精力用于图面与审美的试行判断，禁按平均分抵销错误。公式参数与实印自检归执行，校审最后对照自检。[独审分工](<references/review-workflow.md>)
+
+
+图面返修先读[平面与实印联查](<references/plan-print-controls.md>)。收件先核整页和前一阶段的依据，不能只复查传来的某一数值。带同版专项依据的作业按现有 project-audit 与校审入口核纸面、原生和关联后再结该项。
+
+
+网格尺寸定位图审图先按[连续尺与铺装争位](<../cad-dimension-annotation/references/grid-native.md#continuous-road-first>)核连续三段和相交支路。压铺装可接受，放不下细部却把整排拉远要退修。放大核实际笔画和边线。孤立翻侧先核原侧排不下的依据及换侧后整件尺寸的连续性。正文只能在本件的线上或线下正中，锁定已排好的整排距离和邻尺。单件拥挤先换侧，后单独拉远。无依据的跳带退修，角度实印统一两位小数，核半径是否跨其他道路与对面标注。逐项核其他换带，禁止用整页可读代替连续性判断。
+
+先从[公共整改索引](<references/cad-project-assembly.md#公共整改清单>)取本批原问题，整批退修可用 cad.py corrections --from-review 直接复用原回执。按图号、对象和作者对照供稿、合稿及同版实印。
+
+按重画标准核对时先从认可源与当前要求生成隔离稿，[再和旧稿双向比对](<references/linked-sheet-audit.md#全量重新生成核对>)。禁止先筛旧稿改动、只查可见项或拿同稿自验。
+
 首次碰到具体对象时，`--query` 可直接传原生类名或当前现象；结果的 `first_operation` 给出命中的专项原文、适用条件及版本。先核本图同角色母样和拓扑，变更的部分再试；初次命中不等于本图已通过。
 
 工程任务先按场景选现有方法：总读取器 `--scenes` 列出适用情况、项目要提供的依据与原验收，`--query` 按工程用语检索，`--module` 定向取方法。首次采用标注方法，或图种、母样、规则有变时，用 [CAD 总读取器](<scripts/resolve_cad_method.py>) `resolve_cad_method.py --annotation-guide`，可在后面选 `viewport_measures waterline layout text tree groundcover coordinate elevation index dimension` 中的相关项。它返回现行专项正文、共用净距与排布公式、原生样式及实测依据。本幅措施优先用样例改造工程实心点做法标注，水边线为其中一项，按实际视口与源核；正式框按本幅职责、纸面锚点和母样样式核。已读同版按需复用。
@@ -25,7 +37,28 @@ description: Safely inspect, redline, audit, and modify AutoCAD or Tianzheng DWG
 
 # CAD图纸修改与校审
 
-现有标注按母样返修用 `cad.py annotation-repair`，尺寸带或碰撞用 `cad.py dimension-repair`，沿原版本只查改动对象及邻注。[局部返修](references/annotation-local-repair.md)。
+<!-- NORTH-SHEET-20261216 -->
+分幅后用 [cad.py north-layout](<../cad-layout-sheet/references/north-layout.md>) 核每幅右上角的整组实际留白，计入北字和偏角最高笔画。正北保留居中原位，不继承旋转母样的偏字。旋转图先量实印净距，需要避让时按纸面针尖方向，东北沿原字位半径向右、西北向左。随整组移动角度和基准线。
+
+
+<!-- CAD-PEN-20261216 -->
+保存 DWG 前关闭屏幕线宽显示（LWDISPLAY=0），重开按文件实值核验。普通线保留多段线实际宽度、对象及图层线宽，用项目既定 CTB 出 PDF。只有明确要求多段线加粗时才调整指定对象的实体宽度。 园路实边在 01-园建 层按 ACI 30、实体颜色及连续线型随层；不得把填充用的 253 灰色写给园路实体。重合线中园路在铺装辅助界上方。
+
+
+<!-- PAVING-DISPLAY-20261216 -->
+[按图种同步铺装显示](<references/paving-viewport.md>)。描图以实际相邻闭区识别可顺弧的共边。绿化辅助闭合线保留关联并默认关闭、不打印，种植图保留独立铺装斜纹。平面填充全部完成后将园建实体图层的所有对象一次置顶，分幅及重印核视口显隐。
+
+
+<!-- VIEWPORT-TEXT-20261216 -->
+**视口所有标注**按纸面 4.0 mm 布置，紧凑时最低 3.5 mm。普通正文低于下限时重排。天正原生索引以 Height 3.5 为基准，圈内文字由天正自动适配，保留整圈和比例，不按小字放大。生成和返修均按真实视口和出图倍率换算，含底图及叠在图窗的纸空间引出。保存重开后用 [cad.py viewport-text](<../cad-tianzheng-automation/references/river-viewport.md>) 逐窗查显示子件，偏小或未核不通过全图字高。
+
+
+现有标注按母样返修用 `cad.py annotation-repair`，尺寸带或碰撞用 `cad.py dimension-repair`，沿原版本只查改动对象及邻注。[局部返修](<references/annotation-local-repair.md>)。
+
+角尺看实际弧端是否接到两道斜划的中心，重开部件用 `cad.py dimension-repair 重开.json --tick-contact`。缺端点证据单列。种植图对全部树心用 `cad.py planting groups 输入.json` 反查未合的邻组与跨幅。放大实印复核邻字与树冠，特别留意地被面积数字。局部自检和外框筛查都不能代替全页独审。
+
+**每幅先定允许新增的标注和文字。** 按图种模板、用户原要求和认可母样列位置、内容或按公式算出的字段、原生对象及纸面做法。新增或改写项找不到对应位置就不画。过程说明、导航话术和临时参数表留在回执。既有合法内容按同版差异沿用。执行拟稿和校审读回共用 `--sheet-template` 的 proposed_text / saved_text；用法见图种模板。
+
 
 ## 全套内容与经验调用入口
 

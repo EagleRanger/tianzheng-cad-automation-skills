@@ -26,6 +26,33 @@ def loops(value):
     return value
 
 
+def compare_ring(source, current, tolerance):
+    """Vertex-aligned circular segments. Reversing a loop negates the incoming bulge."""
+    def parse(rows):
+        if not isinstance(rows,list): raise ValueError("需原生闭环顶点")
+        pts=[]
+        for v in rows:
+            if not isinstance(v,list) or len(v) not in (2,3):raise ValueError("孔位采用 [x,y] 或 [x,y,bulge]")
+            pts.append(tuple(number(x,"顶点") for x in v)+( (0.,) if len(v)==2 else ()))
+        if len(pts)>1 and pts[-1][:2]==pts[0][:2] and pts[-1][2]==0:pts.pop()
+        if len(pts)<2 or any(math.dist(a[:2],b[:2])<=tolerance for a,b in zip(pts,pts[1:]+pts[:1])):
+            raise ValueError("内环存在零长段或容差过大")
+        return pts
+    if tolerance<0:raise ValueError("孔位坐标容差必须非负")
+    ref,got=parse(source),parse(current)
+    if len(ref)!=len(got):return False
+    n=len(ref)
+    for j,v in enumerate(got):
+        if math.dist(ref[0][:2],v[:2])>tolerance:continue
+        for step in (1,-1):
+            for i,(x,y,b) in enumerate(ref):
+                index=(j+step*i)%n
+                incoming=got[index][2] if step==1 else -got[(index-1)%n][2]
+                if math.dist((x,y),got[index][:2])>tolerance or abs(b-incoming)>1e-9:break
+            else:return True
+    return False
+
+
 def audit(spec_file):
     spec_file = Path(spec_file).resolve()
     spec = load(spec_file)
@@ -80,7 +107,15 @@ def audit(spec_file):
     for key in ("style","assoc","pattern","angle","scale","loop0"):
         if key not in before or key not in after or before[key] is None or after[key] != before[key]:
             issues.append(key)
-    return dict(result, status="mismatch" if issues else "native_values_match", actual_removed=observed,
+    position="not_bound"
+    if "cut_vertices" in spec:
+        if not after.get("inner_vertices"):
+            position="missing_readback"
+        else:
+            ok=compare_ring(spec["cut_vertices"],after["inner_vertices"],number(spec.get("coordinate_tolerance",0),"孔位坐标容差"))
+            position="matched" if ok else "different"
+        if position!="matched":issues.append("内环位置或凸度")
+    return dict(result, position_check=position,status="mismatch" if issues else "native_values_match", actual_removed=observed,
                 differences=issues, next="回本次差异定位。" if issues else "核该孔在受影响图幅中的实际显示。")
 
 

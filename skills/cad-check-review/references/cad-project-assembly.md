@@ -28,7 +28,7 @@
 
 ## 单幅提前交审与整册终审
 
-自绘页默认逐幅另存。同模型、图种、深度与分区内合批的页共用 `review_batch`。沿用已登记计划；新任务明确只做整组终审时设 `early_sheet_review=false`。
+自绘页默认逐幅另存。同模型、图种、深度与分区内合批的页共用 `review_batch`。 新计划可设 `group_companion_sheets=true`。连续完整的同名 2 至 4 幅组从分幅序号推导共批。已指定批次、不同作者、比例有别、缺幅或乱序仍分开。旧计划不自动改写。沿用已登记计划；新任务明确只做整组终审时设 `early_sheet_review=false`。
 
 | 当前情况 | 按原入口执行 |
 |---|---|
@@ -41,6 +41,17 @@
 执行与校审结算用 `read_current.py --role 角色 --node 节点 --plan-record 输入.json --commit-plan --steps-only`，返回本角色当前步骤。多阶段返修先沿原 `check_id` 或工序定位公式，再核受影响图位。
 
 终审先核各模型最终版的完整图幅，再核合订 PDF 的页序、互引与未决项。模型回执含 `sha256、pages、open_in_scope=[]` 和通过结论。整册回执 `BOOK_REVIEW_PASS` 含 `book_pdf、sha256、drawing_step.for_step、open_in_scope=[]、pages`；自绘页填最终 `source_sha256`，引用页填源文件和原页。交付字节相同的 PDF 可只交发布状态、`delivery_pdf` 实际路径及 `sha256`，沿用该版已核目录。其他交付形态沿原清单核对。
+
+### 公共整改清单
+
+沿原项目计划登记和复审。独审退修、执行自查、用户批注可按同一图号、核查点、根对象和发现版检索。正文、旧版标记和技术反馈供定位，不算已完成。
+
+1. 执行、独审取当前步时读 correction_index。用 `cad.py corrections --record 原清单.md --node N01` 展开。按需加 --sheet、--family、--handle、--query、--check、--version、--stream、--actor 或 --status。索引随原任务、清单与证据更新。旧项目按原生当前段或审核节点读取，沿原入口登记。
+2. 一般图位退回仍用原审核流程。原计划在批量校审阶段才发现问题时，独审可直接用 `cad.py corrections --record 原清单.md --node N01 --from-review 退回.json --commit`。原回执含 task_id、sha256、verdict=revise、findings。每项给 code、check_id、issue、expected、handles 和 timing。重复搭接幅按相同实际对象收齐相关图号。只在核明范围后登记。
+3. 已登记项目角色也可用 `--input 单项.json`。给 task_id、request_id、check_id、version、sheets、handles、issue、expected、evidence、timing。证据用本项目原件。新项目沿原协作绑定。无 --commit 只预演。仅同范围、同要求、同版可合并，保留每个来源，冲突项沿原人工替代入口处理。
+4. local 交本分稿，在安全点修复。merge 交统稿者，待两路完成合并并重算公共依赖后只改一次。单稿挂在本模型工序完成与出图之间。涉及底板、测绘基准或会扩散的公式错误，先处理上游，不能等到统稿。跨稿直接冲突由原计划排序。
+5. 在原工序保存，待原独审用同版回执核问题及所有相关图位。已保存、技术验证通过、分稿复核、整册结论分开。不得自行把待审项改成通过。回执失效重新核。
+6. 原生双来源回执用 `cad.py corrections --merge-receipt 双来源追加核验.json --handle 原对象`。旧迁入记录用 `--merge-receipt apply.json --reopen scan.json`。按原存版本、改前改后句柄、分稿、操作及重开证据定位。登记作者、实际写入和首次偏差分别核，缺证留空。禁止用当前责任人倒推历史错误。
 
 ### 两个作者的同图分稿
 

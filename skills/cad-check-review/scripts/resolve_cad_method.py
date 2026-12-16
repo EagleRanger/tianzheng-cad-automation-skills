@@ -132,8 +132,12 @@ def first_operation_methods(index, task_text, skill_root=SKILL_ROOT, *, include_
                 row["implementations"] = [
                     dict(record,path=str(expand_path(record["path"],index,skill_root)))
                     for record in item.get("implementations", ()) if record.get("entry") in spec["implementation_entries"]]
+            if spec.get("coverage"):
+                row["coverage"]=spec["coverage"]
             if spec.get("condition"):
                 row["condition"] = spec["condition"]
+            if spec.get("receiver_requirement"):
+                row["receiver_requirement"] = spec["receiver_requirement"]
             try:
                 found = [(i,line) for i,line in enumerate(_method_lines(path,cache),1) if line.startswith(spec["paragraph"])]
                 if len(found) != 1:
@@ -159,6 +163,13 @@ def locate_method(index, key, skill_root=SKILL_ROOT):
     if not rows:
         return {"status":"METHOD_NOT_INDEXED","key":key,"methods":[]}
     for row in rows:
+        module=index["modules"][row["module"]]
+        spec=next(v for v in module["first_use"] if v["id"]==row["method"])
+        entries=set(spec.get("implementation_entries",()))
+        absent=entries-{v.get("entry") for v in row.get("implementations",[])}
+        if absent:
+            row.update(availability="IMPLEMENTATION_NOT_REGISTERED",missing_entries=sorted(absent))
+            continue
         path=Path(row["source"])
         if row.get("source_error"):
             row["availability"]="SOURCE_MISSING" if not path.is_file() else "SOURCE_UNREADABLE_OR_ANCHOR_CHANGED"
@@ -500,6 +511,199 @@ def sheet_guide(index, query, skill_root=SKILL_ROOT, practice=None):
             "sample_evidence":templates.get("portable_sample_evidence"),"professional_input_required":key=="specialty",
             "next":"按当前阶段用 --method-id 模块/方法；用 --sheet-template 核本幅输入与允许内容。"}
 
+def practice_brief(result):
+    """Retain each rule and its conditions; share repeated locations, tools and digests once."""
+    if result["status"] != "PRACTICE_GUIDE":
+        return result
+    rules = {}
+    sources = {}
+    tools = {}
+    revisions = []
+    for method in result["methods"]:
+        key = method["key"]
+        revisions.append([key, method["method_key"]])
+        instructions = []
+        for row in method["methods"]:
+            locations = sources.setdefault(row["source"], [])
+            locations.append([key, row["line"]])
+            instructions.append(row["instruction"])
+            if row.get("condition"):
+                instructions.append(row["condition"])
+            if row.get("receiver_requirement"):
+                instructions.append(row["receiver_requirement"])
+            for implementation in row.get("implementations", []):
+                path = implementation["path"]
+                entry = implementation.get("entry")
+                item = tools.setdefault(path, {})
+                item.setdefault(entry, []).append(key)
+        rules[key] = instructions
+    def portable(value):
+        path = Path(value)
+        return "@skills/" + path.relative_to(SKILL_ROOT).as_posix() if path.is_relative_to(SKILL_ROOT) else str(path)
+    ref = {key:i for i,key in enumerate(rules)}
+    result = {k:v for k,v in result.items() if k!="methods"}
+    result["rules"] = [[k,*values] for k,values in rules.items()]
+    result["source_lines"] = {portable(p):[[ref[key],line] for key,line in rows] for p,rows in sources.items()}
+    result["tools"] = {portable(p):[[entry,[ref[key] for key in keys]] for entry,keys in entries.items()]
+                       for p,entries in tools.items()}
+    result["practice_key"] = hashlib.sha256(json.dumps(
+        [result["family"],result["practice"],result["when"],result["counterexample"],revisions],
+        ensure_ascii=False,sort_keys=True).encode()).hexdigest()
+    result["detail"] = "规则序号从 0 起。需要具体输入或适用范围时，仅展开 --method-id 对应键。"
+    return result
+
+
+def cad_work_assignment(query, route):
+    """Select the kind of work, not the host or an active thread's model."""
+    prompt="".join(query.split())
+    complex_case=any(w in prompt for w in ("疑难校审","复杂设计","疑难复核","实边冲突","设计裁决","几何冲突","设计冲突","控制冲突","依据冲突","无法判定","无法裁决","重复退修","多次返修","独审争议"))
+    work={"model":"gpt-6.2-sol","effort":"high" if complex_case else "low",
+          "role":"resolve_ambiguity" if complex_case else "routine",
+          "auto_switch":False,"write_authority":False}
+    if route.get("family")=="dimensions":
+        work["derive"]="有限段、真实宽度、轴序、位置和实印净距由程序复算"
+        if any(token in prompt for token in ("全量","先标全","全部标","放不下","太挤","拥挤","简化","转详图")):
+            work["scope"]="全量候选先落到责任幅。同段共享边去重；优先道路实控和主轮廓。按实印拥挤逐项分流，保源、理由和详图去向。"
+    elif any(w in prompt for w in ("描图","彩平","拟合","轮廓","偏移")):
+        work["derive"]="双侧实边、弧顶、反弯点和接点用脚本实测，源线与定宽结果分别验"
+    return work
+
+
+def task_entry(index, query):
+    """Plan a read-only next action using existing method IDs and the registered drawing sequence."""
+    if (any(s in query for s in ("正式入口","正式调用","执行路径","正式会话")) and
+            any(s in query for s in ("是否","核对","核实","查证","追溯","回执","证明")) and
+            any(s in query for s in ("地被","横托","groundcover"))):
+        method=locate_method(index,"runtime/project_native_receipt_fields")
+        if method["status"]!="METHOD_READY":
+            return dict(method,read_only=True,executed=False,grants_runtime_authority=False)
+        return dict(status="METHOD_READY",key=method["key"],method_key=method["method_key"],
+                    operation="project-audit",effect="read_only",query=query,read_only=True,executed=False,
+                    grants_runtime_authority=False,next="project-audit --execution 保存稿.dwg --dispatch 原派发.dispatch.json",
+                    check="目标图和原生回执同版，正式调用、试验、缺证分别记录。图面另审。")
+    from cad_regeneration import requested,plan_hint
+    if requested(query):
+        return dict(plan_hint(),query=query)
+    if any(term in query for term in ('公共整改清单','整改索引','分稿归属','原作者追溯','合稿归属')):
+        return dict(status='CORRECTION_INDEX',query=query,read_only=True,executed=False,grants_runtime_authority=False,
+                    next='corrections --record 原清单.md --node 节点 --query 关键词',
+                    lookup='--sheet 图号 / --handle 对象 / --version 版本 / --stream 分稿 / --check 规则',
+                    ownership='corrections --merge-receipt 合稿回执.json。旧式迁入另加 --reopen 重开清单.json',
+                    register='单项 --input，批量 --from-review，--commit 沿当前计划登记。技术反馈不销工程项。')
+    result = short_query(index, query)
+    result["read_only"] = True
+    result["grants_runtime_authority"] = False
+    families = result["sheet_types"]
+    operational=[r for r in index.get("operational_routes",{}).values()
+                 if all(any(t.casefold() in query.casefold() for t in terms) for terms in r["match"])]
+    if not families and operational:
+        families=list(dict.fromkeys(r["family"] for r in operational))
+        result["sheet_types"]=families
+    if len(families)>1:
+        result.update(status="CHOOSE_SHEET_TYPE", next="按实际图位分别读取 --sheet-kind；保留各自范围。")
+        return result
+    names = set(result["methods"])
+    if result["method_count"]>len(names):
+        names.update(key+"/"+rule["id"] for key,item in index["modules"].items() for rule in _matched_recipes(item,query))
+    if "terrain_reference/inspect_by_bounds" in names:
+        method = locate_method(index,"terrain_reference/inspect_by_bounds")
+        if method["status"] != "METHOD_READY":
+            return method
+        result.update(status="METHOD_READY", operation="inspect", effect="read_only",
+                      key=method["key"], method_key=method["method_key"],
+                      instruction=method["methods"][0]["instruction"],
+                      next="session describe inspect", check="host check-params --kind inspect --params <本次范围.json>")
+        return result
+    _,recipes = sheet_documents()
+    terms=recipes.get("task_terms",{})
+    tasks=[topic for topic,options in terms.items()
+           if any(term.casefold() in query.casefold() for term in options)]
+    if not families:
+        candidates = {"plant":"plant","continuous":"dimensions","radius":"dimensions","coords":"dimensions",
+                      "grade":"vertical","slope":"vertical","section":"section","catalog":"sheet_index","quantity":"table"}
+        inferred = list(dict.fromkeys(candidates[t] for t in tasks if t in candidates))
+        if not inferred and any(k.split("/")[0] in ("tree","groundcover") for k in names):
+            inferred=["plant"]
+        # A list of different disciplines is not evidence of a single drawing type.
+        if len(inferred)>1:
+            result.update(status="CHOOSE_SHEET_TYPE",sheet_types=inferred,
+                          next="按原图号和当前步骤选择所涉图种；保留其余项目。")
+            return result
+        families=inferred
+    if len(families)!=1:
+        if names:
+            result["next"]="--method-id "+result["methods"][0]
+        return result
+    family=families[0]
+    guide=sheet_guide(index, family)
+    available=guide["practices"]
+    result.update(status="SHEET_GUIDE", family=family, sheet_types=families, order=guide["order"], check=guide["check"])
+    specific = "".join(query.split())
+    # Remove the sheet title before identifying the requested edit; e.g. 坐标尺寸定位图 can ask only for R.
+    title_terms=[t for t,k in recipes["family_aliases"].items() if k==family]+[guide["title"]]
+    for title in sorted(title_terms,key=len,reverse=True):
+        specific=specific.replace(title,"")
+    explicit=[key for key in available if any(word.casefold() in specific.casefold() for word in terms.get(key,[]))]
+    practice = explicit[0] if explicit else recipes["operations"][family].get("practice_groups",[None])[0]
+    if family=="dimensions":
+        result["sequence"]=[row["phase"] for row in guide["steps_by_phase"]]
+        result["scope"]="依原单选择轻量、全量或局部。已有合格前序时，从最早受影响的步骤接回。"
+        if "坐标" in specific and any(t in specific for t in ("斜杆","外引","坐标引线")):
+            practice="coords"
+        elif "半径" in specific and not any(t in specific for t in ("连续尺寸","角度标注","圆心角","全量")):
+            practice="radius"
+    if family=="plant" and any(t in specific for t in ("标注","草坪","树组","乔木","引线")):
+        practice="plant"
+    if family=="vertical" and "slope" in explicit:
+        practice="slope"
+    if family=="vertical" and any(t in specific for t in ("串显","图层","没关","显隐")):
+        practice="grade"
+    if family=="division":
+        practice="layout"
+    if practice in available:
+        result["practice"]=practice
+        result["next"]="--sheet-kind "+family+" --practice "+practice+" --compact"
+    else:
+        result["next"]="--sheet-kind "+family+" --compact"
+    result["practices"]=available
+    routes=[r for r in operational if r["family"]==family and r["practice"] in available]
+    if routes:
+        result["steps"]=[]
+        for row in routes:
+            resolved=locate_method(index,row["key"])
+            if resolved["status"]!="METHOD_READY":
+                return dict(resolved,read_only=True,executed=False,grants_runtime_authority=False)
+            module=row["key"].split("/",1)[0]
+            if module not in result["modules"]:
+                result["modules"].append(module)
+                result["module_count"]+=1
+            if row["key"] not in result["methods"]:
+                result["methods"].append(row["key"])
+                result["method_count"]+=1
+            result["steps"].append(dict(method=row["key"],before=row["before"],after=row["after"],check=row["rule"]))
+        result["practice"]=routes[0]["practice"]
+        result["next"]="--sheet-kind "+family+" --practice "+result["practice"]+" --compact"
+        # A registered read-only plan is not a writer. Recommend a prebuilt
+        # repair only for an existing supported issue, never for a review.
+        review=any(x in specific for x in ("只查","只看","只读","核查","检查","复核","校审","审核","审查","不改","查询","对比","核对"))
+        request=any(x in specific for x in ("返修","调整","修复","改好","改一下","修改","修理","修正","改掉","重排","调好","改旧","修旧","合注","向右拐","往右拐","换侧","右折","左折"))
+        for route in routes:
+            if route.get("repair") and request and not review and any(
+                    word.casefold() in specific.casefold() for word in route["repair_when"]):
+                result.update(executable="repair-existing",next=route["repair"],
+                              template="cad-tianzheng-automation/references/existing-repair.md",
+                              instruction="原有角尺断口或三点乔木引线。遵从本次对象和保护范围，先核底稿及读回，再同版重开出图。")
+                break
+    # The router is read-only. Creation and repair must not silently exchange roles.
+    if family=="dimensions" and "网格" in query and any(t in query for t in ("定位图","尺寸图","尺寸定位")):
+        edit=any(t in query for t in ("局部","审核","校审","审查","核查","检查","复核","返修","只改","只调","只读","只补","比对","对比","查询","仅"))
+        if not edit and any(t in query for t in ("底板","底图","从零","从头","全套","新建","生成","绘制")):
+            result.update(executable="grid-dimensions",
+                next='grid-dimensions --drawing "净底板.dwg" --area "节点名" --out "成果目录"',
+                instruction="用本机 cad.py 执行这一条原生命令。按结果查看同版PDF和待核项。不拼散件，不自行另写生成器。")
+    return result
+
+
 def short_query(index, query):
     matches=match_modules(index,query)
     hits=list(dict.fromkeys(module+"/"+spec["id"] for module,entry in index["modules"].items()
@@ -524,14 +728,16 @@ def workflow(index):
     return result
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     parser.add_argument("--if-method-key", help="Reuse the same method only after this chat read that method_key")
     parser.add_argument("--expect-rule", help="Expected SHA-256 of the indicated method paragraph")
     mode.add_argument("--method-id", help="Resolve an exact module/method id on the receiver")
-    parser.add_argument("--compact",action="store_true",help="仅输出当前目录或查询候选")
+    parser.add_argument("--compact",action="store_true",help="只返回目录、候选或当前图种专项的去重正文")
     parser.add_argument("--practice",help="在所选图种内读取一个场景的原公式、方法和反例")
+    mode.add_argument("--task",help="只读定位当前任务、已有做法与下一条调用")
+    parser.add_argument("--if-practice-key",help="同一对话同一做法未变时只回键与范围")
     mode.add_argument("--sheet-kind", help="用正式图名或图种编号读取完整制图做法")
     mode.add_argument("--module", help="Stable module id from --workflow")
     mode.add_argument("--query", help="Object/task words; ambiguous results are returned, not executed")
@@ -546,11 +752,12 @@ def main():
     mode.add_argument("--parallel-edits",type=Path,help="按同版矢量关系判定两个分稿的读写冲突及合稿后待处理项")
     mode.add_argument("--object-change", type=Path, metavar="REQUEST", help="从同版实际对象正查影响或反查数值依据，只读")
     mode.add_argument("--assemble-project", type=Path, metavar="SPEC", help="按本次设计阶段、起稿资料、目录和现有回执组装绘图计划")
-    args = parser.parse_args()
-    index = json.loads(INDEX_PATH.read_text(encoding="utf-8"))
+    args = parser.parse_args(argv)
+    raw_index = INDEX_PATH.read_bytes()
+    index = json.loads(raw_index)
     index["library_root"] = str(library_root(index))
     identity = {"index_path": str(INDEX_PATH),
-                "index_sha256": hashlib.sha256(INDEX_PATH.read_bytes()).hexdigest(),
+                "index_sha256": hashlib.sha256(raw_index).hexdigest(),
                 "read_only": True, "grants_runtime_authority": False,
                 "common_execution": {
                     "version": "2026-11-25.v3.9",
@@ -566,8 +773,11 @@ def main():
     if args.if_method_key and (not args.method_id or not re.fullmatch(r"[a-fA-F0-9]{64}",args.if_method_key)):
         parser.error("--if-method-key requires --method-id and a method_key")
     if args.practice and not args.sheet_kind:parser.error("--practice requires --sheet-kind")
-    if args.compact and not (args.workflow or args.query):
-        parser.error("--compact applies to --workflow or --query")
+    if args.compact and not (args.workflow or args.query or args.sheet_kind or args.task):
+        parser.error("--compact applies to --workflow, --query, --task or --sheet-kind")
+    if args.if_practice_key and (not args.practice or not args.compact or
+            not re.fullmatch("[0-9a-fA-F]{64}",args.if_practice_key)):
+        parser.error("--if-practice-key requires a prior key with --sheet-kind --practice --compact")
     if args.expect_rule and (not args.method_id or not re.fullmatch(r"[a-fA-F0-9]{64}",args.expect_rule)):
         parser.error("--expect-rule requires --method-id and a SHA-256")
     if args.plan_node and (not args.sheet_key or not args.sheet_template):
@@ -641,6 +851,10 @@ def main():
         result = {**identity, **t3_composite_method(args.t3_composite)}
     elif args.scenes:
         result = {**identity, "status":"SCENARIO_CATALOG", "scenarios":scenario_catalog(index)}
+    elif args.task:
+        result=task_entry(index,args.task)
+        if result.get("status") in ("SHEET_GUIDE","METHOD_READY"):
+            result["work_assignment"]=cad_work_assignment(args.task,result)
     elif args.workflow and args.compact:
         result={"status":"CAD_DIRECTORY","stages":short_directory(index),"executed":False}
     elif args.query and args.compact:
@@ -662,7 +876,15 @@ def main():
             result={**identity,"status":"METHOD_UNCHANGED","key":result["key"],"method_key":result["method_key"]}
 
     elif args.sheet_kind:
-        result={**identity,**sheet_guide(index,args.sheet_kind,practice=args.practice)}
+        guide=sheet_guide(index,args.sheet_kind,practice=args.practice)
+        if args.compact:
+            result=practice_brief(guide) if args.practice else guide
+            if (args.if_practice_key and result.get("practice_key")==args.if_practice_key.lower()):
+                result={k:result[k] for k in ("family","practice","practice_key")}
+                result["status"]="PRACTICE_UNCHANGED"
+            result.update(read_only=True,grants_runtime_authority=False)
+        else:
+            result={**identity,**guide}
     elif args.module:
         if args.module not in index["modules"]:
             parser.error("Unknown module; use --workflow for stable ids")
@@ -678,7 +900,10 @@ def main():
                   "query": args.query, "matches": matches[:5],
                   **batch, "first_operation": first_operations,
                   "next": "Read matched current Skill/sections and verify real object/type. No match is not no experience; use existing project CAD recall. Never replay historical jobs."}
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    print(json.dumps(result,ensure_ascii=False,separators=(",",":")) if args.compact or args.task
+          else json.dumps(result,ensure_ascii=False,indent=2))
+    if (args.task or args.sheet_kind and args.compact) and result.get("status") in ("SHEET_TYPE_UNKNOWN","CHOOSE_SHEET_TYPE","NO_MATCH"):
+        return 2
     return 1 if result.get("status") in ("METHOD_PATH_GAPS","METHOD_NOT_INDEXED","METHOD_RESOURCE_GAP","METHOD_REVISION_CHANGED","PRACTICE_NOT_APPLICABLE") else 0
 
 

@@ -130,7 +130,12 @@
             ]
           ],
           "source": "@skills/cad-terrain-reference/SKILL.md",
-          "paragraph": "先取当前节点正式视口"
+          "paragraph": "先取当前节点正式视口",
+          "condition": "程序仅核部分证据。现行做法与检查：按原生实际裁剪和旋转读世界坐标四边，核图号与同版取数窗口。用 plan_terrain_reads 输入前后文件戳、有效世界范围及完整变更回执，复用或按前后范围交集取数。适用范围与待补：程序只消费已核矩形范围，不能证明原生裁剪。视口偏一列或裁剪变化须重新确认真实四边。",
+          "implementation_entries": [
+            "plan_terrain_reads"
+          ],
+          "coverage": "check_partial"
         },
         {
           "id": "inspect_by_bounds",
@@ -139,14 +144,33 @@
               "范围",
               "图层",
               "未知句柄",
-              "没有句柄"
+              "没有句柄",
+              "框内",
+              "框选",
+              "选区",
+              "矩形内",
+              "窗口内"
             ],
             [
               "列出对象",
               "枚举",
               "实体清单",
               "取句柄",
-              "对象清单"
+              "对象清单",
+              "取对象",
+              "读取对象",
+              "取图元",
+              "读对象",
+              "列对象",
+              "列出图元",
+              "图元清单",
+              "实体列表",
+              "对象列表",
+              "提取对象",
+              "读取图元",
+              "读取实体",
+              "取实体",
+              "图元列表"
             ]
           ],
           "source": "@skills/cad-terrain-reference/SKILL.md",
@@ -173,6 +197,11 @@
           "path": "@skills/cad-check-review/runtime/V736BaseSession.cs",
           "entry": "V736BaseSession.InspectRegion",
           "verified_scope": "模型空间 WCS 范围内有包围框的根对象，只读回执；按对象图层及类型筛选。"
+        },
+        {
+          "entry": "plan_terrain_reads",
+          "path": "@skills/cad-check-review/scripts/cad_dispatch_contract.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
         }
       ],
       "scenarios": [
@@ -237,6 +266,21 @@
           "entry": "build_terrain_section",
           "path": "@library/scripts/build_terrain_section.py",
           "verified_scope": "双面、单面、旧点对；已有有效范围及等高线交点，DXF分层与回读"
+        },
+        {
+          "entry": "bind",
+          "path": "@skills/cad-check-review/scripts/bind_section_sample.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
+        },
+        {
+          "entry": "calculate_section",
+          "path": "@library/scripts/build_terrain_section.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
+        },
+        {
+          "entry": "controls",
+          "path": "@skills/cad-check-review/scripts/sheet_presentation_checks.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
         }
       ],
       "scenarios": [
@@ -256,6 +300,15 @@
               "地面斜杠",
               "短斜纹",
               "草簇",
+              "草地贴图",
+              "植物图例",
+              "手绘断面",
+              "手绘母样",
+              "断面母样",
+              "断面图例",
+              "土纹",
+              "沙壤土",
+              "坡植",
               "乔木立面",
               "分段尺",
               "总尺",
@@ -263,7 +316,12 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/terrain-sections.md",
-          "paragraph": "**按断面用途和实际出纸比例选植物与天正尺寸。**"
+          "paragraph": "**按断面用途和实际出纸比例选植物与天正尺寸。**",
+          "condition": "程序仅核部分证据。现行做法与检查：按草脚、树干基点和地面用途选同尺度母样，原生量端与分界同桩后核数字和派生纸高。执行 cad.py section-sample --receipt 提取回执 --native 原生重开读数 --out 新回执。适用范围与待补：仅已绑定样本的量端、覆盖文字、高度、贴坡及试样可核。植被和土纹是否适用仍由项目判定。",
+          "implementation_entries": [
+            "bind"
+          ],
+          "coverage": "check_partial"
         },
         {
           "id": "section_annotation_mother",
@@ -284,7 +342,9 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/terrain-sections.md",
-          "paragraph": "园建剖面先辨本幅"
+          "paragraph": "园建剖面先辨本幅",
+          "condition": "现行人工判定，专业程序待补。现行做法与检查：先按真实剖向、构件用途、比例、尺寸带与标高角色筛本项目同用途成图，再查原 DWG 及实印是否一致，记录差异与定样对象。适用范围与待补：待补候选检索及差异清单。最终母样语义由原专业人核。",
+          "coverage": "manual"
         },
         {
           "id": "section_native_roles",
@@ -300,7 +360,12 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/terrain-sections.md",
-          "paragraph": "**按母样的角色生成天正标注。**"
+          "paragraph": "**按母样的角色生成天正标注。**",
+          "condition": "程序仅核部分证据。现行做法与检查：按同角色母样在隔离稿制作原生标高、总分尺、地类字和图名，标高尖落真实完成面，尺端同桩。对已有母样用 cad.py section-sample 核 TDbDimension2 量端和 TDbSymbMultiLeader 折托配对。适用范围与待补：现入口仅核已绑定母样的尺寸和引出，缺按断面角色统一写入及保存后全角色独立核验。",
+          "implementation_entries": [
+            "bind"
+          ],
+          "coverage": "check_partial"
         },
         {
           "id": "section_reconstruct",
@@ -320,7 +385,12 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/terrain-sections.md",
-          "paragraph": "**有高程的地形线先作为候选控制。**"
+          "paragraph": "**有高程的地形线先作为候选控制。**",
+          "condition": "有部分执行入口。现行做法与检查：按同基准核 WCS 点线、真实剖线和地表归属，并填写原生同面数据和缺测域。用 build_terrain_section.py --help 确认当前输入，calculate_section 输出控制站、分面及缺段。适用范围与待补：只消费已标识地表和线域。冲突由项目判，工作剖线生成不能等同正式出图。",
+          "implementation_entries": [
+            "calculate_section"
+          ],
+          "coverage": "execute_partial"
         },
         {
           "id": "section_cut_end_symbols",
@@ -341,7 +411,12 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/terrain-sections.md",
-          "paragraph": "**平面剖切只画原生端符。**"
+          "paragraph": "**平面剖切只画原生端符。**",
+          "condition": "程序仅核部分证据。现行做法与检查：由实际切向取法向及观察方向，保留源剖线做计算，正式图只显示两端原生端符与编号。以独立重开 profile 输入 controls 核指定端符 RXCLASS、夹点、编号、同窗显示和承接。适用范围与待补：现核只覆盖已声明端符及索引。方向和意外贯通线尚须按同位几何及实印比对。",
+          "implementation_entries": [
+            "controls"
+          ],
+          "coverage": "check_partial"
         }
       ],
       "procedure": {
@@ -404,7 +479,9 @@
         "三岔口",
         "双侧实边",
         "中轴误差",
-        "认可彩图路网"
+        "认可彩图路网",
+        "铺装联动",
+        "路缘改弧"
       ],
       "sources": [
         {
@@ -458,6 +535,16 @@
           "evidence": "已知直线/正负圆弧/退化样例；样例园建工程V9实际读回170条对象。其他导出器须适配同平面端点与bulge，项目句柄不通用"
         },
         {
+          "path": "@skills/cad-check-review/scripts/junction_placement.py",
+          "entry": "fit-junction",
+          "verified_scope": "支路单末弧接入已指定的有限主路。沿主路试位，核左右路缘、必要圆角与取点稳定性。仅作候选。"
+        },
+        {
+          "path": "@skills/cad-check-review/scripts/road_junction_axis.py",
+          "entry": "through_path / direct_contact",
+          "verified_scope": "同路连续直弧连接、偏移原段与指定母路有限段的直接交点。无交点只返回讨论项。"
+        },
+        {
           "path": "@skills/cad-check-review/scripts/road_endpoint_contacts.py",
           "scope": "直弧端头延裁、按指定母路双边选择来路近侧、显式切线接续与补段合并；共边异宽/中线圆弧来源只读检查。纯几何，不直接写CAD。",
           "evidence": "样例园建工程N01中线整体与42个保存接点已核，并获用户认可；参数和实际DWG证据在项目入口。"
@@ -493,6 +580,31 @@
           "scope": "绘制前从绑定的独立同名控制点表核像素到工程坐标的变换。"
         },
         {
+          "path": "@skills/cad-check-review/scripts/edge_scale_review.py",
+          "entry": "edge_scale_review.compare",
+          "verified_scope": "同点误差、多档候选与短反转筛查，不能据此删除实物控制。"
+        },
+        {
+          "path": "@skills/cad-check-review/scripts/refine_visible_edge.py",
+          "entry": "refine-edge",
+          "verified_scope": "同一彩平浅色路缘，树梢局部遮挡与中性暗面分查。公开误差预算，少点后按需提精度。"
+        },
+        {
+          "path": "@skills/cad-check-review/scripts/simplify_visible_edge.py",
+          "entry": "reduce-edge",
+          "verified_scope": "单侧实边少点直弧候选、同侧原点、错位取样及 DXF 重开。保留端头和硬控制。"
+        },
+        {
+          "path": "@skills/cad-check-review/scripts/trace_visible_edge.py",
+          "entry": "trace-edge",
+          "verified_scope": "浅色路面同侧可见边，原图独立取样、直弧少点拟合、重开 DXF。疑似遮挡单列。"
+        },
+        {
+          "path": "@skills/cad-check-review/scripts/corridor_material.py",
+          "entry": "trace-corridor / corridor_material.refit",
+          "verified_scope": "浅色彩平同向双边候选，原观测留存。重拟仅候选，需独立检查，不改图。"
+        },
+        {
           "path": "@skills/cad-check-review/scripts/plan_trace_geometry.py",
           "entry": "--check-road-axis / audit_road_axes",
           "verified_scope": "确认来源通路及双侧真实边界、有限法断、源控制及分支，对当前中线判覆盖/偏离；不代执行写入。"
@@ -506,6 +618,12 @@
           "path": "@skills/cad-check-review/scripts/fit_source_edges.py",
           "entry": "review_segmentation / --review-segments",
           "verified_scope": "已绑定的有限语义区间，保存原生直弧与更简候选、端点及切向对比。"
+        },
+        {
+          "path": "@skills/cad-check-review/scripts/paving_links.py",
+          "entry": "paving-sync / register plan verify",
+          "scope": "按实边重接同版米制单环铺装，输出合批更新，核重开边界及缺口。",
+          "evidence": "已复现内缩封口漏填及环面积正确但未印全。实印与几何分别复核。"
         }
       ],
       "scenarios": [
@@ -513,6 +631,190 @@
         "把手描轮廓拟合为少控制点的可编辑圆弧，并保留真实折口"
       ],
       "first_use": [
+        {
+          "id": "paving_boundary_sync",
+          "when": [
+            [
+              "铺装",
+              "填充",
+              "广场",
+              "共边",
+              "路缘"
+            ],
+            [
+              "联动",
+              "跟着",
+              "跟随",
+              "改弧",
+              "漏填",
+              "关联",
+              "共边变化",
+              "调整路缘",
+              "路缘调整",
+              "铺装边界调整"
+            ]
+          ],
+          "source": "@skills/cad-check-review/references/approved-plan-tracing.md",
+          "paragraph": "**路缘变动同步铺装。**",
+          "implementation_entries": [
+            "paving-sync / register plan verify"
+          ]
+        },
+        {
+          "id": "junction_continuity",
+          "when": [
+            [
+              "道路",
+              "路网",
+              "主路",
+              "中线",
+              "支路",
+              "岔路",
+              "路与路",
+              "路缘"
+            ],
+            [
+              "交叉口",
+              "交接",
+              "岔口",
+              "交不上",
+              "岔路",
+              "中线衔接",
+              "接路",
+              "交点",
+              "顺接",
+              "中线合并",
+              "圆顺",
+              "圆润"
+            ]
+          ],
+          "source": "@skills/cad-check-review/references/approved-plan-tracing.md",
+          "paragraph": "**先认主路，再接岔路。**",
+          "implementation_entries": [
+            "through_path / direct_contact",
+            "fit-junction"
+          ]
+        },
+        {
+          "id": "road_bend_scale",
+          "when": [
+            [
+              "边线",
+              "实边",
+              "描图",
+              "路缘",
+              "路网",
+              "彩平",
+              "拟合"
+            ],
+            [
+              "大尺度",
+              "短反弯",
+              "多档",
+              "笔误",
+              "先准后顺",
+              "拟合档",
+              "路网平面"
+            ]
+          ],
+          "source": "@skills/cad-check-review/references/approved-plan-tracing.md",
+          "paragraph": "**先准后顺。**",
+          "implementation_entries": [
+            "edge_scale_review.compare"
+          ]
+        },
+        {
+          "id": "refine_visible_edge",
+          "when": [
+            [
+              "实边",
+              "路缘",
+              "边线",
+              "描边",
+              "描图",
+              "取边",
+              "拟合",
+              "树影",
+              "树冠遮挡"
+            ],
+            [
+              "精度",
+              "压到",
+              "偏差",
+              "最大偏离",
+              "树梢",
+              "树影",
+              "树冠遮挡",
+              "阴影遮挡"
+            ]
+          ],
+          "source": "@skills/cad-check-review/references/approved-plan-tracing.md",
+          "paragraph": "**按明确误差目标复拟实边。**",
+          "implementation_entries": [
+            "refine-edge"
+          ]
+        },
+        {
+          "id": "reduce_visible_edge",
+          "when": [
+            [
+              "边线",
+              "实边",
+              "路缘",
+              "单侧",
+              "描边",
+              "拐点多段线"
+            ],
+            [
+              "精简",
+              "简化",
+              "减点",
+              "少点",
+              "少拐点",
+              "最小拐点",
+              "减拐点",
+              "减少拐点",
+              "最少节点",
+              "减少节点",
+              "减段"
+            ]
+          ],
+          "source": "@skills/cad-check-review/references/approved-plan-tracing.md",
+          "paragraph": "**边线转少点多段线。**",
+          "implementation_entries": [
+            "reduce-edge"
+          ]
+        },
+        {
+          "id": "visible_single_edge",
+          "when": [
+            [
+              "边线",
+              "路缘",
+              "单侧",
+              "单边",
+              "实边"
+            ],
+            [
+              "单侧",
+              "单边",
+              "只描",
+              "只做边",
+              "取边",
+              "边线的描",
+              "边线描",
+              "描边线",
+              "描路缘",
+              "路缘描",
+              "描好边线"
+            ]
+          ],
+          "source": "@skills/cad-check-review/references/approved-plan-tracing.md",
+          "paragraph": "**只描边线。**",
+          "implementation_entries": [
+            "trace-edge"
+          ]
+        },
         {
           "id": "bilateral_saved_road_edges",
           "when": [
@@ -589,6 +891,35 @@
           "implementation_entries": [
             "--check-registration",
             "audit_saved_outline"
+          ]
+        },
+        {
+          "id": "paired_pavement_source",
+          "when": [
+            [
+              "彩平",
+              "彩图",
+              "主弧",
+              "主路",
+              "路面",
+              "道路",
+              "路网",
+              "中线"
+            ],
+            [
+              "拟合",
+              "铺装",
+              "取边",
+              "描图",
+              "描边",
+              "测站",
+              "突扩"
+            ]
+          ],
+          "source": "@skills/cad-check-review/references/approved-plan-tracing.md",
+          "paragraph": "**浅色主路接浅色铺装。**",
+          "implementation_entries": [
+            "trace-corridor / corridor_material.refit"
           ]
         },
         {
@@ -700,7 +1031,9 @@
         "图案基点",
         "广场铺装",
         "草地填充",
-        "嵌草铺装"
+        "嵌草铺装",
+        "铺装联动",
+        "路缘改弧"
       ],
       "sources": [
         {
@@ -755,6 +1088,17 @@
           "path": "@skills/cad-area-hatch/scripts/audit_hatch_cut.py",
           "entry": "audit / interior HATCH cut saved-read check",
           "verified_scope": "已证实的单一内部扣孔，另存版、同句柄面积、环及样式比对；图面和外边界差集另核。"
+        },
+        {
+          "path": "@skills/cad-check-review/scripts/paving_links.py",
+          "entry": "paving-sync / register plan verify",
+          "scope": "按实边重接同版米制单环铺装，输出合批更新，核重开边界及缺口。",
+          "evidence": "已复现内缩封口漏填及环面积正确但未印全。实印与几何分别复核。"
+        },
+        {
+          "entry": "audit",
+          "path": "@skills/cad-area-hatch/scripts/audit_hatch_cut.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
         }
       ],
       "scenarios": [
@@ -762,6 +1106,35 @@
         "排查本应填上的地块漏填或重叠"
       ],
       "first_use": [
+        {
+          "id": "paving_boundary_sync",
+          "when": [
+            [
+              "铺装",
+              "填充",
+              "广场",
+              "共边",
+              "路缘"
+            ],
+            [
+              "联动",
+              "跟着",
+              "跟随",
+              "改弧",
+              "漏填",
+              "关联",
+              "共边变化",
+              "调整路缘",
+              "路缘调整",
+              "铺装边界调整"
+            ]
+          ],
+          "source": "@skills/cad-check-review/references/approved-plan-tracing.md",
+          "paragraph": "**路缘变动同步铺装。**",
+          "implementation_entries": [
+            "paving-sync / register plan verify"
+          ]
+        },
         {
           "id": "retired_ground_and_protected_transfer",
           "when": [
@@ -805,7 +1178,12 @@
             ]
           ],
           "source": "@skills/cad-area-hatch/SKILL.md",
-          "paragraph": "按含弧内孔另存后的数值复核"
+          "paragraph": "按含弧内孔另存后的数值复核",
+          "condition": "程序核验局部。输入同一 HATCH 的扣前、写入和重开证据，核面积、闭环、图案与关联。可带 cut_vertices 与 coordinate_tolerance，重开提供 inner_vertices，按 [x,y,bulge] 核首尾、位置、反向和凸度。未绑定顶点时只核数值，不能判断孔位；复杂多环、拆段和原生实印仍待专项复核。",
+          "implementation_entries": [
+            "audit"
+          ],
+          "coverage": "check_partial"
         }
       ]
     },
@@ -1041,11 +1419,6 @@
         },
         {
           "path": "@skills/cad-check-review/scripts/annotation_paper_vectors.py",
-          "entry": "colour_chain_result",
-          "verified_scope": "指北针按原生母样逐部件继承颜色。"
-        },
-        {
-          "path": "@skills/cad-check-review/scripts/annotation_paper_vectors.py",
           "entry": "paper_north_angle / north_label_position",
           "verified_scope": "同一图位已读回原生对象与纸面输入的差量核验。"
         },
@@ -1053,6 +1426,31 @@
           "path": "@skills/cad-check-review/scripts/annotation_paper_vectors.py",
           "entry": "map_target_delta",
           "verified_scope": "同一图位已读回原生对象与纸面输入的差量核验。"
+        },
+        {
+          "path": "@skills/cad-check-review/scripts/annotation_paper_vectors.py",
+          "entry": "colour_chain_result",
+          "verified_scope": "指北针按原生母样逐部件继承颜色。"
+        },
+        {
+          "entry": "render_sheet / title_field",
+          "path": "@skills/cad-check-review/scripts/cad_sheet_template.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
+        },
+        {
+          "entry": "catalogue_positions / catalogue_targets",
+          "path": "@skills/cad-check-review/scripts/cad_sheet_template.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
+        },
+        {
+          "entry": "review_views / _vector_impact",
+          "path": "@skills/cad-check-review/scripts/cad_dispatch_contract.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
+        },
+        {
+          "entry": "link_delta",
+          "path": "@skills/cad-check-review/scripts/cad_sheet_template.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
         }
       ],
       "vector_contract": {
@@ -1217,7 +1615,12 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/drafting-standard.md",
-          "paragraph": "图签设计阶段栏按项目确定的名称原文排字"
+          "paragraph": "图签设计阶段栏按项目确定的名称原文排字",
+          "condition": "有部分执行入口。现行做法与检查：从项目批准题名取 stage，由 render_sheet 生成期望字段。两汉字仅中间两个普通半角空格，全称原样。将值写入实际显示的阶段属性。适用范围与待补：现成程序只生成期望字段。逐框重开核字符串，按实印和栏宽量居中、字距和裁切。",
+          "implementation_entries": [
+            "render_sheet / title_field"
+          ],
+          "coverage": "execute_partial"
         },
         {
           "id": "title_block_specialty_spacing",
@@ -1233,7 +1636,12 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/drafting-standard.md",
-          "paragraph": "用户于2026-11-24发布统一要求。正式CAD图框的图签专业栏中"
+          "paragraph": "用户于2026-11-24发布统一要求。正式CAD图框的图签专业栏中",
+          "condition": "有部分执行入口。现行做法与检查：从实际图签专业格取 discipline，由 render_sheet 生成期望字段。两汉字按现规则插两个普通半角空格，其他字数原样，字体字高沿同册母样。适用范围与待补：程序只生成字段，逐框实印核栏宽和字距。不将该排字规则套到图名或目录。",
+          "implementation_entries": [
+            "render_sheet / title_field"
+          ],
+          "coverage": "execute_partial"
         },
         {
           "id": "sheet_catalog",
@@ -1249,7 +1657,12 @@
             ]
           ],
           "source": "@skills/cad-layout-sheet/SKILL.md",
-          "paragraph": "图纸目录按实际出图页建行"
+          "paragraph": "图纸目录按实际出图页建行",
+          "condition": "有部分执行入口。现行做法与检查：从同版正式出图窗口和图签逐页录图号、图名、实纸张及窗口比例，独立处理同名异号、撤页与暂缓。对已整理页清单运行 catalogue_positions 和 catalogue_targets 核顺序、重复识别及承接。适用范围与待补：程序不自动从 DWG/印件提取目录，也不代替拼版、确认覆盖或核每幅比例。",
+          "implementation_entries": [
+            "catalogue_positions / catalogue_targets"
+          ],
+          "coverage": "execute_partial"
         },
         {
           "id": "word_sheet_catalog_style",
@@ -1266,7 +1679,9 @@
             ]
           ],
           "source": "@skills/cad-layout-sheet/references/word-sheet-catalog.md",
-          "paragraph": "Word 图纸目录先确定"
+          "paragraph": "Word 图纸目录先确定",
+          "condition": "现行人工判定，专业程序待补。现行做法与检查：按用途选当前批准 Word 母版，复用原节、表头和代表行。核真实图幅列、列宽、行距、字体、合并格、跨栏顺序。逐页对照同版导出。适用范围与待补：待补按指定样板的 Word 结构及实印差量检查。",
+          "coverage": "manual"
         },
         {
           "id": "functional_layers_node_viewports",
@@ -1288,11 +1703,21 @@
               "默认图层",
               "默认层",
               "天正默认",
-              "天正图层"
+              "天正图层",
+              "没关",
+              "未关",
+              "显隐",
+              "串显",
+              "冻结"
             ]
           ],
           "source": "@skills/cad-check-review/references/drafting-standard.md",
-          "paragraph": "图层按工程用途统一，节点按视口分幅。"
+          "paragraph": "图层按工程用途统一，节点按视口分幅。",
+          "condition": "程序仅核部分证据。现行做法与检查：同功能对象复用原生默认层，节点由真实窗口裁切区分。归层前后绑定原生对象、包含/冻结变化和真实窗口，沿回执生成受影响页再核同类显隐。适用范围与待补：影响追踪依赖已登记的变化和真实投影。对象语义、裁切和实印需核，单看图层表或冻结列表不足。",
+          "implementation_entries": [
+            "review_views / _vector_impact"
+          ],
+          "coverage": "check_partial"
         },
         {
           "id": "sheet_frame_contents",
@@ -1357,37 +1782,6 @@
           ]
         },
         {
-          "id": "approved_name_propagation",
-          "source": "@skills/cad-layout-sheet/SKILL.md",
-          "paragraph": "**改回确认名称时只更新命名依赖。**",
-          "when": [
-            [
-              "恢复名称",
-              "改名",
-              "旧称"
-            ]
-          ]
-        },
-        {
-          "id": "north_native_colour",
-          "when": [
-            [
-              "指北针",
-              "北针"
-            ],
-            [
-              "颜色",
-              "显色",
-              "母样"
-            ]
-          ],
-          "source": "@skills/cad-layout-sheet/SKILL.md",
-          "paragraph": "**指北针按原生母样逐部件继承颜色。**",
-          "implementation_entries": [
-            "colour_chain_result"
-          ]
-        },
-        {
           "id": "north_native_paper",
           "source": "@skills/cad-layout-sheet/SKILL.md",
           "paragraph": "**天正指北针取本幅实际纸面方向。**",
@@ -1415,6 +1809,42 @@
           ],
           "implementation_entries": [
             "map_target_delta"
+          ]
+        },
+        {
+          "id": "approved_name_propagation",
+          "source": "@skills/cad-layout-sheet/SKILL.md",
+          "paragraph": "**改回确认名称时只更新命名依赖。**",
+          "when": [
+            [
+              "恢复名称",
+              "改名",
+              "旧称"
+            ]
+          ],
+          "condition": "程序仅核部分证据。现行做法与检查：以正式名称和稳定 sheet_id 对比同一批实际图页，用 link_delta 列本页题名、图签、目录、书签及受影响引用，再按原确认为项目范围写回。适用范围与待补：只列图页依赖，不自动改报告或苗表。重开及实印查旧称/撤销页残留，现场几何和工程数值须保持。",
+          "implementation_entries": [
+            "link_delta"
+          ],
+          "coverage": "check_partial"
+        },
+        {
+          "id": "north_native_colour",
+          "when": [
+            [
+              "指北针",
+              "北针"
+            ],
+            [
+              "颜色",
+              "显色",
+              "母样"
+            ]
+          ],
+          "source": "@skills/cad-layout-sheet/SKILL.md",
+          "paragraph": "**指北针按原生母样逐部件继承颜色。**",
+          "implementation_entries": [
+            "colour_chain_result"
           ]
         }
       ],
@@ -1499,6 +1929,16 @@
           "path": "@skills/cad-check-review/scripts/plan_native_leaders.py",
           "entry": "build / saved_audit",
           "verified_scope": "原生显示读回→逐对象规划→同版审计；专项补证限实际实例。"
+        },
+        {
+          "entry": "colour_chain_result",
+          "path": "@skills/cad-check-review/scripts/annotation_paper_vectors.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
+        },
+        {
+          "entry": "CXANNOTATIONBATCH / portable source",
+          "path": "@skills/cad-check-review/scripts/NativeAnnotationBatch.cs",
+          "verified_scope": "天正单源标注模块源码。目标机按实际宿主构建与核验。"
         }
       ],
       "vector_contract": {
@@ -1587,10 +2027,11 @@
           "source": "@skills/cad-check-review/references/joint-annotation-layout.md",
           "paragraph": "按实际视口可见集合进入联合避让。",
           "implementation_entries": [
-            "CXANNOTATIONBATCH (20261127.1) / inspect_visible",
+            "CXANNOTATIONBATCH / portable source",
             "build / saved_audit"
           ],
-          "condition": "用目标视口实际显示及同布局纸面叠加取范围，再以 visible_scope 生成邻注；保持原生试排及重开审计，混合压力测试不会改原项目显隐。"
+          "condition": "用目标视口实际显示及同布局纸面叠加取范围，再以 visible_scope 生成邻注；保持原生试排及重开审计，混合压力测试不会改原项目显隐。",
+          "receiver_requirement": "随包为 NativeAnnotationBatch.cs 源码；需目标宿主构建、加载并验证本类对象后才能执行写入。"
         },
         {
           "id": "text_first_placement_clearance",
@@ -1612,9 +2053,10 @@
           "paragraph": "首次选位先核原生显示部件",
           "implementation_entries": [
             "build / saved_audit",
-            "CXANNOTATIONBATCH (20261125.2)"
+            "CXANNOTATIONBATCH / portable source"
           ],
-          "condition": "真实纸面文字、圈和本幅硬边界已核时，在原生成入口用新模块与 plan_native_leaders 先筛、再按原计划实施。"
+          "condition": "真实纸面文字、圈和本幅硬边界已核时，在原生成入口用新模块与 plan_native_leaders 先筛、再按原计划实施。",
+          "receiver_requirement": "随包为 NativeAnnotationBatch.cs 源码；需目标宿主构建、加载并验证本类对象后才能执行写入。"
         },
         {
           "id": "leader_text_extents",
@@ -1642,8 +2084,9 @@
           "paragraph": "**齐末端且不越折点。**",
           "implementation_entries": [
             "build / saved_audit",
-            "CXANNOTATIONBATCH (20261124.1)"
-          ]
+            "CXANNOTATIONBATCH / portable source"
+          ],
+          "receiver_requirement": "随包为 NativeAnnotationBatch.cs 源码；需目标宿主构建、加载并验证本类对象后才能执行写入。"
         },
         {
           "id": "note_plot_color",
@@ -1662,7 +2105,12 @@
             ]
           ],
           "source": "@skills/cad-text-style/SKILL.md",
-          "paragraph": "备注淡显先核其实际显示颜色来源"
+          "paragraph": "备注淡显先核其实际显示颜色来源",
+          "condition": "程序仅核部分证据。现行做法与检查：从同幅同角色母样和目标采集内联色、真彩/ACI、实体层、块继承、视口覆盖及彩显和 CTB 实印。colour_chain_result 读已采集字段，标出缺项和差异。适用范围与待补：不从样式表推断打印结果，也不合并要求不同的原色链。合法等效色链由独审按本幅证明。",
+          "implementation_entries": [
+            "colour_chain_result"
+          ],
+          "coverage": "check_partial"
         },
         {
           "id": "tianzheng_default_label_style",
@@ -1683,7 +2131,12 @@
             ]
           ],
           "source": "@skills/cad-text-style/SKILL.md",
-          "paragraph": "**天正默认文字样式取图内"
+          "paragraph": "**天正默认文字样式取图内",
+          "condition": "程序仅核部分证据。现行做法与检查：支持目标类的已有宿主按作业运行 CXTZREADANNOTATIONTEXT，取同角色样本及派生文字的 TextStyleId、字库、表宽、对象宽和实际字串，再按目标比例与印件查有效字高。适用范围与待补：原生读取不替代同角色定样，不把 Standard 名称视为真实字库，不把未读字段判合格。",
+          "implementation_entries": [
+            "CXTZREADANNOTATIONTEXT"
+          ],
+          "coverage": "check_partial"
         },
         {
           "id": "leader_index_text_end",
@@ -1696,7 +2149,9 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/drafting-standard.md",
-          "paragraph": "引出标注和索引符号的承托线上文字默认末端对齐"
+          "paragraph": "引出标注和索引符号的承托线上文字默认末端对齐",
+          "condition": "现行人工判定，专业程序待补。现行做法与检查：在同类原生对象选末端对齐，以真实自由端为零点沿横托投影逐行实字，检查两端余量和压线。左/右托按纸面真实方向，保真锚和目标，重新打开并核印。适用范围与待补：待补面向索引及一般引出的多行实笔画同托核验。仅专项已有核对不代表此类皆支持。",
+          "coverage": "manual"
         },
         {
           "id": "font_watch_from_open",
@@ -1714,7 +2169,9 @@
             ]
           ],
           "source": "@skills/cad-text-style/SKILL.md",
-          "paragraph": "普通开图的字体替代与模态提示"
+          "paragraph": "普通开图的字体替代与模态提示",
+          "condition": "现行人工判定，专业程序待补。现行做法与检查：在任务已有正常打开授权和目标宿主下，从打开前观察到首次稳定显示，记录项目实际引用字体、缺字、替换及提示。用同版受影响页核字形，并保持原普通开图配置。适用范围与待补：待补注册的从打开前开始的模态/字体替代可追溯入口。背景已 READY 不能推断无提示。",
+          "coverage": "manual"
         }
       ]
     },
@@ -1774,6 +2231,31 @@
           "entry": "cad.py planting write / planting saved",
           "path": "@skills/cad-tree-group-annotation/scripts/planting_batch.py",
           "verified_scope": "批量种植原生载荷写前与保存读回；组端、邻注、PA 真锚与纸面方向、固定范围面积核对。"
+        },
+        {
+          "entry": "adjacency",
+          "path": "@skills/cad-tree-group-annotation/scripts/tree_adjacency.py",
+          "verified_scope": "全体树心找漏组。核实连续后可用 planting regroup 生成局部参数。每次改折点、正文或托线都走 planting write，组端及每折至少90°。重开全组与地被同显联查。"
+        },
+        {
+          "entry": "project_group_updates",
+          "path": "@skills/cad-tree-group-annotation/scripts/regroup_native.py",
+          "verified_scope": "全体树心找漏组。核实连续后可用 planting regroup 生成局部参数。每次改折点、正文或托线都走 planting write，组端及每折至少90°。重开全组与地被同显联查。"
+        },
+        {
+          "entry": "turn_check / scene_audit",
+          "path": "@skills/cad-tree-group-annotation/scripts/tree_turns.py",
+          "verified_scope": "全体树心找漏组。核实连续后可用 planting regroup 生成局部参数。每次改折点、正文或托线都走 planting write，组端及每折至少90°。重开全组与地被同显联查。"
+        },
+        {
+          "entry": "planting_schedule",
+          "path": "@library/scripts/annotation_plant_count.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
+        },
+        {
+          "entry": "one_path / join_path",
+          "path": "@skills/cad-tree-group-annotation/scripts/tree_count_links.py",
+          "verified_scope": "核实同规格、同窗及实体通道后的单次跨园路计数线"
         }
       ],
       "vector_contract": {
@@ -1792,7 +2274,9 @@
             [
               "乔木",
               "树组",
-              "香樟"
+              "香樟",
+              "树群",
+              "行道树"
             ],
             [
               "漏标",
@@ -1800,7 +2284,12 @@
               "重复成员",
               "漏成员",
               "锐角",
-              "接头"
+              "接头",
+              "标注",
+              "组注",
+              "串线",
+              "株数",
+              "引线"
             ]
           ],
           "source": "@skills/cad-tree-group-annotation/SKILL.md",
@@ -1809,7 +2298,11 @@
             "audit_group / audit_batch",
             "prepare_regroup / validate_writer_job / review_saved",
             "review_plan / select_components",
-            "cad.py planting write / planting saved"
+            "cad.py planting write / planting saved",
+            "adjacency",
+            "project_group_updates",
+            "turn_check / scene_audit",
+            "one_path / join_path"
           ]
         },
         {
@@ -1873,7 +2366,9 @@
               "乔木",
               "草坪",
               "种植",
-              "标注"
+              "标注",
+              "灌木",
+              "树组"
             ],
             [
               "识图校审",
@@ -1881,7 +2376,17 @@
               "又和已有",
               "挪开后又撞",
               "联合选位",
-              "调位规划"
+              "调位规划",
+              "挪动后",
+              "碰撞",
+              "避让",
+              "规避",
+              "穿字",
+              "引线压",
+              "压文字",
+              "互压",
+              "压到",
+              "撞上"
             ]
           ],
           "source": "@skills/cad-check-review/references/joint-annotation-layout.md",
@@ -1900,7 +2405,12 @@
               "先核平面",
               "自然组团"
             ]
-          ]
+          ],
+          "condition": "有部分执行入口。现行做法与检查：先由项目确认可编辑种植平面、树种与分支地被净区，再准备同版树心和地被实物计量表，运行 annotation_plant_count.py --planting-sources 输入.json --output-dir 新目录（参数先核 --help）汇总并对回图例、表行。适用范围与待补：计量不承担平面批准或自然组团判断。半棵、重复、单位、净面积与来源仍需从独立原生读取核实。",
+          "implementation_entries": [
+            "planting_schedule"
+          ],
+          "coverage": "execute_partial"
         }
       ]
     },
@@ -1997,6 +2507,16 @@
           "entry": "cad.py planting write / planting saved",
           "path": "@skills/cad-tree-group-annotation/scripts/planting_batch.py",
           "verified_scope": "批量种植原生载荷写前与保存读回；组端、邻注、PA 真锚与纸面方向、固定范围面积核对。"
+        },
+        {
+          "entry": "dual_shelf",
+          "path": "@skills/cad-tree-group-annotation/scripts/tree_turns.py",
+          "verified_scope": "用 cad.py doctor 首页 native_shelf_registered 查本机登记，历史报告只说明当时状态。按本批已绑定会话走 session submit groundcover_create 或 groundcover_update。五夹点双行按托向选择同侧母样，side_template 绑定方向。核实品名、面积和上标全部笔画在横托内，锚点、角度、两行和实印分开验。"
+        },
+        {
+          "entry": "PlaceDual / VerifyShelf",
+          "path": "@skills/cad-check-review/runtime/NativeGroundcoverCreateV1.cs",
+          "verified_scope": "用 cad.py doctor 首页 native_shelf_registered 查本机登记，历史报告只说明当时状态。按本批已绑定会话走 session submit groundcover_create 或 groundcover_update。五夹点双行按托向选择同侧母样，side_template 绑定方向。核实品名、面积和上标全部笔画在横托内，锚点、角度、两行和实印分开验。"
         }
       ],
       "vector_contract": {
@@ -2015,14 +2535,20 @@
             [
               "地被",
               "草坪",
-              "种植分区"
+              "种植分区",
+              "灌草",
+              "草地",
+              "灌木"
             ],
             [
               "面积",
               "重复",
               "漏标",
               "表行",
-              "苗木表"
+              "苗木表",
+              "标注",
+              "组注",
+              "引出"
             ]
           ],
           "source": "@skills/tianzheng-groundcover-annotation/SKILL.md",
@@ -2030,7 +2556,9 @@
           "implementation_entries": [
             "audit_groundcover / --audit-groundcover",
             "audit_groundcover",
-            "cad.py planting write / planting saved"
+            "cad.py planting write / planting saved",
+            "dual_shelf",
+            "PlaceDual / VerifyShelf"
           ]
         },
         {
@@ -2063,11 +2591,15 @@
           "when": [
             [
               "草坪",
-              "地被"
+              "地被",
+              "草地",
+              "灌木",
+              "灌草"
             ],
             [
               "树",
-              "乔木"
+              "乔木",
+              "树组"
             ],
             [
               "重叠",
@@ -2079,7 +2611,11 @@
               "同幅排注",
               "同幅联排",
               "联合校核",
-              "相碰"
+              "相碰",
+              "标注",
+              "联排",
+              "引线",
+              "规避"
             ]
           ],
           "source": "@skills/tianzheng-groundcover-annotation/SKILL.md",
@@ -2121,7 +2657,9 @@
               "乔木",
               "草坪",
               "种植",
-              "标注"
+              "标注",
+              "灌木",
+              "树组"
             ],
             [
               "识图校审",
@@ -2129,7 +2667,17 @@
               "又和已有",
               "挪开后又撞",
               "联合选位",
-              "调位规划"
+              "调位规划",
+              "挪动后",
+              "碰撞",
+              "避让",
+              "规避",
+              "穿字",
+              "引线压",
+              "压文字",
+              "互压",
+              "压到",
+              "撞上"
             ]
           ],
           "source": "@skills/cad-check-review/references/joint-annotation-layout.md",
@@ -2221,6 +2769,11 @@
           "path": "@skills/cad-check-review/scripts/plan_native_leaders.py",
           "entry": "finite_line_gap / saved_coordinate_pairs",
           "verified_scope": "指定坐标外引与固定有限尺寸线，按同幅实墨净距和原测点/坐标值差量复验。"
+        },
+        {
+          "entry": "CXANNOTATIONBATCH / portable source",
+          "path": "@skills/cad-check-review/scripts/NativeAnnotationBatch.cs",
+          "verified_scope": "天正单源标注模块源码。目标机按实际宿主构建与核验。"
         }
       ],
       "vector_contract": {
@@ -2253,9 +2806,10 @@
           "paragraph": "首次选位先核原生显示部件",
           "implementation_entries": [
             "build / saved_audit",
-            "CXANNOTATIONBATCH (20261125.2)"
+            "CXANNOTATIONBATCH / portable source"
           ],
-          "condition": "真实纸面文字、圈和本幅硬边界已核时，在原生成入口用新模块与 plan_native_leaders 先筛、再按原计划实施。"
+          "condition": "真实纸面文字、圈和本幅硬边界已核时，在原生成入口用新模块与 plan_native_leaders 先筛、再按原计划实施。",
+          "receiver_requirement": "随包为 NativeAnnotationBatch.cs 源码；需目标宿主构建、加载并验证本类对象后才能执行写入。"
         },
         {
           "id": "road_first_plaza_coordinate_density",
@@ -2272,7 +2826,12 @@
             ]
           ],
           "source": "@skills/tianzheng-coordinate-annotation/SKILL.md",
-          "paragraph": "批量坐标先标道路真实起止"
+          "paragraph": "批量坐标先标道路真实起止",
+          "condition": "程序仅核部分证据。现行做法与检查：从设计源读道路真起止、接缝与必保基准，用 endpoint_pairs 和 rank_candidates 做已分类候选，再按各实际视口保道路与共享点，限前期必要时减广场次点。用 saved_control_audit 核保存锚、图位与轴序。适用范围与待补：可读性、取舍与施工详图去向须独审。程序不能凭数量判拥挤或以近似交点替真点。",
+          "implementation_entries": [
+            "endpoint_pairs / rank_candidates / saved_control_audit"
+          ],
+          "coverage": "check_partial"
         },
         {
           "id": "coordinate_control_selection",
@@ -2407,6 +2966,26 @@
           "path": "@skills/cad-check-review/scripts/annotation_recheck.py",
           "entry": "recheck_plan",
           "verified_scope": "按已确认依赖列有序检查；原生作业及图面由当前执行/独审核实"
+        },
+        {
+          "entry": "paper_style_audit",
+          "path": "@skills/cad-check-review/scripts/annotation_recheck.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
+        },
+        {
+          "entry": "evaluate",
+          "path": "@skills/cad-check-review/scripts/reference_drafting.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
+        },
+        {
+          "entry": "run / check_layout",
+          "path": "@skills/cad-check-review/scripts/linked_sheet_audit.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
+        },
+        {
+          "entry": "CXANNOTATIONBATCH / portable source",
+          "path": "@skills/cad-check-review/scripts/NativeAnnotationBatch.cs",
+          "verified_scope": "天正单源标注模块源码。目标机按实际宿主构建与核验。"
         }
       ],
       "vector_contract": {
@@ -2618,7 +3197,12 @@
             ]
           ],
           "source": "@skills/tianzheng-elevation-annotation/SKILL.md",
-          "paragraph": "**断面标高选所剖对象的断面母样。**"
+          "paragraph": "**断面标高选所剖对象的断面母样。**",
+          "condition": "程序仅核部分证据。现行做法与检查：按剖切对象选同用途断面母样，标高尖落断面的实际桩距与完成面。将同角色派生字及各实际比例送 paper_style_audit 比纸高和字样，再核原生符号实/空、锚点和读数。适用范围与待补：只核已绑定文字证据，几何落点、完成面、符号语义和关联须人工同源验。",
+          "implementation_entries": [
+            "paper_style_audit"
+          ],
+          "coverage": "check_partial"
         },
         {
           "id": "elevation_symbol_text",
@@ -2647,8 +3231,9 @@
           "condition": "适用于原生设计标高。按本项目允许的图层叠放处理背景线，保留文字与三角的原生相对位置。",
           "implementation_entries": [
             "build / saved_audit",
-            "CXANNOTATIONBATCH (20261124.1)"
-          ]
+            "CXANNOTATIONBATCH / portable source"
+          ],
+          "receiver_requirement": "随包为 NativeAnnotationBatch.cs 源码；需目标宿主构建、加载并验证本类对象后才能执行写入。"
         },
         {
           "id": "wall_sample",
@@ -2669,7 +3254,9 @@
             ]
           ],
           "source": "@skills/tianzheng-elevation-annotation/SKILL.md",
-          "paragraph": "先认指向的是墙顶高程"
+          "paragraph": "先认指向的是墙顶高程",
+          "condition": "现行人工判定，专业程序待补。现行做法与检查：先对照剖位判墙顶或地坪与水工构件说明，核源锚、正式值和可见角色。按认可同类母样调斜腿、折点与横托。重开比原锚、高程、符号及本幅印件。适用范围与待补：待补墙顶/地坪完成面及本角色的有向锚点自动核验。平面标高通用差集不能代替辨面。",
+          "coverage": "manual"
         },
         {
           "id": "road_slope",
@@ -2696,7 +3283,11 @@
           ],
           "source": "@skills/tianzheng-elevation-annotation/SKILL.md",
           "paragraph": "2. **纵坡和低向。**",
-          "condition": "先确认同一条道路的纵坡；护岸边坡斜长等另按其工程定义。"
+          "condition": "先确认同一条道路的纵坡；护岸边坡斜长等另按其工程定义。 程序核验。现行做法与检查：输入同一路径的有限站号、真实相邻高程及已分类控制，用 grade_spans_from_controls 和 road_grade_coverage 核 s 差、坡率、覆盖和箭向。对照重开原生箭尖和箭尾。适用范围与待补：缺控制、分支或基准冲突则留缺口，不能以弦长替连续里程。实印字向与能否分读另核。",
+          "implementation_entries": [
+            "grade_spans_from_controls / road_grade_coverage"
+          ],
+          "coverage": "check"
         },
         {
           "id": "grade_attachment",
@@ -2770,7 +3361,9 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/annotation-control.md",
-          "paragraph": "待核坡段随同版实际 CAD 图给出位置"
+          "paragraph": "待核坡段随同版实际 CAD 图给出位置",
+          "condition": "现行人工判定，专业程序待补。现行做法与检查：从同版 CAD 实图导出当前窗口，标真实坡段 A/B 与待核控制 C。包进有限弧极值，加本幅留边，长段整体与局部对证。将截图指纹、图号、保存稿和质疑点一起交回。适用范围与待补：待补覆盖实际路线极值及点位绑定的截图裁注入口。",
+          "coverage": "manual"
         },
         {
           "id": "pending_grades_off_sheet",
@@ -2782,7 +3375,12 @@
               "三角说明",
               "标高颜色"
             ]
-          ]
+          ],
+          "condition": "程序仅核部分证据。现行做法与检查：待核点只记清单。明确目标图号与禁止对象、保护的现状和设计原生标高，按 reference_drafting.evaluate 的 absence 类型核当前原生清单及同版实印证据。适用范围与待补：依赖明确配置，无法替项目识别全部待核。临时审查例外仅限指定稿，逐幅实印辨别残余提示。",
+          "implementation_entries": [
+            "evaluate"
+          ],
+          "coverage": "check_partial"
         },
         {
           "id": "vertical_visible_roles",
@@ -2796,11 +3394,21 @@
               "做法",
               "显隐",
               "串显",
-              "坐标"
+              "坐标",
+              "图层",
+              "没关",
+              "未关",
+              "半径",
+              "乱显"
             ]
           ],
           "source": "@skills/tianzheng-elevation-annotation/SKILL.md",
-          "paragraph": "**竖向索引应在真实交接点看得到相应定位与做法。**"
+          "paragraph": "**竖向索引应在真实交接点看得到相应定位与做法。**",
+          "condition": "程序仅核部分证据。现行做法与检查：按交接点登记放样锚、可信标高、做法索引和目标页，从实际窗口核角色与可见集，按实际 project-audit --relations 联查视口、索引和应禁显示。适用范围与待补：几何发现不能认定真实交接点或材料做法，缺工程用途分型和独立实印须待核。",
+          "implementation_entries": [
+            "run / check_layout"
+          ],
+          "coverage": "check_partial"
         }
       ]
     },
@@ -2846,6 +3454,21 @@
           "path": "@skills/cad-check-review/scripts/plan_native_leaders.py",
           "entry": "build / saved_audit",
           "verified_scope": "原生显示读回→逐对象规划→同版审计；专项补证限实际实例。"
+        },
+        {
+          "entry": "audit",
+          "path": "@skills/tianzheng-index-annotation/scripts/visible_index_scope.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
+        },
+        {
+          "entry": "catalogue_targets",
+          "path": "@skills/cad-check-review/scripts/cad_sheet_template.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
+        },
+        {
+          "entry": "CXANNOTATIONBATCH / portable source",
+          "path": "@skills/cad-check-review/scripts/NativeAnnotationBatch.cs",
+          "verified_scope": "天正单源标注模块源码。目标机按实际宿主构建与核验。"
         }
       ],
       "vector_contract": {
@@ -2878,9 +3501,10 @@
           "paragraph": "首次选位先核原生显示部件",
           "implementation_entries": [
             "build / saved_audit",
-            "CXANNOTATIONBATCH (20261125.2)"
+            "CXANNOTATIONBATCH / portable source"
           ],
-          "condition": "真实纸面文字、圈和本幅硬边界已核时，在原生成入口用新模块与 plan_native_leaders 先筛、再按原计划实施。"
+          "condition": "真实纸面文字、圈和本幅硬边界已核时，在原生成入口用新模块与 plan_native_leaders 先筛、再按原计划实施。",
+          "receiver_requirement": "随包为 NativeAnnotationBatch.cs 源码；需目标宿主构建、加载并验证本类对象后才能执行写入。"
         },
         {
           "id": "vertical_sheet_detail_index",
@@ -2903,9 +3527,10 @@
           "paragraph": "详图索引同幅去重先核",
           "implementation_entries": [
             "build / saved_audit",
-            "CXANNOTATIONBATCH (20261124.1)"
+            "CXANNOTATIONBATCH / portable source"
           ],
-          "condition": "本幅先确定应有构造或剖切，区分接图导航。单源承托用原生适配的类型与真实纸面检查。双圈、剖切与特殊拓扑调用各自母样。"
+          "condition": "本幅先确定应有构造或剖切，区分接图导航。单源承托用原生适配的类型与真实纸面检查。双圈、剖切与特殊拓扑调用各自母样。",
+          "receiver_requirement": "随包为 NativeAnnotationBatch.cs 源码；需目标宿主构建、加载并验证本类对象后才能执行写入。"
         },
         {
           "id": "zero_index_sheet",
@@ -2922,7 +3547,12 @@
             ]
           ],
           "source": "@skills/tianzheng-index-annotation/SKILL.md",
-          "paragraph": "明确要求某图种“索引全部删掉”时"
+          "paragraph": "明确要求某图种“索引全部删掉”时",
+          "condition": "程序核验。现行做法与检查：依据明确零索引图位，输入同版纸空间、模型和块内可见根，以及其它幅保护对象，调用 visible_index_scope.audit。保存后逐窗核目标零可见与外幅保护对象未变化。适用范围与待补：审核依赖完整可见清点，原生调整按对象归属避免全局删层。",
+          "implementation_entries": [
+            "audit"
+          ],
+          "coverage": "check"
         },
         {
           "id": "index_grips",
@@ -2947,8 +3577,9 @@
           ],
           "implementation_entries": [
             "build / saved_audit",
-            "CXANNOTATIONBATCH (20261124.1)"
-          ]
+            "CXANNOTATIONBATCH / portable source"
+          ],
+          "receiver_requirement": "随包为 NativeAnnotationBatch.cs 源码；需目标宿主构建、加载并验证本类对象后才能执行写入。"
         },
         {
           "id": "index_elbow",
@@ -2974,8 +3605,9 @@
           ],
           "implementation_entries": [
             "build / saved_audit",
-            "CXANNOTATIONBATCH (20261124.1)"
-          ]
+            "CXANNOTATIONBATCH / portable source"
+          ],
+          "receiver_requirement": "随包为 NativeAnnotationBatch.cs 源码；需目标宿主构建、加载并验证本类对象后才能执行写入。"
         },
         {
           "id": "untyped_elbow",
@@ -3001,7 +3633,11 @@
             "TDbSymbDrawingIndex",
             "TDbSymbSection"
           ],
-          "condition": "尚未确认类型：先读 RXCLASS。仅 TDbSymbIndexPointer 且拓扑相符时采用下面顺序。"
+          "condition": "尚未确认类型：先读 RXCLASS。仅 TDbSymbIndexPointer 且拓扑相符时采用下面顺序。 程序仅核部分证据。现行做法与检查：先由原生读回辨 RXCLASS、角色和夹点。已知同拓扑 TDbSymbIndexPointer 才用配置化 build/saved_audit 以真锚保留，依序处理折点与承托，并对同版读数。适用范围与待补：未知/双分支及 TDbSymbSection 不走指针分支，保留人工定型与实印。计划器不直接执行 CAD 写入。",
+          "implementation_entries": [
+            "build / saved_audit"
+          ],
+          "coverage": "check_partial"
         },
         {
           "id": "index_continuity",
@@ -3018,7 +3654,9 @@
             ]
           ],
           "source": "@skills/tianzheng-index-annotation/SKILL.md",
-          "paragraph": "详图索引同幅去重先核同一做法、实物端点相接、切向连续和共同目标详图"
+          "paragraph": "详图索引同幅去重先核同一做法、实物端点相接、切向连续和共同目标详图",
+          "condition": "现行人工判定，专业程序待补。现行做法与检查：同幅逐枚核做法同义、有限端点同址、切向连续、相同目的详图以及源锚在实物。五项有据才择近保一枚，各分支、变更做法、跨幅独立表达保留。适用范围与待补：待补同角色候选去重和几何证据。构造同义与独占断面仍由专业判定。",
+          "coverage": "manual"
         },
         {
           "id": "index_volume_target",
@@ -3034,7 +3672,12 @@
             ]
           ],
           "source": "@skills/tianzheng-index-annotation/SKILL.md",
-          "paragraph": "跨卷索引下栏按当前总目录反查目标卷、图号与上栏详图号"
+          "paragraph": "跨卷索引下栏按当前总目录反查目标卷、图号与上栏详图号",
+          "condition": "程序仅核部分证据。现行做法与检查：以当前总目录和正式目标图页核卷与图号。用 catalogue_targets 从实际来源页、目标明确 ID/正式图号解析候选。短号重名且无唯一证据时保待核，重开逐幅核上栏详图编号。适用范围与待补：只解析清单图页与引用，默认同卷逻辑不代替跨卷明指。上栏详图实存另核。",
+          "implementation_entries": [
+            "catalogue_targets"
+          ],
+          "coverage": "check_partial"
         },
         {
           "id": "leader_index_text_end",
@@ -3050,8 +3693,9 @@
           "paragraph": "引出标注和索引符号的承托线上文字默认末端对齐",
           "implementation_entries": [
             "build / saved_audit",
-            "CXANNOTATIONBATCH (20261124.1)"
-          ]
+            "CXANNOTATIONBATCH / portable source"
+          ],
+          "receiver_requirement": "随包为 NativeAnnotationBatch.cs 源码；需目标宿主构建、加载并验证本类对象后才能执行写入。"
         }
       ],
       "procedure": {
@@ -3247,19 +3891,34 @@
           "verified_scope": "写入前按当前宿主、原生根、同角色母样、真实控制与确认范围选写法。实际写入沿原项目接口。"
         },
         {
-          "path": "@skills/cad-dimension-annotation/scripts/radius_text_spacing.py",
-          "entry": "plotted_text_pairs / width_text_above_line",
-          "verified_scope": "横断宽字查自身字侧，相邻标注查同幅实际笔画。"
-        },
-        {
           "path": "@skills/cad-check-review/scripts/annotation_paper_vectors.py",
           "entry": "native_style_delta",
           "verified_scope": "同一图位已读回原生对象与纸面输入的差量核验。"
         },
         {
+          "path": "@skills/cad-dimension-annotation/scripts/radius_text_spacing.py",
+          "entry": "plotted_text_pairs / width_text_above_line",
+          "verified_scope": "横断宽字查自身字侧，相邻标注查同幅实际笔画。"
+        },
+        {
           "entry": "dimension-repair / repair_scene / ink_neighbours",
           "path": "@skills/cad-dimension-annotation/scripts/dimension_repair.py",
           "verified_scope": "同一正式视口内的连续尺共带、局部候选与目标邻字实印净距。原生适配和当前成图按对应证据验收。"
+        },
+        {
+          "entry": "measure / audit",
+          "path": "@skills/cad-dimension-annotation/scripts/dimension_tick_contact.py",
+          "verified_scope": "识别母样实形，测两端弧与各自斜划中心。历史无部件待核。字高、尾零、沿线字位、同轴接缝及实印分别保留证据。"
+        },
+        {
+          "entry": "InspectTips / BindTicks",
+          "path": "@skills/cad-dimension-annotation/scripts/grid_runtime/GridNative.cs",
+          "verified_scope": "识别母样实形，测两端弧与各自斜划中心。历史无部件待核。字高、尾零、沿线字位、同轴接缝及实印分别保留证据。"
+        },
+        {
+          "entry": "width_text_above_line",
+          "path": "@skills/cad-dimension-annotation/scripts/radius_text_spacing.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
         }
       ],
       "vector_contract": {
@@ -3657,7 +4316,12 @@
             ]
           ],
           "source": "@skills/cad-dimension-annotation/SKILL.md",
-          "paragraph": "尺寸线和数字优先在当前项目红线内就近排"
+          "paragraph": "尺寸线和数字优先在当前项目红线内就近排",
+          "condition": "程序仅核部分证据。现行做法与检查：从本项目真横断两边界定端，在本幅红线内优先就地居中，先对照同役母样。以同版实际字形、宽尺线读向和本幅要求间距用 width_text_above_line 核字侧，逐幅查邻注可读。适用范围与待补：只核有限线和字形的关系。真实宽度、红线、允许压细线及位置选择需读本项目要求。",
+          "implementation_entries": [
+            "width_text_above_line"
+          ],
+          "coverage": "check_partial"
         },
         {
           "id": "direct_annotation_request",
@@ -3836,30 +4500,6 @@
           ]
         },
         {
-          "id": "cross_role_text_ink",
-          "when": [
-            [
-              "宽尺",
-              "横断",
-              "R正文",
-              "半径"
-            ],
-            [
-              "碰撞",
-              "字侧",
-              "相邻",
-              "同幅",
-              "避让",
-              "重叠"
-            ]
-          ],
-          "source": "@skills/cad-dimension-annotation/SKILL.md",
-          "paragraph": "**横断宽字查自身字侧，相邻标注查同幅实际笔画。**",
-          "implementation_entries": [
-            "plotted_text_pairs / width_text_above_line"
-          ]
-        },
-        {
           "id": "native_role_layer",
           "source": "@skills/cad-dimension-annotation/SKILL.md",
           "paragraph": "**连续尺寸、路宽和半径按同一原生尺寸层管理。**",
@@ -3884,6 +4524,34 @@
               "宽尺叠字",
               "角线挤字"
             ]
+          ],
+          "implementation_entries": [
+            "measure / audit",
+            "InspectTips / BindTicks"
+          ]
+        },
+        {
+          "id": "cross_role_text_ink",
+          "when": [
+            [
+              "宽尺",
+              "横断",
+              "R正文",
+              "半径"
+            ],
+            [
+              "碰撞",
+              "字侧",
+              "相邻",
+              "同幅",
+              "避让",
+              "重叠"
+            ]
+          ],
+          "source": "@skills/cad-dimension-annotation/SKILL.md",
+          "paragraph": "**横断宽字查自身字侧，相邻标注查同幅实际笔画。**",
+          "implementation_entries": [
+            "plotted_text_pairs / width_text_above_line"
           ]
         }
       ],
@@ -4010,9 +4678,19 @@
           "verified_scope": "按工程和图纸版本查图内已登记关系，只读查询"
         },
         {
+          "entry": "impact / upstream_review",
+          "path": "@library/reports/standard_library_object_relations/initial_graph_v0_1/graph_model.py",
+          "verified_scope": "样例园建工程副本、含岛地被与模型/视口实例，未部署生产监听"
+        },
+        {
           "path": "@skills/cad-check-review/scripts/cad_parallel_edits.py",
           "entry": "parallel_edits / three_way",
           "verified_scope": "同基版登记的原生根、实际段与关联对象；只给排队、分工和合入条件。"
+        },
+        {
+          "path": "@library/reports/standard_library_object_relations/initial_graph_v0_1/schema.sql",
+          "entry": "graph schema",
+          "verified_scope": "工程对象关系库建表，不含工程数据"
         }
       ],
       "scenarios": [
@@ -4045,7 +4723,8 @@
           "paragraph": "按同版对象查关联。",
           "implementation_entries": [
             "object_change / --object-change",
-            "impact / upstream_review"
+            "impact / upstream_review",
+            "graph schema"
           ]
         },
         {
@@ -4069,7 +4748,8 @@
           "paragraph": "改显示值先反查实物。",
           "implementation_entries": [
             "object_change / --object-change",
-            "impact / upstream_review"
+            "impact / upstream_review",
+            "graph schema"
           ]
         },
         {
@@ -4092,7 +4772,8 @@
           "paragraph": "改视口只查本幅表达。",
           "implementation_entries": [
             "object_change / --object-change",
-            "impact / upstream_review"
+            "impact / upstream_review",
+            "graph schema"
           ]
         },
         {
@@ -4116,7 +4797,8 @@
           "source": "@skills/cad-check-review/references/cad-object-relations.md",
           "paragraph": "同一设计分给两个作者时",
           "implementation_entries": [
-            "parallel_edits / three_way"
+            "parallel_edits / three_way",
+            "graph schema"
           ]
         }
       ]
@@ -4333,7 +5015,9 @@
               "乔木",
               "草坪",
               "种植",
-              "标注"
+              "标注",
+              "灌木",
+              "树组"
             ],
             [
               "识图校审",
@@ -4341,7 +5025,17 @@
               "又和已有",
               "挪开后又撞",
               "联合选位",
-              "调位规划"
+              "调位规划",
+              "挪动后",
+              "碰撞",
+              "避让",
+              "规避",
+              "穿字",
+              "引线压",
+              "压文字",
+              "互压",
+              "压到",
+              "撞上"
             ]
           ],
           "source": "@skills/cad-check-review/references/joint-annotation-layout.md",
@@ -4398,7 +5092,9 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/joint-annotation-layout.md",
-          "paragraph": "用户明确要求字底贴线时，"
+          "paragraph": "用户明确要求字底贴线时，",
+          "condition": "现行人工判定，专业程序待补。现行做法与检查：按真实本梯段确认上下、级数和箭向。沿实际箭杆量基线垂距和足够承托长，检查文字同侧、避开箭尖且属于本梯段。用同版实印核真实字底。适用范围与待补：待补可辨本梯段的箭杆字底实印测量器。包围框相交不能替代。",
+          "coverage": "manual"
         }
       ]
     },
@@ -4495,9 +5191,9 @@
           "source": "@skills/cad-check-review/references/t3-composite-annotation.md",
           "paragraph": "- T3 复合标注以",
           "implementation_entries": [
-            "t3_composite_method / --t3-composite",
-            "CAD-FUQING-T3-CONVERSION-C21441AF / HLTEXPLODEBATCH"
-          ]
+            "t3_composite_method / --t3-composite"
+          ],
+          "receiver_requirement": "T3 的厂商组件、宿主构建与工程登记取接收机。先用 --t3-composite execution 确认 registered_modules。"
         }
       ]
     },
@@ -4548,6 +5244,12 @@
       ],
       "implementations": [
         {
+          "path": "@skills/cad-check-review/runtime/cad_components.py",
+          "entry": "discover / doctor / build / export",
+          "verified_scope": "Local offline and relocatable source bundle; configured launcher requires target-machine live acceptance",
+          "maturity": "candidate"
+        },
+        {
           "path": "@skills/cad-check-review/scripts/cad_dispatch_contract.py",
           "entry": "route_object_request / submission_route",
           "verified_scope": "离线规划、入口回放；不启动CAD，不授予生产权限。"
@@ -4555,6 +5257,21 @@
         {
           "path": "@skills/cad-check-review/scripts/cad_dispatch_contract.py",
           "entry": "receipt_fields"
+        },
+        {
+          "path": "@skills/cad-check-review/runtime/cad_runtime/request_io.py",
+          "entry": "execution_evidence",
+          "verified_scope": "只读核对地被正式写入、试验与同版产物，独审单列"
+        },
+        {
+          "path": "@skills/cad-tianzheng-automation/scripts/cad_project_audit.py",
+          "entry": "project-audit --execution",
+          "verified_scope": "只读核对地被正式写入、试验与同版产物，独审单列"
+        },
+        {
+          "entry": "run_private_cad_script.ps1 -Desktop -Script",
+          "path": "@skills/cad-check-review/runtime/run_private_cad_script.ps1",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
         }
       ],
       "scenarios": [
@@ -4609,7 +5326,12 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/cad-review-scope-inputs.md",
-          "paragraph": "私有桌面已绑定 CAD 时"
+          "paragraph": "私有桌面已绑定 CAD 时",
+          "condition": "有实际执行入口。现行做法与检查：沿本会话既有绑定与注册模块生成精确 manifest。使用已验证私有桌面运行器与子脚本 invoke_bound_cad_module.ps1 -Manifest，常规从当前 session 客户端进入。适用范围与待补：核宿主、文档版本、已发状态和同作业 native.json。仅传输返回不等于落图，未知已发先对账。",
+          "implementation_entries": [
+            "run_private_cad_script.ps1 -Desktop -Script"
+          ],
+          "coverage": "execute"
         },
         {
           "id": "project_native_receipt_fields",
@@ -4630,7 +5352,9 @@
           "source": "@skills/cad-check-review/references/cad-review-scope-inputs.md",
           "paragraph": "同版原生读数以既有保存版本",
           "implementation_entries": [
-            "receipt_fields"
+            "receipt_fields",
+            "execution_evidence",
+            "project-audit --execution"
           ],
           "condition": "已有同版原生回执时先成组投影对象字段，只为缺失字段或失效对象触发原生读取。"
         }
@@ -4697,6 +5421,26 @@
           "entry": "--input-dwg --job --run-dir [--prepared] [--reopen]",
           "verified_scope": "原生控制点、轴线引注及桩号承托；后两者沿原写入回执列有限杆、字形、纸面余量及改留。具体原生类和版本见原生母样落图。",
           "maturity": "case_verified_or_local_tested; verify current conditions"
+        },
+        {
+          "entry": "verify_details",
+          "path": "@skills/cad-check-review/scripts/linked_sheet_audit.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
+        },
+        {
+          "entry": "evaluate / check_style_fields",
+          "path": "@skills/cad-check-review/scripts/reference_drafting.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
+        },
+        {
+          "entry": "compare_native_support",
+          "path": "@skills/cad-check-review/scripts/reference_drafting.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
+        },
+        {
+          "entry": "check_linkage",
+          "path": "@skills/cad-check-review/scripts/reference_section_links.py",
+          "verified_scope": "已核现用源码和同条目适用条件。见本做法的现行操作、检查和待补范围。"
         }
       ],
       "scenarios": [
@@ -4720,7 +5464,12 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/drafting-standard.md",
-          "paragraph": "**整理项目标准图时先核构造用途"
+          "paragraph": "**整理项目标准图时先核构造用途",
+          "condition": "程序仅核部分证据。现行做法与检查：按构造用途从认可原视口取完整材料、尺寸与衔接，按真实签署区和可读比例拼专业详图。使用 verify_details 核源指纹、独立来源窗口图名图号及锁定视口数，再按印件核全过程。适用范围与待补：已登记窗口的结构核验不判断语义、真实图内可编辑关系和完整净空。",
+          "implementation_entries": [
+            "verify_details"
+          ],
+          "coverage": "check_partial"
         },
         {
           "id": "standard_sheet_reading_order",
@@ -4739,7 +5488,9 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/drafting-standard.md",
-          "paragraph": "**同系列标准图一般共用一个纸空间布局。**"
+          "paragraph": "**同系列标准图一般共用一个纸空间布局。**",
+          "condition": "现行人工判定，专业程序待补。现行做法与检查：从正式图号按序摆完整图框及同名打印窗口，同排左到右再换行。逐组对尺寸/图名/顺序、签署区及改号后的互引，正式印件为准。适用范围与待补：待补按真实框内分组阅读方向和签署区碰撞的专项检查。",
+          "coverage": "manual"
         },
         {
           "id": "detail_title_print_gap",
@@ -4763,7 +5514,9 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/drafting-standard.md",
-          "paragraph": "**标准图序号和图名的间距按实印字形核。**"
+          "paragraph": "**标准图序号和图名的间距按实印字形核。**",
+          "condition": "现行人工判定，专业程序待补。现行做法与检查：将同幅实印详图圈右外缘至图名首笔画量为纸面净距，排除下划线。同册母样定目标，用原生序号与图名在目标窗原位调整，保存重印含图签复核。适用范围与待补：待补识别真实圈外缘与标题首笔的专项，框线或插点无法替代笔画。",
+          "coverage": "manual"
         },
         {
           "id": "detail_library",
@@ -4784,7 +5537,9 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/drafting-standard.md",
-          "paragraph": "**标准大样按模型空间实物组入库。**"
+          "paragraph": "**标准大样按模型空间实物组入库。**",
+          "condition": "现行人工判定，专业程序待补。现行做法与检查：在认可来源按完整可编辑实物组登记构造、变体、单位、图号、源版本和适用条件，保原生索引、标题、尺寸、材料说明。按同名窗口及比例重开复核后列入当前库。适用范围与待补：待补支持上述源对象、适用条件及原生实物重开取用的专用登记器。",
+          "coverage": "manual"
         },
         {
           "id": "native_merge",
@@ -4805,7 +5560,9 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/drafting-standard.md",
-          "paragraph": "合并含天正对象的图组时"
+          "paragraph": "合并含天正对象的图组时",
+          "condition": "现行人工判定，专业程序待补。现行做法与检查：核原生宿主对各类支持，在工作副本按同组克隆原生实物和样式，保模型/纸空换算。对照同位重开对象、夹点可编辑性、派生字与印件。适用范围与待补：待补跨图全组克隆和原生可编辑性检查。单个控制点克隆不能宣称通用合并。",
+          "coverage": "manual"
         },
         {
           "id": "reference_generation",
@@ -4819,7 +5576,12 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/drafting-standard.md",
-          "paragraph": "**复刻原图先按用途选母样。**"
+          "paragraph": "**复刻原图先按用途选母样。**",
+          "condition": "有部分执行入口。现行做法与检查：先按本项目用途选同角色、实际视口的原生母样，记录纸面样式、真锚与现值。依 evaluate 的 prepare/style 读取绑定的母样给支持角色生成参数，再交已验原生写入。适用范围与待补：程序只支持明列角色与已给证据，不能代选母样、照搬旧工程值或生成任意标准大样。",
+          "implementation_entries": [
+            "evaluate"
+          ],
+          "coverage": "execute_partial"
         },
         {
           "id": "native_annotation_style_inheritance",
@@ -4835,11 +5597,21 @@
               "沿用样式",
               "临时造样",
               "擅自创造样式",
-              "白圈"
+              "白圈",
+              "默认样式",
+              "原生天正",
+              "按母样",
+              "样式不对",
+              "参照原图"
             ]
           ],
           "source": "@skills/cad-check-review/references/drafting-standard.md",
-          "paragraph": "**按原标注样式深化时沿用原生整组。**"
+          "paragraph": "**按原标注样式深化时沿用原生整组。**",
+          "condition": "程序仅核部分证据。现行做法与检查：重开后以同角色母样的整组状态核字体、纸高、字宽、颜色、箭头、字控点和托向。对支持角色使用 evaluate（style）按保存版比已配置字段，真锚与新文字取当前实际。适用范围与待补：只覆盖角色允许字段，实际有效色和文字墨迹未随证据提供时单列待核。重开不等同实印。",
+          "implementation_entries": [
+            "evaluate / check_style_fields"
+          ],
+          "coverage": "check_partial"
         },
         {
           "id": "reference_support_comparison",
@@ -4858,7 +5630,12 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/drafting-standard.md",
-          "paragraph": "**按原图排样要量母样和目标的有限承托。**"
+          "paragraph": "**按原图排样要量母样和目标的有限承托。**",
+          "condition": "程序仅核部分证据。现行做法与检查：给 compare_native_support 输入当前写入同版的 source/before/after 已分类原生读数，按有限托向量两边余量，区分字基、字尾与真锚。用印件实际笔画终核。适用范围与待补：该函数仅桩号与轴线引注等已支持角色，报告 CAD 字形外廓而非印件笔画，不推广到所有双行引出。",
+          "implementation_entries": [
+            "compare_native_support"
+          ],
+          "coverage": "check_partial"
         },
         {
           "id": "reference_removal",
@@ -4871,7 +5648,12 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/drafting-standard.md",
-          "paragraph": "**删除意见按实际图幅验零残留。**"
+          "paragraph": "**删除意见按实际图幅验零残留。**",
+          "condition": "程序核验。现行做法与检查：按目标图号填写删除类别与保护样式，备同版模型、纸空间、块内真实可见清单及对应印件，走 evaluate 的 absence 条件核零残留及留项。适用范围与待补：用途与范围由用户当前意见绑定，不全局删除同名层。图面判据须取得本版观测。",
+          "implementation_entries": [
+            "evaluate"
+          ],
+          "coverage": "check"
         },
         {
           "id": "section_update_dependencies",
@@ -4884,7 +5666,12 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/drafting-standard.md",
-          "paragraph": "**断面改形按真实控制追联动。**"
+          "paragraph": "**断面改形按真实控制追联动。**",
+          "condition": "程序仅核部分证据。现行做法与检查：从本次实际轴线、坡折和护脚建立依赖，按真实测端、坡比、材料箭头、范围与图纸窗口列已变化对象并查同版。用 check_linkage 或 reference_drafting linkage 核支持角色。适用范围与待补：现入口只核已声明依赖，不自动追全原生关系。填充净量、标高角色及数量须另外查。",
+          "implementation_entries": [
+            "check_linkage"
+          ],
+          "coverage": "check_partial"
         },
         {
           "id": "native_reference_write",
@@ -4897,7 +5684,12 @@
             ]
           ],
           "source": "@skills/cad-check-review/references/drafting-standard.md",
-          "paragraph": "3. 运行 [原生写入器]"
+          "paragraph": "3. 运行 [原生写入器]",
+          "condition": "有部分执行入口。现行做法与检查：已有绑定作业才走 cad_reference_write.py --input-dwg 保存稿 --job 作业 --run-dir 新目录，已准备作业用 --prepared，按合同独立重开用 --reopen。按提交、写存、同版重开和技术结论留证。适用范围与待补：已验写入只限现有控制点、轴线引注、桩号承托等合同角色，其他专业对象须当前有据适配。",
+          "implementation_entries": [
+            "--input-dwg --job --run-dir [--prepared] [--reopen]"
+          ],
+          "coverage": "execute_partial"
         }
       ]
     },
@@ -5146,9 +5938,9 @@
           "source": "@skills/cad-terrain-reference/SKILL.md",
           "paragraph": "地形网格和设计标高先按真实来源取值。",
           "implementation_entries": [
-            "read_terrain_grid",
-            "apply_terrain_layers"
-          ]
+            "read_terrain_grid"
+          ],
+          "receiver_requirement": "随包可识别地形。自动归层专用写入器需本机登记。仅变更已支持的根对象层可用 session describe entity_display 核验参数。"
         }
       ]
     }
@@ -5280,5 +6072,212 @@
       ]
     }
   ],
-  "dependency_note": "Reuse valid accepted inputs, do not redo phases; project-specific stage priorities and real local dependencies override this schematic sequence. 移机版保留通用方法和可搬源码。实物母样、项目原生组件和历史图证按本机工程取得。"
+  "dependency_note": "Reuse valid accepted inputs, do not redo phases; project-specific stage priorities and real local dependencies override this schematic sequence. 移机版保留通用方法和可搬源码。实物母样、项目原生组件和历史图证按本机工程取得。",
+  "operational_routes": {
+    "tree": {
+      "family": "plant",
+      "practice": "plant",
+      "key": "tree/tree_whole_population_and_end_join",
+      "match": [
+        [
+          "乔木",
+          "树组",
+          "合注",
+          "无患子",
+          "串树线",
+          "串线",
+          "引线折角",
+          "单株",
+          "计数线",
+          "跨路合注",
+          "跨园路"
+        ],
+        [
+          "联排",
+          "角",
+          "检查",
+          "改",
+          "组",
+          "邻",
+          "分",
+          "注",
+          "交叉",
+          "串",
+          "引线",
+          "排版",
+          "跨路",
+          "路边",
+          "隔着",
+          "换侧",
+          "朝右",
+          "往右"
+        ]
+      ],
+      "before": "planting groups 全树心.json",
+      "after": "planting turns 全组.json --dwg 保存副本.dwg",
+      "rule": "同种同规格相邻只隔一条园路，计数线可以跨路合注。引出和正文另排，路边拥挤先试反向横托，保字向。全体树心找漏组。核实连续后可用 planting regroup 生成局部参数。每次改折点、正文或托线都走 planting write，组端及每折至少90°。重开全组与地被同显联查。 已有对象对应返修用 repair-existing，不重画、不临时编译。适用范围与字段见 cad-tianzheng-automation/references/existing-repair.md。",
+      "code": [
+        [
+          "cad-tree-group-annotation/scripts/tree_adjacency.py",
+          "adjacency"
+        ],
+        [
+          "cad-tree-group-annotation/scripts/regroup_native.py",
+          "project_group_updates"
+        ],
+        [
+          "cad-tree-group-annotation/scripts/tree_turns.py",
+          "turn_check / scene_audit"
+        ],
+        [
+          "cad-tianzheng-automation/scripts/repair_existing.py",
+          "execute"
+        ],
+        [
+          "cad-dimension-annotation/scripts/grid_runtime/ExistingRepair.cs",
+          "CADREPAIRWRITE"
+        ],
+        [
+          "cad-tree-group-annotation/scripts/old_tree_repair.py",
+          "plan_trees"
+        ],
+        [
+          "cad-tree-group-annotation/scripts/tree_count_links.py",
+          "one_path / join_path"
+        ]
+      ],
+      "repair": "repair-existing --job 返修.json --out 新目录",
+      "repair_when": [
+        "锐角",
+        "折角",
+        "承托",
+        "组端",
+        "挪字",
+        "引线太尖",
+        "引线过尖",
+        "引线角度",
+        "旧引线",
+        "横托碰",
+        "跨路",
+        "跨园路",
+        "计数线",
+        "往右",
+        "向右",
+        "朝右",
+        "换侧",
+        "右折",
+        "左折"
+      ]
+    },
+    "shelf": {
+      "family": "plant",
+      "practice": "plant",
+      "key": "groundcover/groundcover_area_coverage",
+      "match": [
+        [
+          "地被",
+          "灌草",
+          "品名",
+          "横托",
+          "面积引出",
+          "草坪",
+          "双行引出"
+        ],
+        [
+          "线上",
+          "换侧",
+          "横托",
+          "右托",
+          "左托",
+          "承托",
+          "引出",
+          "偏出",
+          "飞出",
+          "压字",
+          "面积标注"
+        ]
+      ],
+      "before": "planting write 作业.json",
+      "after": "planting saved 作业.json --readback 重开.json --dwg 保存副本.dwg",
+      "rule": "用 cad.py doctor 首页 native_shelf_registered 查本机登记，历史报告只说明当时状态。按本批已绑定会话走 session submit groundcover_create 或 groundcover_update。五夹点双行按托向选择同侧母样，side_template 绑定方向。核实品名、面积和上标全部笔画在横托内，锚点、角度、两行和实印分开验。 原号 status 看 execution 字段，校审结论单列。",
+      "code": [
+        [
+          "cad-tree-group-annotation/scripts/tree_turns.py",
+          "dual_shelf"
+        ],
+        [
+          "cad-check-review/runtime/NativeGroundcoverCreateV1.cs",
+          "PlaceDual / VerifyShelf"
+        ],
+        [
+          "cad-check-review/runtime/cad_runtime/request_io.py",
+          "execution_evidence"
+        ]
+      ]
+    },
+    "ticks": {
+      "family": "dimensions",
+      "practice": "continuous",
+      "key": "dimension/width_angle_same_sheet",
+      "match": [
+        [
+          "角尺",
+          "角度尺寸",
+          "角度标注",
+          "圆心角",
+          "弧端",
+          "斜杠块",
+          "端划",
+          "ArchTick",
+          "角标",
+          "角尺断口"
+        ],
+        [
+          "断",
+          "缝",
+          "脱",
+          "端划",
+          "斜杠",
+          "接头",
+          "退让",
+          "ArchTick",
+          "没接上",
+          "未接",
+          "不接",
+          "接不上"
+        ]
+      ],
+      "before": "dimension-repair 重开.json --tick-contact",
+      "after": "dimension-repair 本版重开.json --tick-contact",
+      "rule": "识别母样实形，测两端弧与各自斜划中心。历史无部件待核。字高、尾零、沿线字位、同轴接缝及实印分别保留证据。 已有对象对应返修用 repair-existing，不重画、不临时编译。适用范围与字段见 cad-tianzheng-automation/references/existing-repair.md。",
+      "code": [
+        [
+          "cad-dimension-annotation/scripts/dimension_tick_contact.py",
+          "measure / audit"
+        ],
+        [
+          "cad-dimension-annotation/scripts/grid_runtime/GridNative.cs",
+          "InspectTips / BindTicks"
+        ],
+        [
+          "cad-tianzheng-automation/scripts/repair_existing.py",
+          "execute"
+        ],
+        [
+          "cad-dimension-annotation/scripts/grid_runtime/ExistingRepair.cs",
+          "CADREPAIRWRITE"
+        ]
+      ],
+      "repair": "repair-existing --job 返修.json --out 新目录",
+      "repair_when": [
+        "端划",
+        "斜杠",
+        "弧端",
+        "断口",
+        "没接上",
+        "接不住",
+        "ArchTick"
+      ]
+    }
+  }
 }

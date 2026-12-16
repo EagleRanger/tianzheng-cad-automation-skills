@@ -1,0 +1,16 @@
+{
+  "acad": "C:/CAD/REPLACE_ME/acad.exe",
+  "arx": "C:/CAD/REPLACE_ME/ARX",
+  "profile": "REPLACE_ME",
+  "modules": [
+    "tch_kernal.arx",
+    "tch_PipeBase.arx",
+    "tch_utility.arx",
+    "tch_pipewire.arx",
+    "tch_initstart.arx",
+    "tch_common.arx",
+    "tch3_kernal.arx"
+  ],
+  "plot_command": "CADSKILLPLOT",
+  "plot_layouts": {}
+}
