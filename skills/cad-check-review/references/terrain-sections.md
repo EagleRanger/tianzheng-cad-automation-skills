@@ -1,5 +1,9 @@
 # 现状地形断面
 
+
+<!-- NATIVE-SECTION-20261216 -->
+已绑定完整设计断面，用 [原生生成与复核](<section-generation.md>) 调用 section-generate。
+
 适用于按测绘底图和指定剖位绘制河道、塘区或岸坡的现状断面。先认清本项目要交的剖号、图种和采用的成熟样图。方案措施或构造只在任务明确且有同址依据时表达。
 
 <a id="design-section-steps"></a>

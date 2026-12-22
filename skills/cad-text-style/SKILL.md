@@ -3,6 +3,8 @@ name: cad-text-style
 description: 统一和核对CAD施工图文字、字体、字高、天正原生文字及图名图签，区分模型字高、视口纸面字高和缩印观感。不用于改设计数值或用散件替代原生标注。
 ---
 
+**天正原生号圈**按[原尺寸与原生默认](<../cad-check-review/references/section-index.md#原尺寸与原生默认>)分角色。新图优先使用同类天正原生样式，承接页详图编号直径 14 mm、圈线宽 0.50 mm，图名编号直径 12 mm，平面索引直径 10 mm。圈内字随原生适配。按同页阅读顺序重编时以图样身份联动全部指针，保留构造名称内的数字、原剖号及落点。
+
 
 实际CAD执行及施工图绘制/校审共用[执行优化 V3](<../cad-check-review/references/construction-drawing-workflow.md#lean-cad-execution-v3>)；首次接入或版本变化读该节，未变直接复用，项目只留差异。
 
@@ -12,6 +14,8 @@ description: 统一和核对CAD施工图文字、字体、字高、天正原生�
 
 <!-- VIEWPORT-TEXT-20261216 -->
 **视口所有标注**按纸面 4.0 mm 布置，紧凑时最低 3.5 mm。普通正文低于下限时重排。天正原生索引以 Height 3.5 为基准，圈内文字由天正自动适配，保留整圈和比例，不按小字放大。生成和返修均按真实视口和出图倍率换算，含底图及叠在图窗的纸空间引出。保存重开后用 [cad.py viewport-text](<../cad-tianzheng-automation/references/river-viewport.md>) 逐窗查显示子件，偏小或未核不通过全图字高。
+
+**涉河平面**按[河名与流向规范](<../cad-tianzheng-automation/references/river-viewport.md>)逐窗核对。河名用天正 `_TCH_DIM`（SIMPLEX / GBCBIG），纸面 4.0 mm。普通正文的 3.5 mm 紧凑值不套给河名。对照重开属性和同版实印，检查实际字体及逐字笔画，缺字样不以宋体替代。
 
 
 按项目正式合格样例和最新手改确定目标，先读`../cad-check-review/references/construction-drawing-workflow.md`。文字内容、样式、空间/视口、符号关系分别核，不按同层/同字高全局替换。

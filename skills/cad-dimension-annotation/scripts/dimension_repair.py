@@ -444,12 +444,18 @@ def main():
             if not args.dwg_sha or fingerprint(data)!=args.dwg_sha.lower() or fingerprint(data)!=fingerprint(proof):
                 raise ValueError("普查、实印与保存版指纹不一致")
             try:
+                # The standalone paper check uses the same geometry runtime as grid-dimensions.
+                sys.path.insert(0,str(Path(__file__).resolve().parent/'grid_runtime'/'deps'))
                 from dimension_line_support import screen
                 result=screen(data, proof, args.paper_lines.parent, [] if args.handle==["*"] else args.handle or [],
                               spacing=json.loads(args.spacing_reference.read_bytes()) if args.spacing_reference else None)
             except (ImportError, RuntimeError, ArithmeticError, AttributeError) as exc:
                 raise ValueError("字下线实印需要补核："+str(exc)) from exc
             result["drawing_sha256"]=fingerprint(data)
+            if args.handle and args.handle!=['*'] and result.get('affected_contacts'):
+                from isolated_angle_layout import suggest
+                proposal=suggest(data,proof,args.paper_lines.parent,result,{h.upper() for h in args.handle})
+                if proposal:result['isolated_angle_repair']=proposal
             if network is not None:result["road_ends"]=network
             if args.axis_length_factor is not None:
                 from dimension_coverage import audit_axis_marks

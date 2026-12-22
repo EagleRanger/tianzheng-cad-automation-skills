@@ -139,6 +139,23 @@ def inspect_unit(unit, version):
         return dict(base,state='conflict',reason='先处理用户原话、对象或管理转述的冲突')
     if base.get('review_basis',{}).get('status')=='UNVERIFIED':
         base['evidence_needed']=True
+    if unit.get('sheet_preflight') is not None:
+        # Never inherit the writer's verdict. Re-run against a separately read,
+        # same-version window inventory and keep the original page/ink review.
+        try:
+            source=unit["sheet_preflight"]
+            if isinstance(source,str):
+                source=_read(_local(source))
+            if source.get('sha256')!=version or source.get('stage')!='reopen':
+                raise ValueError("布图证据必须绑定本版独立重开记录")
+            spec=importlib.util.spec_from_file_location("cad_sheet_preflight",Path(__file__).with_name("cad_sheet_preflight.py"))
+            preflight=importlib.util.module_from_spec(spec);spec.loader.exec_module(preflight)
+            report=preflight.audit(source,wanted)
+            base['sheet_coverage']={k:v for k,v in report.items() if k!="objects"}
+            if report['issues'] or report['pending']:
+                base['evidence_needed']=True
+        except (ValueError,TypeError,KeyError,OSError,IndexError,AttributeError) as exc:
+            return dict(base,state='unverified',reason=str(exc)[:170])
     if not unit.get('plot_receipts'):return dict(base,state='unverified',reason='未附实印回执')
     try:
         if _sha(_local(unit['dwg']))!=version:raise ValueError("DWG 与本轮版本不符")

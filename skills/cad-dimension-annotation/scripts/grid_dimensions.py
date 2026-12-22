@@ -28,7 +28,77 @@ def orphan_guides(report):
             if q.get('trial') and q.get('opposite_sides')]
 
 
-def verify(data,folder,plan,prior,level):
+def blocked_return(plan, report, row, anchors):
+    """A reversal stays a visual review item if BOTH return slots hit actual geometry.
+    Use only the re-opened sheet, never a prediction from the placer.
+    """
+    if (report.get('line_status')!='LINE_SCREEN_CLEAR' or report.get('pending') or
+            report.get('affected_contacts') or report.get('missing_complete_view')):
+        return None
+    import numpy as np
+    from grid_plan import rect, left
+    from shapely.geometry import LineString
+    code=row['sheet'];h=row['handle']
+    ink=report.get('ink_review',{}).get(code,{})
+    handles=set(ink.get('text_handles',[]))
+    views=[v for v,p in zip(plan.data['view'],plan.data['plots']) if p['code']==code]
+    if len(views)!=1 or not views[0].get('On') or ink.get('needs_ink'):return None
+    frozen=set(views[0]['frozen'])
+    on_sheet={o["h"] for o in plan.data["model"] if o.get("Layer") not in frozen and o.get('Visible',True)
+              and o.get('IsPlottable',True) and not o.get('IsOff') and not o.get('IsFrozen')}
+    visible={obj['h']:obj for obj in plan.active if obj['h'] in handles}
+    if h not in visible or not anchors.get(h,{}).get('inside'):return None
+    obj=visible[h]; a=obj.get('angle')
+    if not a or not a.get("tickProof",{}).get("measured") or len(obj.get('tt',[]))!=1:return None
+    proposals=[p['trial'] for p in report['guide_joints'][code]['review']
+               if p.get('trial',{}).get('handle')==h]
+    if len(proposals)!=1:return None
+    trial=proposals[0]
+    if abs(abs(trial['signed_offset_mm'])-abs(row['signed_offset_mm'][1]))>1e-4:return None
+    dest=plan.xy(trial['guide_xy'])
+    center=plan.xy(a['center']);current=plan.xy(a['text'])
+    radial=dest-center
+    if np.linalg.norm(radial)<1e-5:return None
+    radial=radial/np.linalg.norm(radial)
+    rx=np.linalg.norm(plan.xy(a['arc'])-center)
+    offset=abs(np.linalg.norm(current-center)-rx)
+    text=obj['tt'][0]
+    height=text['height']*plan.mm
+    if not (.7*height<=offset<=1.7*height):return None
+    x,y,X,Y=text['b']
+    c,s=abs(math.cos(text['Rotation'])),abs(math.sin(text['Rotation']))
+    width=((X-x)*c+(Y-y)*s)*plan.mm-2*height*c*s
+    if not (height<width<12*height):return None
+    direction=left(radial)
+    obstacles=[]
+    for edge in plan.edges:
+        if edge.src not in on_sheet:continue
+        obstacles.append((edge.src,'road',edge.path()))
+    for other,j in visible.items():
+        if other==h or not j.get('angle') or not anchors.get(other,{}).get('inside'):continue
+        g=j['angle']
+        if not g.get('tickProof',{}).get('measured'):continue
+        o=plan.xy(g['center']);u=plan.xy(g['first'])-o;v=plan.xy(g['last'])-o
+        sweep=math.atan2(u[0]*v[1]-u[1]*v[0],float(u@v))
+        r=np.linalg.norm(plan.xy(g['arc'])-o)
+        if r<=0 or abs(sweep)<1e-7:continue
+        t=np.linspace(0,sweep,max(3,math.ceil(abs(sweep)*math.sqrt(r/.008))+1))+math.atan2(u[1],u[0])
+        obstacles.append((other,'dimension_arc',LineString(o+r*np.column_stack((np.cos(t),np.sin(t))))))
+    collisions=[]
+    for sign in (-1,1):
+        body=rect(dest+sign*offset*radial,direction,width,height)
+        hits=[dict(handle=k,role=kind,inside_mm=round(line.intersection(body).length,4))
+              for k,kind,line in obstacles if line.intersection(body).length>.10]
+        if not hits or not plan.fits(body):return None
+        collisions.append(dict(slot=sign,hits=hits))
+    old=rect(current,direction,width,height)
+    if not plan.fits(old):return None
+    if any(old.intersection(line).length>.10 for _,_,line in obstacles):return None
+    if not any(v['role']=='dimension_arc' for c in collisions for v in c['hits']):return None
+    return dict(**row,alternatives=collisions,reason='同距回原侧的两个字位均与同幅实线相交，保留单件换侧并交实印复核',visual_acceptance=False)
+
+
+def verify(data,folder,plan,prior,level,*,drawing=None):
     proof=load(folder/'proof.json')
     if proof["sha256"]!=data["sha256"] or not proof["status"].startswith("PLOTTED"):
         raise ValueError('异版或未出图')
@@ -54,7 +124,14 @@ def verify(data,folder,plan,prior,level):
     bound={r['src'] for r in prior[0]['rows'] if r['kind']=='width'}
     if plan.width_pending or set(plan.widths)!=bound:problems.append('width_coverage')
     from width_ink import width_ink
-    width_rows=width_ink(data,proof,plan.H)
+    legacy=not any(w['tlinear'].get('childHeight') for w in widths)
+    measured=plan.dimension_reference['paper'] if legacy else plan.H
+    width_rows=width_ink(data,proof,measured)
+    for row in width_rows:
+        if row['H']<plan.H-1e-5:
+            problems.append(row['handle']+' below current paper height')
+        if row.get('height_source')=='legacy_donor' and not legacy:
+            problems.append(row['handle']+' missing current native height')
     for w in width_rows:
         if w['pass_check']:
             plan.measured_widths.setdefault(w['handle'],[]).append(w['advance_mm'])
@@ -99,9 +176,26 @@ def verify(data,folder,plan,prior,level):
     conflicts=plan.coordinate_conflicts([(x['h'],x['g']) for x in coords if len(x['g'])==3]) if level>=3 else []
     if tips.get('missing'):problems.extend(h+' missing_end_mark' for h in tips['missing'])
     if conflicts:problems.extend(x['key']+' '+x['kind'] for x in conflicts)
-    reversals=orphan_guides(report)
+    reversals=[];blocked=[]
+    for row in orphan_guides(report):
+        review=blocked_return(plan,report,row,anchors)
+        if review is None:reversals.append(row)
+        else:blocked.append(review)
     routes=plan.radius_routes(prior[1]['rows']) if level>=2 else []
-    all_checks=dict(radius_routes=routes,isolated_reversals=reversals,coordinate_tips=tips,leader_conflicts=conflicts,coordinate_crossings=getattr(plan,"coordinate_crossings",[]),coverage=coverage,paper=report,native=check,geometry_issues=problems,stage=level,angle_binding=anchors,tick_contact=tips_report,width_ink=width_rows)
+    all_checks=dict(radius_routes=routes,isolated_reversals=reversals,blocked_return_review=blocked,coordinate_tips=tips,leader_conflicts=conflicts,coordinate_crossings=getattr(plan,"coordinate_crossings",[]),coverage=coverage,paper=report,native=check,geometry_issues=problems,stage=level,angle_binding=anchors,tick_contact=tips_report,width_ink=width_rows)
+    if report.get('affected_contacts'):
+        # Offer local recovery without clearing, accepting, or replaying a failed stage.
+        from isolated_angle_layout import suggest
+        report['drawing_sha256']=data['sha256']
+        recovery=suggest(data,proof,folder,report)
+        if recovery:
+            all_checks['isolated_angle_repair']=recovery
+            if drawing and recovery['commands'] and (folder/'references.json').is_file():
+                from isolated_angle_layout import repair_job
+                job=repair_job(data,proof,folder,report,recovery,drawing,plan.options['area'])
+                if job:
+                    write(folder/'isolated-angle-job.json',job)
+                    recovery['job']=str(folder/'isolated-angle-job.json')
     write(folder/'checks.json',all_checks)
     reasons=dict(isolated_reversals=reversals,missing=misses,duplicate=coverage['ambiguous'],stale=coverage['other_scope_or_stale'],
         contacts=report['affected_contacts'],crossed=report['text_across_source'],missing_ink=report['missing_text_ink'],
@@ -113,7 +207,7 @@ STEPS=('continuous','radii','coordinates','verify')
 
 def runtime_manifest():
     """Resolve the grid execution chain, independent of unrelated installed commands."""
-    import continuous_height_bands
+    import continuous_height_bands, isolated_angle_layout
     import width_ink  # also loads road_ink_screen before the first checkpoint
     continuous_height_bands.rules()
     index=HERE.parents[1]/'cad-check-review'/'references'/'cad-method-index.json'
@@ -123,7 +217,7 @@ def runtime_manifest():
     # Include transitive helpers, even if the interpreter imported them before this job.
     names=(
         'grid_host','private_cad','grid_windows','grid_plan','grid_projection','width_ink',
-        'continuous_height_bands','road_chain_layout','radius_text_spacing',
+        'continuous_height_bands','road_chain_layout','radius_text_spacing','isolated_angle_layout','layout_policy',
         'dimension_coverage','dimension_line_support','dimension_repair',
         'native_annotation_execution','annotation_clearance','local_dimension_layout',
         'fit_source_edges','round_native_road_joins','road_endpoint_contacts','road_ink_screen',
@@ -187,6 +281,7 @@ def saved_prefix(folder,index,area,expected,geometry):
 def host_summary(job,result):
     rows=[]
     planned=[f'{i:02d}_{name}' for i,name in enumerate(STEPS) if i>=result['reused']]
+    if result.get("status")=="NATIVE_FIRST_CHECK_ONLY":planned=["00_continuous","01_native_check"]
     folders=sorted({p.parent for pattern in ('*/started.json','*/host.json') for p in job.glob(pattern)})
     for folder in folders:
         row=dict(stage=folder.name,exited=None,foreground_seen=None)
@@ -241,7 +336,7 @@ def execute(args):
             if signature!=geometry[0]:raise ValueError('出图窗或底板几何变化')
             plan=Plan(data,opts)
             if number:
-                issues=verify(data,folder,plan,prior,number)
+                issues=verify(data,folder,plan,prior,number,drawing=current)
                 if issues:
                     write(folder/'issues.json',issues)
                     raise ValueError('本步未过，保留同版证据，不自动叠加下游标注 '+str({k:len(v) for k,v in issues.items()}))
@@ -254,6 +349,7 @@ def execute(args):
             write(folder/'scope.json',dict(role=name,source=data['sha256'],soft_ranges=plan.soft_ranges,widths=plan.widths,dimension_reference=plan.dimension_reference,
                                           radius_trials=getattr(plan,'radius_trials',[]),radius_pairs=getattr(plan,'radius_pairs',[]),
                                           detail_scopes=getattr(plan,'detail_scopes',[]),
+                                          arc_reading=getattr(plan,'arc_reading',[]),
                                           band_repairs=getattr(plan,'band_repairs',[]),road_controls_only=opts['road_controls_only'],
                                           retained=getattr(plan,'retained',[]),targets=len(marks),deferred=getattr(plan,'deferred',[]),
                                           unresolved=getattr(plan,'unresolved',[])))
@@ -353,17 +449,57 @@ def execute(args):
                 commit(folder,i,receipt)
                 tally.append(dict(step=name,count=len(receipt["rows"]),sha256=receipt["sha256"],seconds=round(time.monotonic()-stamp,2)))
                 print(name,len(receipt["rows"]),flush=True)
+                if i==0 and getattr(args,'first_native_only',False):
+                    # Explicit diagnostic. No plotting, downstream generation or approval.
+                    check=job/'01_native_check'
+                    data=run_stage(current,check,args.area,plot=False,references=refs)
+                    if sha(src)!=key or data['sha256']!=sha(current) or data['sha256']!=receipt['sha256']:
+                        raise ValueError('独立重开版本变化')
+                    if any(data[k]!=v for k,v in geometry[0].items()):
+                        raise ValueError('重开后窗或设计几何不符')
+                    planned={m['key']:m for m in load(folder/'job.json')['marks']}
+                    actual={a['h']:a for a in data['annotations']}
+                    errors=[]
+                    if len(receipt['rows'])!=len(planned) or len({r['new_handle'] for r in receipt['rows']})!=len(planned):
+                        raise ValueError('尺寸写入数量或对象身份不符')
+                    for rec in receipt['rows']:
+                        obj=actual[rec['new_handle']]
+                        mark=planned[rec['key']]
+                        points=obj['g'][2:4] if rec['kind']=='width' else obj['g'][:2]
+                        orders=[('a','b'),('b','a')] if rec['kind']=='width' else [('a','b')]
+                        if len(points)!=2 or not any(all(math.dist(pt[:2],mark[which][:2])<=1e-5 for pt,which in zip(points,order)) for order in orders):
+                            errors.append((rec['key'],'endpoints'))
+                        if rec['kind']=='width':
+                            if not obj.get('tlinear'):errors.append((rec['key'],'native width'));continue
+                            txt,scale=obj['tlinear']['childHeight']
+                            h=txt*scale
+                            if abs(h-rec['widthEvidence']['effectiveHeight'])>1e-5:errors.append((rec['key'],'reopened child'))
+                        else:
+                            if not obj.get('tt'):errors.append((rec['key'],'no text'));continue
+                            t=obj['tt'][0];h=t['height']
+                            if rec['kind']=='angle' and t['s']!=f"{math.degrees(mark['expected']):.2f}°":
+                                errors.append((rec['key'],'angle text'))
+                            if math.dist(obj['g'][4][:2],mark['text'][:2])>1e-5:
+                                errors.append((rec['key'],'text control'))
+                        if abs(h/mark['scale']-mark['paperHeight'])>.0001:errors.append((rec['key'],'height'))
+                    write(check/'native_checks.json',dict(sha256=data['sha256'],checked=len(planned),errors=errors,
+                           width_height_source='independent native child on reopen',plots=0,formal_pass=False))
+                    if errors:raise ValueError('原生尺寸复核 '+str(errors[:5]))
+                    result.update(status='NATIVE_FIRST_CHECK_ONLY',initial_copy=str(current),checked=len(planned),
+                                  source_preserved=True,print_verified=False)
+                    break
             else:
                 data=run_stage(current,folder,args.area,plot=True,references=refs)
                 if data['sha256']!=prior[-1]['sha256']:raise ValueError('终版与坐标保存点不同版')
                 if any(geometry[0][k]!=data[k] for k in geometry[0]):raise ValueError('终版几何与原始读取不符')
-                issues=verify(data,folder,Plan(data,opts),prior,i)
+                issues=verify(data,folder,Plan(data,opts),prior,i,drawing=current)
                 tally.append(dict(step=name,seconds=round(time.monotonic()-stamp,2)))
                 if issues:
                     write(folder/'issues.json',issues)
                     raise ValueError('终版仍有问题 '+str({k:len(v) for k,v in issues.items()}))
                 report=load(folder/'checks.json')
                 result['review']=dict(alignment=report['paper']['unique_review_joints'],
+                     arc_reading_review=report['paper'].get('arc_reading_review',[]),
                      text_boxes=report['native']['pairs'],width_checks=[x['handle'] for x in report['width_ink']if not x['pass_check']])
                 result['required']=report['coverage']['required']
                 result['midpoints']=sum(a['at_midpoint'] for a in report['angle_binding'].values())
@@ -372,7 +508,8 @@ def execute(args):
                 result['review']['near_extensions']=[row for row in report['radius_routes'] if row.get('near_extension')]
                 result['review']['cross_road_rods']=[row for row in report['radius_routes'] if row['other_axes']]
                 result['review']['radius_pairs']=load(Path(checkpoint['prefix'][1]['folder'])/'scope.json').get('radius_pairs',[])
-                for k in ('detail_scopes','band_repairs'):
+                result['review']['blocked_return_review']=load(folder/'checks.json').get('blocked_return_review',[])
+                for k in ('detail_scopes','band_repairs','arc_reading'):
                     result['review'][k]=first_scope.get(k,[])
                 import fitz
                 with fitz.open() as dest:
@@ -415,8 +552,50 @@ def execute(args):
     if result.get('references'):brief['reference_check']=dict(count=result['references']['count'],receipt=result['references']['receipt'])
     brief.update(reused=result['reused'],host_starts=result['host_starts'],detail=str(job/'result.json'))
     print(json.dumps(brief,ensure_ascii=False))
+    if result['status']=='NATIVE_FIRST_CHECK_ONLY':return 0 if result['host_status']=='OK' else 3
     if result['status']=='HOST_CHECK_REQUIRED':return 3
     return 0 if result['status']=='READY_FOR_VISUAL_REVIEW' else 2
+
+def review_first(args):
+    """Isolated ink check on an already saved, version-bound first pass, never a release."""
+    job=args.review_first.resolve(strict=True)
+    receipt=load(job/'result.json')
+    original=args.drawing.resolve(strict=True)
+    if receipt['status']!='NATIVE_FIRST_CHECK_ONLY' or receipt['host_status']!='OK' or sha(original)!=receipt['source_sha256']:
+        raise ValueError('第一轮回执未通过或输入版本不符')
+    root=job/'00_continuous'
+    prior=load(root/'write.json')
+    src=root/'saved.dwg'
+    proof=load(job/'01_native_check/native_checks.json')
+    key=sha(src)
+    if (key!=prior['sha256'] or key!=proof['sha256'] or proof['errors'] or
+        prior['input']!=receipt['source_sha256'] or load(job/'checkpoint.json')['area']!=args.area):
+        raise ValueError('首轮关联、图位或核验凭据变化')
+    opts=load(BIN/'policy.json')
+    opts.update(area=args.area,source_sha256=receipt['source_sha256'])
+    from radius_text_spacing import project_reference
+    spec=project_reference(original.parent)
+    if spec:opts['spacing']=spec
+    refs=grid_references.Dependencies(original,receipt['source_sha256'],args.references)
+    refs.confirm()
+    if load(job/'references.json').get('relative_dependencies')!=refs.record().get('relative_dependencies'):
+        raise ValueError('原参照清单不符')
+    out=args.out.resolve()
+    out.mkdir(parents=True,exist_ok=False)
+    folder=out/'screen'
+    data=run_stage(src,folder,args.area,plot=True,references=refs)
+    if key!=sha(src) or data['sha256']!=key or sha(original)!=receipt['source_sha256']:
+        raise ValueError('输入变动')
+    host=load(folder/'host.json')['result']
+    checked=verify(data,folder,Plan(data,opts),[prior],1,drawing=src)
+    errors={k:len(v) for k,v in checked.items()}
+    healthy=host['exited'] and not host['exit_code'] and not host['timed_out'] and not host['private_cad_observed_foreground']
+    result=dict(status='REVIEW_REQUIRED' if errors or not healthy else 'FIRST_INK_CHECKED',
+                saved=key,host_ok=healthy,issues=errors,visual_acceptance=False,production_write=False)
+    write(out/'result.json',result)
+    print(json.dumps(result,ensure_ascii=False))
+    return 2 if errors or not healthy else 0
+
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
@@ -427,10 +606,14 @@ def main():
     p.add_argument('--references',type=Path,help='可选，同一原图指纹及已核 relative_dependencies 文件清单')
     group=p.add_mutually_exclusive_group()
     group.add_argument('--check-references',action='store_true',help='仅隔离复制原图与相对参照并核实，无宿主')
+    group.add_argument('--first-native-only',action='store_true',help='隔离副本核首轮尺寸保存和重开，不出印，不自动生成后续半径和坐标')
     group.add_argument('--scan-only',action='store_true',help='只在独立后台隔离读原生命名图窗，不生成标注或交付图')
     group.add_argument('--resume',type=Path,help='从同版 grid-run 目录最后一个已校验保存点继续，始终独立重开终检')
     group.add_argument('--resume-radii',type=Path,help='仅原项目同版坐标返修，从已经完成的半径保存点接续')
-    return execute(p.parse_args())
+    group.add_argument('--review-first',type=Path,help='核本版首存副本的临时印迹，不改模型或交付稿')
+    args=p.parse_args()
+    if args.review_first:return review_first(args)
+    return execute(args)
 
 if __name__=='__main__':
     sys.dont_write_bytecode=True

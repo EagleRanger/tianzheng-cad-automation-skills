@@ -12,6 +12,10 @@ description: 核对和调整CAD天正竖向标高、坡向及相关文字符号�
 
 # 天正标高与竖向标注
 
+<!-- NATIVE-SECTION-20261216 -->
+**平面重剖与母样出图。** 已绑定断面用 [section-generate 实际入口](<../cad-check-review/references/section-generation.md>) 关联剖切位置、有限实边、实测地形和设计参数。设计标高、坡脚、墙趾和水位可调整。核保存重开与原图同位实印。
+
+
 <!-- VIEWPORT-TEXT-20261216 -->
 **视口所有标注**按纸面 4.0 mm 布置，紧凑时最低 3.5 mm。普通正文低于下限时重排。天正原生索引以 Height 3.5 为基准，圈内文字由天正自动适配，保留整圈和比例，不按小字放大。生成和返修均按真实视口和出图倍率换算，含底图及叠在图窗的纸空间引出。保存重开后用 [cad.py viewport-text](<../cad-tianzheng-automation/references/river-viewport.md>) 逐窗查显示子件，偏小或未核不通过全图字高。
 

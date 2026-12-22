@@ -14,7 +14,8 @@ public partial class NativeGrid {
  public sealed class RepairScope {
   public string sha;
   public string[] sheets, tick_layers, ticks, protect, labels, retire;
-  public bool read_trees;
+  public bool read_trees, paving_only;
+   public string[][] paving; public string[] plant_views;
  }
  public sealed class ExistingChange {
   public string kind, key, text, chain;
@@ -42,11 +43,70 @@ public partial class NativeGrid {
     first=V(a.XLine1Point),last=V(a.XLine2Point),center=V(a.CenterPoint),arc=V(a.ArcPoint),
     text=V(a.TextPosition),a.TextRotation,a.Measurement,content=t.text,tickProof=TickFact(t)}};
  }
+ // These are the same closed surface handles that the planting solver uses
+ // to keep its text off hardscape. Layer colour or name is not evidence.
+ static string PavingKey(IEnumerable<string> keys) {
+   return string.Join("/",keys.Select(h=>h.ToUpperInvariant()).OrderBy(h=>h,StringComparer.Ordinal));
+ }
+ static List<object> PlantMaterials(Database db,Transaction tx,RepairScope scope,bool apply){
+   var rows=new List<object>();
+   if(scope.paving==null||scope.paving.Length==0)return rows;
+   Need(scope.read_trees&&scope.plant_views!=null&&scope.plant_views.Length==scope.sheets.Length&&
+        scope.plant_views.Distinct(StringComparer.OrdinalIgnoreCase).Count()==scope.plant_views.Length,
+        "Plant viewport mapping is incomplete");
+   var requested=new HashSet<string>(scope.paving.Select(r=>PavingKey(r)));
+   Need(requested.Count==scope.paving.Length&&!requested.Contains(""),"Ambiguous paving loops");
+   var counts=new Dictionary<ObjectId,int>();
+   var found=new Dictionary<string,Hatch>();
+   var model=(BlockTableRecord)tx.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db),OpenMode.ForRead);
+   foreach(ObjectId id in model) {
+     var e=tx.GetObject(id,OpenMode.ForRead) as Entity;
+     if(e==null)continue;
+     if(!counts.ContainsKey(e.LayerId))counts[e.LayerId]=0;
+     counts[e.LayerId]++;
+     var hatch=e as Hatch;
+     if(hatch==null||!hatch.Associative)continue;
+     var links=hatch.GetAssociatedObjectIds().Cast<ObjectId>().Where(k=>!k.IsNull).Select(k=>k.Handle.ToString());
+     var key=PavingKey(links);
+     if(!requested.Contains(key))continue;
+     Need(!found.ContainsKey(key),"Multiple hatch matches for "+key);
+     found.Add(key,hatch);
+   }
+   var layers=new HashSet<ObjectId>();
+   foreach(var kv in found.OrderBy(v=>v.Key)){
+     var h=kv.Value;
+     var layer=(LayerTableRecord)tx.GetObject(h.LayerId,OpenMode.ForRead);
+     bool dedicated=counts[h.LayerId]==found.Values.Count(z=>z.LayerId==h.LayerId);
+     bool visible=h.Visible && !layer.IsOff && !layer.IsFrozen && layer.IsPlottable;
+     rows.Add(new{h=h.Handle.ToString(),key=kv.Key,layer=layer.Name,h.PatternName,h.PatternScale,
+          h.PatternAngle,h.ColorIndex,area=h.Area,dedicated,visible});
+     if(dedicated&&visible)layers.Add(h.LayerId);
+   }
+   if(!apply)return rows;
+   Need(found.Count==requested.Count,"Confirm actual paving hatches before writing");
+   foreach(var key in scope.plant_views) {
+     var vp=At(db,tx,key) as Viewport;
+     Need(vp!=null&&vp.Number!=1&&vp.On&&vp.Width>0&&vp.Height>0,"Inactive planting viewport "+key);
+     var frozen=vp.GetFrozenLayers().Cast<ObjectId>().ToArray();
+     foreach(var h in found.Values) {
+       var layer=(LayerTableRecord)tx.GetObject(h.LayerId,OpenMode.ForRead);
+       Need(h.Visible&&!layer.IsOff&&!layer.IsFrozen&&layer.IsPlottable,"Hidden model hatch "+h.Handle);
+       if(frozen.Contains(h.LayerId))Need(layers.Contains(h.LayerId),"Separate mixed paving layer "+layer.Name);
+     }
+     var edits=frozen.Where(x=>layers.Contains(x)).ToArray();
+     if(edits.Length==0)continue;
+     vp.UpgradeOpen();
+     vp.ThawLayersInViewport(new ObjectIdCollection(edits).GetEnumerator());
+     vp.RecordGraphicsModified(true);
+     Need(!vp.GetFrozenLayers().Cast<ObjectId>().Intersect(edits).Any(),"Paving remained frozen");
+   }
+   return rows;
+ }
  [CommandMethod("CADREPAIRREAD")]
  public void ReadExisting(){
   var db=App.DocumentManager.MdiActiveDocument.Database;
   try{
-   var s=Scope(db);var rows=new List<object>();var refs=new List<object>();var views=new List<object>();
+   var s=Scope(db);var rows=new List<object>();var refs=new List<object>();var views=new List<object>();var paper=new List<object>();List<object> paving=null;
    using(var tx=db.TransactionManager.StartTransaction()){
     foreach(ObjectId id in (BlockTable)tx.GetObject(db.BlockTableId,OpenMode.ForRead)){
      var b=(BlockTableRecord)tx.GetObject(id,OpenMode.ForRead);
@@ -57,11 +117,13 @@ public partial class NativeGrid {
      foreach(ObjectId item in (BlockTableRecord)tx.GetObject(layout.BlockTableRecordId,OpenMode.ForRead)){
       var v=tx.GetObject(item,OpenMode.ForRead) as Viewport;
       if(v==null||v.Number==1||!v.On)continue;
+      paper.Add(new{h=v.Handle.ToString(),pc=V(v.CenterPoint),layout=layout.LayoutName,clip=v.NonRectClipOn,perspective=v.PerspectiveOn});
       views.Add(new{h=v.Handle.ToString(),v.Width,v.Height,v.CustomScale,v.TwistAngle,
          view=v.ViewCenter.ToArray(),target=V(v.ViewTarget),direction=v.ViewDirection.ToArray(),
          frozen=v.GetFrozenLayers().Cast<ObjectId>().Select(k=>((LayerTableRecord)tx.GetObject(k,OpenMode.ForRead)).Name).OrderBy(x=>x).ToArray()});
      }
     }
+    paving=PlantMaterials(db,tx,s,false);
     var model=(BlockTableRecord)tx.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db),OpenMode.ForRead);
     foreach(ObjectId id in model){
      var e=tx.GetObject(id,OpenMode.ForRead) as Entity;if(e==null)continue;
@@ -80,7 +142,7 @@ public partial class NativeGrid {
     }
    }
    File.WriteAllLines(FileAt("proof-select.txt"),s.sheets,System.Text.Encoding.ASCII);
-   Atomic("native.json",new{status="READ",sha256=s.sha,rows,refs,views,plots=s.sheets.Select(x=>new{code=x}).ToArray()});
+   Atomic("native.json",new{status="READ",sha256=s.sha,rows,refs,views,paving,paper,plots=s.sheets.Select(x=>new{code=x}).ToArray()});
   }catch(System.Exception ex){Atomic("native.json",new{status="FAILED",error=ex.Message});}
  }
  static void CheckEditable(Transaction t,Database db,Entity e){
@@ -190,7 +252,11 @@ public partial class NativeGrid {
    Need(job.sha==s.sha&&job.marks.Length>0&&!File.Exists(FileAt("saved.dwg")),"Job mismatch");
    var rows=new List<object>();var touched=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
    using(var t=db.TransactionManager.StartTransaction()){
-    foreach(var mark in job.marks){
+    PlantMaterials(db,t,s,true);
+    if(s.paving_only){
+      Need(s.paving!=null&&s.paving.Length>0&&job.marks.Length==1&&job.marks[0].kind=="plant_paving","Invalid display-only job");
+      rows.Add(new{kind="plant_paving",views=s.plant_views});
+    } else foreach(var mark in job.marks){
      Need(touched.Add(mark.key),"Duplicate root");
      if(mark.kind=="lawn"||mark.kind=="cover"){
       Need(s.read_trees&&s.labels.Contains(mark.key)&&!s.protect.Contains(mark.key),"Not in scope");

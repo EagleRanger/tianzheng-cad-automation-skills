@@ -254,6 +254,82 @@ def group_guide_reviews(joins):
     return sorted(by_joint.values(),key=lambda obj:(obj["source"],obj["vertex"]))
 
 
+def arc_readings(headings):
+    """Orient an ordered tangent run in paper radians, independent of digitisation direction."""
+    # The road tangent, not a label's old rotation, supplies the sign. A run
+    # crossing vertical must not turn a single label upside down relative to
+    # its neighbours. At a real hairpin keep horizontal text legible.
+    dx = math.fsum(math.cos(a) for a in headings)
+    dy = math.fsum(math.sin(a) for a in headings)
+    reverse = (dx if abs(dx) > 1e-9 else dy) < 0
+    result = []
+    for a in headings:
+        r = a + (math.pi if reverse else 0.)
+        if math.cos(r) < -abs(math.sin(r)) - 1e-9:
+            r += math.pi
+        result.append(math.remainder(r, math.tau))
+    return result
+
+
+def arc_text_runs(native, pairs, twist):
+    """Read back actual text sides/rotations. Only consecutive, same-band G1 arcs in one view."""
+    notes = {r['h'].upper(): r for r in native['annotations'] if r.get('angle') and len(r.get('tt') or []) == 1
+             and r.get('h') and r['tt'][0].get('b') and 'Rotation' in r['tt'][0]}
+    lines = {r['h']: r['v'] for r in (native.get('model') or []) if isinstance(r,dict) and r.get('v') and r.get('h')}
+    groups = []
+    for pair in pairs:
+        a, b = pair['handles']
+        if (a not in notes or b not in notes or pair['check_alignment'] or pair['opposite_sides']
+                or pair['source'] not in lines):
+            continue
+        src, i = pair['source'], pair['vertex']
+        if groups and groups[-1][0] == src and groups[-1][1] + len(groups[-1][2]) == i and groups[-1][2][-1] == a:
+            groups[-1][2].append(b)
+        else:
+            groups.append((src, i-1, [a,b]))
+    for src, start, handles in groups:
+        vertices = lines[src]
+        headings = []
+        for i in range(start, start + len(handles)):
+            p, q = vertices[i]['p'], vertices[i+1]['p']
+            headings.append(math.atan2(q[1]-p[1], q[0]-p[0]) + twist)
+        out = []
+        for h, preferred in zip(handles, arc_readings(headings)):
+            g = notes[h]['angle']
+            t = notes[h]['tt'][0]
+            cx, cy = g['center'][:2]
+            x,y,X,Y = t['b']
+            dx,dy = (x+X)*.5-cx,(y+Y)*.5-cy
+            dist = math.hypot(dx,dy)
+            radius = math.dist(g['center'][:2],g['arc'][:2])
+            theta = t['Rotation'] + twist
+            cross = dy*math.cos(preferred-twist) - dx*math.sin(preferred-twist)
+            out.append(dict(handle=h, text=t.get('s'), side=1 if cross*(dist-radius)>0 else -1,
+                            reading=theta, preferred=preferred))
+        yield src,out
+
+
+def arc_text_review(native, pairs, twist, focus=()):
+    """A review note is not authority to displace a neighbour or suppress an actual collision."""
+    findings=[]
+    for src, rows in arc_text_runs(native, pairs, twist):
+        isolated={middle['handle'] for prev,middle,nxt in zip(rows,rows[1:],rows[2:])
+                  if prev['side']==nxt['side']!=middle['side']}
+        for a,b in zip(rows,rows[1:]):
+            if focus and a['handle'] not in focus and b['handle'] not in focus:
+                continue
+            delta=abs(math.remainder(a['reading']-b['reading'], math.tau))
+            # True angular separation of successive measurements may itself
+            # exceed a right angle. Do not classify this as an upside-down word.
+            reverse = delta > math.pi/2 + 1e-5 and math.cos(a['preferred']-b['preferred']) > 1e-5
+            if reverse or a['side'] != b['side']:
+                findings.append(dict(source=src, handles=[a['handle'],b['handle']],
+                                     labels=[a['text'],b['text']], turn_deg=round(math.degrees(delta),3),
+                                     reading_reversal=reverse, different_sides=a['side'] != b['side'],
+                                     isolated_side=[r['handle'] for r in (a,b) if r['handle'] in isolated]))
+    return findings
+
+
 def native_guide_joints(native, visible, scale, *, focus=(), tolerance_mm=.05):
     """Compare ends of dimension bands on contiguous, G1 segments in ONE view.
 

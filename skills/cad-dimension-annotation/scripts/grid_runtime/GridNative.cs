@@ -39,7 +39,7 @@ public partial class NativeGrid {
    linear=y==null?null:(object)new{first=V(y.XLine1Point),last=V(y.XLine2Point),guide=V(y.DimLinePoint),text=V(y.TextPosition),y.Measurement,y.Dimtmove,y.UsingDefaultTextPosition},
    ncoord=rx!="TDbSymbCoord"?null:(object)new{x=Field(e,"XValue"),y=Field(e,"YValue"),scale=Field(e,"Scale")},
    tradius=rx!="TDbRadiusDim"?null:(object)new{text=Field(e,"Text"),scale=Field(e,"Scale")},
-   tlinear=rx!="TDbDimension2"?null:(object)new{text=Field(e,"Text"),scale=Field(e,"Scale"),style=Field(e,"DimStyle")}};
+   tlinear=rx!="TDbDimension2"?null:(object)new{text=Field(e,"Text"),scale=Field(e,"Scale"),style=Field(e,"DimStyle"),childHeight=NativeHeight(e)}};
  }
  // The sheet names, model windows, roots and native templates all come from the current drawing.
  class Sheet {public string code,title,layout;public double[] window;public Viewport viewport;}
@@ -171,7 +171,48 @@ public partial class NativeGrid {
    var n=new Vector3d(-u.Y,u.X,0);
    return a+(b-a)*.5+n*effectiveHeight;
  }
- static object SetWidth(Entity e,Point3d a,Point3d b,double scale,double twist,double paperHeight){
+ // A native width may inherit an old child style even at the correct scale.
+ // Never edit a donor, nor any other dimension referring to it.
+ static double[] WidthUnits(Entity e){
+   var parts=new DBObjectCollection();
+   try{
+     e.Explode(parts);
+     var child=parts.Cast<DBObject>().OfType<Dimension>().Single();
+     return new[]{child.Dimtxt*child.Dimscale,child.Dimlfac,child.Measurement};
+   }finally{foreach(DBObject part in parts)part.Dispose();}
+ }
+ static void FitNewWidthStyle(Entity e,double wanted){
+   var db=e.Database;var tx=db.TransactionManager.TopTransaction;
+   var table=(DimStyleTable)tx.GetObject(db.DimStyleTableId,OpenMode.ForRead);
+   string name=Convert.ToString(Field(e,"DimStyle"));
+   Need(table.Has(name),"Missing original width style "+name);
+   var donor=(DimStyleTableRecord)tx.GetObject(table[name],OpenMode.ForRead);
+   var initial=WidthUnits(e);var expected=Grips(e);
+   Need(initial[0]>0 && initial[1]>0 && wanted>0 && donor.Dimtxt>0,"Invalid width donor units");
+   double adjust=wanted/initial[0];
+   for(int pass=0;pass<2;pass++){
+     string key="CXPW_"+donor.Handle.ToString()+"_"+(long)Math.Round(adjust*10000000)+"_"+(long)Math.Round(initial[1]*10000);
+     if(!table.Has(key)){
+       if(!table.IsWriteEnabled)table.UpgradeOpen();
+       var dst=(DimStyleTableRecord)donor.Clone();
+       dst.Name=key;dst.Dimtxt=donor.Dimtxt*adjust;dst.Dimlfac=initial[1];
+       table.Add(dst);tx.AddNewlyCreatedDBObject(dst,true);
+     }
+     var clone=(DimStyleTableRecord)tx.GetObject(table[key],OpenMode.ForRead);
+     Need(Math.Abs(clone.Dimtxt-donor.Dimtxt*adjust)<.000001 &&
+          Math.Abs(clone.Dimlfac-initial[1])<.000001 && clone.Dimtxsty==donor.Dimtxsty,"Width style identity collision");
+     Set(e,"DimStyle",key);e.RecordGraphicsModified(true);
+     var actual=WidthUnits(e);
+     Need(Math.Abs(actual[1]-initial[1])<.000001 && Math.Abs(actual[2]-initial[2])<.000001 &&
+          expected.Take(4).Zip(Grips(e).Take(4),(a,b)=>a.DistanceTo(b)).Max()<.000001,
+          "Width override changed witnesses or units");
+     if(Math.Abs(actual[0]-wanted)<.00001)return;
+     Need(actual[0]>0,"Invalid resized child");
+     adjust*=wanted/actual[0];
+   }
+   throw new InvalidOperationException("New width donor did not reach requested native height");
+ }
+ static object SetWidth(Entity e,Point3d a,Point3d b,double scale,double twist,double paperHeight,bool newRoot=false){
    var init=NativeHeight(e);double before=init[0]*init[1];
    var grips=Grips(e);Need(grips.Length==5,"Not a five-grip cross-width object");
    var midpoint=a+(b-a)*.5;
@@ -201,6 +242,10 @@ public partial class NativeGrid {
             }
          }finally{foreach(DBObject obj in items)obj.Dispose();}
       }
+   }
+   if(newRoot && paperHeight>=3.5-1e-7 && Math.Abs(WidthUnits(e)[0]-wanted)>.00001){
+     FitNewWidthStyle(e,wanted);
+     trace+=" derived="+Convert.ToString(Field(e,"DimStyle"));
    }
    var target=Above(a,b,wanted,twist);
    Move(e,4,target);
@@ -403,7 +448,7 @@ public partial class NativeGrid {
     var u=b-a;var v=g[3]-g[2];var theta=Math.Atan2(u.Y,u.X)-Math.Atan2(v.Y,v.X);
     e=(Entity)sample.Clone();
     e.TransformBy(Matrix3d.Displacement(a-g[2])*Matrix3d.Rotation(theta,Vector3d.ZAxis,g[2]));
-    e.LayerId=id;Add(tx,model,e);if(!String.IsNullOrEmpty(it.style))Set(e,"DimStyle",it.style);Set(e,"Scale",it.scale);Move(e,3,b);if(Grips(e)[2].DistanceTo(a)>1e-7)Move(e,2,a);widthEvidence=SetWidth(e,a,b,it.scale,it.twist,it.paperHeight);
+    e.LayerId=id;Add(tx,model,e);if(!String.IsNullOrEmpty(it.style))Set(e,"DimStyle",it.style);Set(e,"Scale",it.scale);Move(e,3,b);if(Grips(e)[2].DistanceTo(a)>1e-7)Move(e,2,a);widthEvidence=SetWidth(e,a,b,it.scale,it.twist,it.paperHeight,true);
     var p=Grips(e);Need(p[2].DistanceTo(a)<1e-6&&p[3].DistanceTo(b)<1e-6&&p[4].DistanceTo(Above(a,b,it.paperHeight*it.scale,it.twist))<.0001&&Math.Abs(p[2].DistanceTo(p[3])-it.expected)<.0001,"Width or midline label displaced "+p[2].DistanceTo(a)+" "+p[3].DistanceTo(b)+" "+p[4].DistanceTo(a+u*.5)+" true "+p[2].DistanceTo(p[3]));
    }else if(it.kind=="coord"){
     var sample=copy;var g=Grips(sample);

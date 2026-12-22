@@ -15,6 +15,7 @@ SELF = Path(__file__).resolve().parents[1]
 EXTRA_METHODS = {"tianzheng-batch-polyline-dimension", "tianzheng-planting-annotation",
                  "cad-planting-legend"}
 ACTIONS = {
+    "sheet-preflight": ("cad-check-review","cad_sheet_preflight.py"),
     "north-layout": ("cad-layout-sheet","north_layout.py"),
     "river-labels": ("cad-tianzheng-automation","river_notes/river_after_tiling.py"),
     "viewport-text": ("cad-tianzheng-automation","river_notes/viewport_text.py"),
@@ -29,6 +30,8 @@ ACTIONS = {
     "trace-edge": ("cad-check-review","trace_visible_edge.py"),
     "fit-junction": ("cad-check-review","junction_placement.py"),
     "trace-corridor": ("cad-check-review","corridor_material.py"),
+    "section-index": ("cad-check-review","section_index.py"),
+    "section-generate": ("cad-check-review","section_native/generate_section.py"),
     "section-sample": ("cad-check-review","bind_section_sample.py"),
     "project-audit": ("cad-tianzheng-automation","cad_project_audit.py"),
     "annotation-repair": ("cad-check-review","annotation_repair.py"),
@@ -42,6 +45,7 @@ ACTIONS = {
 }
 HELP = """CAD 天正自动化
 python scripts/cad.py doctor                     检查当前安装、命令和方法库
+python scripts/cad.py sheet-preflight --job 布图清单.json  首排同图种视口、图外漏项及纸面内容检查
 python scripts/cad.py north-layout --job 任务.json --out 新目录 [--apply]    指北针按实际图框留白，旋转角与北字联排
 python scripts/cad.py river-labels --job 任务.json --out 新目录 [--apply]  分幅后按原测河岸标河名及流向
 python scripts/cad.py viewport-text --job 字高任务.json --out 新目录 [--trial]    全视口有效字高检查，试排仅写副本
@@ -76,6 +80,9 @@ python scripts/cad.py reduce-edge --help      从同版单侧边线试减自由�
 python scripts/cad.py trace-edge --help       只描可见单侧实边，输出直线与真弧 DXF
 python scripts/cad.py fit-junction --job 路口.json --out 比选.json   主路有限段接点试位及双侧复核
 python scripts/cad.py trace-corridor --help   彩平主路断面取边复核
+python scripts/cad.py section-index --job 剖切索引.json --out 参数.json  两端标剖号，独立编号指向详图
+python scripts/cad.py project-audit --section-index 剖切索引.json --readback 重开.json --out 核查.json
+python scripts/cad.py section-generate --job 断面作业.json --out 新目录 [--parameters 人工调整.json] [--apply]  从真实剖轴、平面交点和母样生成断面
 python scripts/cad.py section-sample --help   复核历史断面、原生量端、图例与试样
 python scripts/cad.py project-audit --help    目录、历史成册与本次成果核对
 python scripts/cad.py project-audit --execution 保存稿.dwg [--dispatch 原派发.json]  只读核地被写入路径及实际模块
@@ -384,7 +391,7 @@ def doctor(base):
     except (OSError,KeyError,ValueError,TypeError):
         native_needed.append("cad-layout-sheet/scripts/north")
     for rel in ('cad-dimension-annotation/scripts/layout_native','cad-check-review/scripts/pavinghost',
-                'cad-tianzheng-automation/scripts/plant_print/native'):
+                'cad-tianzheng-automation/scripts/plant_print/native','cad-check-review/scripts/section_native/native'):
         folder=base/rel
         try:
             manifest_file=json.loads((folder/'build.json').read_bytes())
@@ -395,14 +402,28 @@ def doctor(base):
     for rel in ('cad-dimension-annotation/scripts/grid_runtime/GridNative.cs','cad-dimension-annotation/scripts/grid_runtime/ExistingRepair.cs',
                 'cad-dimension-annotation/scripts/layout_native/LayoutEdits.cs','cad-check-review/scripts/pavinghost/SharedPaving.cs',
                 'cad-tianzheng-automation/scripts/plant_print/native/PlantLayout.cs','cad-layout-sheet/scripts/north/NorthSheet.cs',
-                'cad-tianzheng-automation/scripts/river_notes/native/River.cs','cad-tianzheng-automation/scripts/river_notes/textnative/ViewText.cs'):
+                'cad-tianzheng-automation/scripts/river_notes/native/River.cs','cad-tianzheng-automation/scripts/river_notes/textnative/ViewText.cs','cad-check-review/scripts/section_native/SectionNative.cs','cad-check-review/scripts/section_native/SectionIndex.cs'):
         if not (base/rel).is_file():missing_scripts.append(rel)
+    if not (base/'cad-check-review/scripts/section_native/SectionIndex.dll').is_file():native_needed.append('cad-check-review/scripts/section_native/SectionIndex.dll')
     methods_ok = not (missing or missing_scripts or missing_inputs or gaps) and coordination and bool(binding) and library.is_dir()
     def verified_shelf(kind):
         # Summary for abbreviated console output; the current release record
         # and binary take precedence over dated project reports.
         return any(x["module"]=="dual_shelf_present" and x.get("receipt_status")=="ISOLATED_NATIVE_VERIFIED"
                    for x in native[kind]["records"])
+    # Coverage describes a method's boundary, never a grant to execute it.
+    from collections import Counter
+    coverage = Counter()
+    unclassified = []
+    for module,item in config["modules"].items():
+        for rule in item.get("first_use", []):
+            kind=rule.get("coverage")
+            if (kind not in {"execute","execute_partial","check","check_partial","manual"}
+                    or not rule.get("condition")
+                    or (kind!="manual" and not rule.get("implementation_entries"))):
+                unclassified.append(module+"/"+rule["id"])
+            else:
+                coverage[kind]+=1
     return {"status": "methods_ready" if methods_ok else "missing_methods",
             "native_setup_required":native_needed, "native_ready_for_live_validation":not native_needed,
             "native_shelf_registered":{kind:verified_shelf(kind) for kind in native},
@@ -410,6 +431,9 @@ def doctor(base):
             "catalogue_key":contract["catalogue_key"],"kernel_sha256":contract["kernel_sha256"],
             "runtime_status":"verify_local_changes" if drift else "files_present" if all(entries.values()) else "runtime_incomplete",
             "runtime_files":entries,"missing_inputs":missing_inputs,"routed_files":methods,"native_shelf":native,
+            "coverage":{"counts":dict(coverage),"unclassified":unclassified,
+                        "status":"REVIEW_NEEDED" if unclassified else "CLASSIFIED",
+                        "scope":"method boundaries only, not evidence of execution or acceptance"},
             "method_resolution":{"registered":len(ids),"resolved":len(ids)-len(gaps),"gaps":gaps},
             "implementation_links":sum(bool(r.get("implementation_entries")) for m in config["modules"].values() for r in m.get("first_use",[])),
             "manual_procedures":[m+"/"+r["id"] for m,module in config["modules"].items()

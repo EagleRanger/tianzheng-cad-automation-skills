@@ -74,6 +74,9 @@ def controls(profile,version=None):
         if digest(f)!=ent['sha256']:raise ValueError('证据已变化 '+key)
         return read(f)
     findings=[];values={}
+    from index_paper import label as paper_label
+    def sheet_label(item):
+        return paper_label(item['sheet'],profile.get('sheet_codes',()),item.get('source_sheet'))
     def check(key,ok,observed):
         if key in values:raise ValueError("核查项重复 "+key)
         values[key]=observed
@@ -123,8 +126,11 @@ def controls(profile,version=None):
             for p in s['grips'][:2]:
                 d=project(w,xy(p))-xy(w['paper'])
                 ok=ok and abs(d.real)<=w['Width']/2 and abs(d.imag)<=w['Height']/2 and s['Layer'] not in w['frozen']
+            ok=ok and item['numbers'][0]==item['numbers'][1] and bool(str(item['numbers'][0]).strip())
+            if item['items']>1 and item['numbers'] and str(ptr['indexNo'])==str(item['numbers'][0]) and (item.get('independent') or not str(ptr['indexNo']).isdigit()):
+                check('section_mixed_number/'+h,False,ptr['indexNo'])
             check('section_ends/'+h,ok,item['view'])
-            check('section_index/'+item['index'],ptr['indexDrawing']==item['sheet'] and
+            check('section_index/'+item['index'],ptr['indexDrawing']==sheet_label(item) and
                   str(ptr['indexNo']) in (['-','—','－','–'] if item['items']==1 else [str(item['number'])]),ptr['indexNo'])
         for h,spec in profile.get('feature_index',{}).items():
             i=l[h];w=v[spec['view']];pt=project(w,xy(i['grips'][2]),True)
@@ -132,7 +138,7 @@ def controls(profile,version=None):
             if abs(g[spec['line']]['vertices'][0]['bulge'])>1e-9:raise ValueError('踏步不是有限直线')
             d=segment_distance(pt,a,b)
             check('feature_tip/'+h,d<.001 and g[spec['line']]['Layer'] not in w['frozen'] and
-                  str(i['indexNo'])==spec['number'] and i['indexDrawing']==spec['sheet'],round(d,5))
+                  str(i['indexNo'])==spec['number'] and i['indexDrawing']==sheet_label(spec),round(d,5))
         for rule in profile.get("same_height",[]):
             ref=next(t for t in texts(m[rule['sample']]) if t['text']==rule['sample_text'])
             for h,text in rule['labels'].items():

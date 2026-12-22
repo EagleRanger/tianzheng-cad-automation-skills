@@ -66,8 +66,11 @@ public partial class NativeGroundcoverCreateV1 {
     // A native leader can wrap just the exponent even though the whole label fits the shelf.
     var firstPass=ink.Select(bb=>new[]{bb.MinPoint.X-knee.X,bb.MinPoint.Y-knee.Y,bb.MaxPoint.X-knee.X,bb.MaxPoint.Y-knee.Y}).ToArray();
     bool corrected=false;
-    if(ink.Count==3 && ink[2].MinPoint.X < ink[1].MaxPoint.X) {
-      double effective=Convert.ToDouble(Prop(e,"Height"))*Convert.ToDouble(Prop(e,"Scale"));
+    if(ink.Count==3 && (ink[2].MinPoint.X < ink[1].MaxPoint.X ||
+          ink[1].MinPoint.X <= ink[0].MaxPoint.X || ink[2].MinPoint.Y<=ink[1].MinPoint.Y)) {
+      // Height is exposed as a rounded string. Preserve the actual derived height.
+      double effective=Convert.ToDouble(J.Deserialize<Dictionary<string,object>>(DisplayTexts(e)[0].format)["height"]);
+      Need(effective>0 && !Double.IsInfinity(effective),"Missing native body height");
       Put(e,"Height","3.0");Put(e,"Scale",effective/3.0);
       e.RecordGraphicsModified(true);
       MoveTo(e,0,knee); MoveTo(e,1,end); MoveTo(e,2,root);

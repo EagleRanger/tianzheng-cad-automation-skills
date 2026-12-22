@@ -147,9 +147,9 @@
       "adapted": true
     },
     "cad_runtime/lifecycle.py": {
-      "sha256": "d4523ae8d35e88f5f242d093d1d9e9507d1618673a6b87af9e0e14c5076b67d9",
+      "sha256": "76734de95455b7e5bf429fd4012df085028dd489c0607f0a28a5d50cdce933e3",
       "source_sha256": "d4523ae8d35e88f5f242d093d1d9e9507d1618673a6b87af9e0e14c5076b67d9",
-      "adapted": false
+      "adapted": true
     },
     "cad_runtime/machine.py": {
       "sha256": "8bb20b4902d6e9c6590c2501b447d1b2aeb528d37d122d0a565d1dbb61202422",

@@ -287,6 +287,14 @@ def count_line_review(scene, saved, marks):
 
 
 def main():
+    if "--index-ink" in sys.argv[1:]:
+        sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"cad-check-review/scripts"))
+        import index_ink
+        return index_ink.main()
+    if "--section-index" in sys.argv[1:]:
+        sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"cad-check-review/scripts"))
+        import section_index
+        return section_index.main(review=True)
     if "--execution" in sys.argv[1:]:
         p=argparse.ArgumentParser(description="按保存稿核既有标注返修或正式地被调用。只读，不签发图纸")
         p.add_argument("--execution",type=Path,required=True,help="本次保存的 DWG，可为同字节副本")

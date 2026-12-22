@@ -143,6 +143,10 @@ STANDARD={
 }
 
 def sheet_rules(plan,codes=None):
+    import runpy
+    reader=runpy.run_path(str(Path(__file__).with_name('cad_sheet_template.py')))
+    source=reader['library']()
+    rules=reader['issue_standard']
     templates=plan.get("sheet_templates",{})
     definitions=plan.get("sheet_template_definitions",{})
     order=next((step.get("ordered_pages")for step in plan.get("steps",[])if step.get("id")=="release"),None) or list(templates)
@@ -167,12 +171,18 @@ def sheet_rules(plan,codes=None):
             if not navigation:ambiguities.append(dict(code=code,registered=role.get('families'),inspect="种植总览先核索引及承接页，不得按详幅补注"))
             family="navigation"
         elif navigation or (family=="overview" and index_title):family="navigation"
-        if family not in STANDARD:
+        if family not in STANDARD and family not in source["families"]:
             missing.append(code);continue
         key=(family,role.get('depth'),tuple(role.get('families',())) if family not in ('navigation','reference') else ())
         if key not in groups:
-            label,expected,standard=STANDARD[family]
+            if family in STANDARD:
+                label,expected,standard=STANDARD[family]
+            else:
+                spec=source["families"][family]
+                label,expected,standard=spec["title"],spec["content"],spec["check"]
+            output=rules(family,source)
             groups[key]=dict(family=family,name=label,codes=[],expected=expected,annotation_standard=standard,
+                             issue_standard=output,
                              conditional="限本幅承担的实际对象，按原话、同址母样与出图比例核；例外另列")
             if family=='dimensions':
                 groups[key]['depth']=role.get('depth') or '核当前任务'
@@ -182,7 +192,7 @@ def sheet_rules(plan,codes=None):
                 groups[key]['expected']='设计面控制标高、实际坡向及明确交办的索引'
             if role.get('forbidden'):groups[key]['forbidden_roles']=role['forbidden']
         groups[key]["codes"].append(code)
-    return dict(by_type=list(groups.values()),missing_templates=missing,role_conflicts=ambiguities,
+    return dict(issue_standard=rules(None,source),by_type=list(groups.values()),missing_templates=missing,role_conflicts=ambiguities,
                 principle="先按该页图种和职责列应有、禁有及标注标准，再看图面。缺项、错指、错值或明确违反母样的内容单独退回，不能用美观抵消。")
 
 

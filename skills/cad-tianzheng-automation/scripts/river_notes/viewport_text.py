@@ -48,13 +48,39 @@ def index_status(q,raw,scale):
     internal=any(math.dist(center,[c['x'],c['y']]) < c['r'] for c in meta['circles'])
     if abs(ht-FLOOR)>1e-5 or abs(ht*factor*scale-FLOOR)>1.e-4:
         return 'INDEX_CHECK',ht,internal
+    if not internal and q['height']*scale<FLOOR-1e-7:return 'LOW',ht,False
     return 'OK',ht,internal
+def area_exponent(q,parts,v):
+    """Require a smaller raised exponent beside the same native area's metre unit."""
+    if q['s'].strip() not in ('2','²') or q.get('mixed') or q.get('via'):
+        return False
+    def centre(w):
+        x,y=[(a+b)/2 for a,b in zip(w['lo'][:2],w['hi'][:2])]
+        return (x,y) if w['layout'] else project(v,x,y)
+    x,y=centre(q)
+    for unit in parts:
+        if (unit['type']!=q['type'] or unit['lay']!=q['lay'] or
+                not unit['s'].strip().lower().endswith('m') or
+                not any(ch.isdigit() for ch in unit['s']) or unit.get('mixed') or
+                visible(v,unit) is None or not 0<q['height']<unit['height']):
+            continue
+        u,b=centre(unit)
+        h=unit['height']*(1. if q['layout'] else v['z'])
+        if 0<x-u<6*h and 0<y-b<h:
+            return True
+    return False
+
+
 def screen(raw,scope):
     if raw['sha256']!=scope['sha256'] or raw.get('status')!='READ':raise ValueError('wrong or incomplete source')
     found={q['vp']:q for q in raw['views']}
     selected=scope['viewports']
     if not selected or len(selected)!=len({q['vp']for q in selected}):raise ValueError('empty or duplicate viewport')
     items=[];warnings=list(raw.get('errors',[]));stats=[];shared=defaultdict(set)
+    groups=defaultdict(list)
+    for word in raw['words']:
+        if role(word)=='地被':
+            groups[(word['layout'],word['root'])].append(word)
     for r in selected:
         v=found[r['vp']].copy();v['_mask']=set(v['frozen']);vkey=v['vp']
         if v['clip']or v['perspective']or v['dir']!=[0,0,1] or not v['on']:
@@ -67,16 +93,21 @@ def screen(raw,scope):
             h=q['height'];p=paper_height(h,scale);flag='LOW' if p<FLOOR-1e-7 else 'OK'
             if q.get('mixed'):flag='INLINE_CHECK'
             group=role(q);token=(q['via'],q['root'])
-            if group=='地被' and q['s']=='2':group='面积上标'
+            exponent=group=='地被' and area_exponent(q,groups[(q['layout'],q['root'])],v)
+            if exponent:
+                group='面积上标'
+                flag='OK'
             control=None;ring=None
             if q['type']=='TDbSymbIndexPointer':
                 flag,control,ring=index_status(q,raw,scale)
             shared[token].add(round(scale,8))
             row=dict(code=r['code'],vp=vkey,role=group,owner=q['root'],part=q['addr'],space='paper' if q['layout']else 'model',origin=q['via'],layer=q['lay'],native=q['type'],content=q['s'],position=kind,scale=scale,actual=round(p,6),minimum=round(nominal(scale,existing=h,dense=True),8),preferred=round(nominal(scale,existing=h,date=r.get('date',NORMAL)),8),status=flag,control_mm=control,inside_index=ring)
-            if q['type']=='TDbSymbIndexPointer':
+            if exponent:
+                row['superscript_verified']=True
+            if exponent or q['type']=='TDbSymbIndexPointer':
                 row['minimum']=row['preferred']=None
             items.append(row);seen.append(row)
-        stats.append(dict(code=r['code'],vp=vkey,count=len(seen),low=sum(i['status']=='LOW'for i in seen),index_checks=sum(i['status']=='INDEX_CHECK'for i in seen),height_min=min((i['actual']for i in seen if i['native']!='TDbSymbIndexPointer'),default=None)))
+        stats.append(dict(code=r['code'],vp=vkey,count=len(seen),low=sum(i['status']=='LOW'for i in seen),index_checks=sum(i['status']=='INDEX_CHECK'for i in seen),height_min=min((i['actual']for i in seen if not i.get('inside_index') and not i.get('superscript_verified')),default=None)))
         if not seen:warnings.append(dict(viewport=vkey,issue='no text evidence'))
     for item in items:
         item['multiscale']=len(shared[item['origin'],item['owner']])>1

@@ -49,6 +49,121 @@ def page_key(sheet):
                       ensure_ascii=False,separators=(",",":"))
 
 
+def issue_standard(family=None, data=None):
+    """Current plotting rules. Kept out of old saved plan fingerprints."""
+    source = library() if data is None else data
+    common = source["common"]["issue_standard"]
+    if common["minimum_mm"] != 3.5 or common["normal_mm"] != 4.0:
+        raise ValueError("核对当前正式出图字高与模板版本")
+    rule = dict(common)
+    river = source["river_label"]
+    if family is None or family in river["families"]:
+        rule["river_label"] = {k:v for k,v in river.items() if k!="families"}
+        rule["setup"] += " " + river["setup"]
+        rule["review"] += " 涉河时" + river["check"]
+    if family:
+        if family == "reference":
+            rule["specific"] = source["common"]["reference_issue"]
+        else:
+            role = "division" if family == "navigation" else family
+            rule["specific"] = source["families"][role]["issue_rule"]
+        rule["family"] = family
+    return rule
+
+
+def issued_card(card):
+    # Refresh only the read projection. The source card and signed data stay intact.
+    result = dict(card)
+    family = card["family"]
+    if (card.get("annotation_roles") or {}).get("families")==["navigation"]:
+        family = "navigation"
+    result["issue_standard"] = issue_standard(family)
+    # Preserve the original page requirements and append current mandatory
+    # instructions even when a caller reads only first_sheet or check.
+    setup=result["issue_standard"]["setup"]
+    first=dict(card.get("first_sheet") or {})
+    if "3.5 mm" not in first.get("start",""):
+        first["start"]=setup+" "+first.get("start","")
+    river=result["issue_standard"].get("river_label")
+    if river and river["setup"] not in first["start"]:
+        first["start"]+=" "+river["setup"]
+    result["first_sheet"]=first
+    result["drawing_views"] = [
+        dict(view,issue_standard=issue_standard(view.get("family") or family))
+        for view in card.get("drawing_views",[])
+    ]
+    return result
+
+
+def reference_card(plan,key):
+    refs=[row for step in plan.get("steps",[]) if step.get("operation")=="external"
+          for row in step.get("sheets",[]) if isinstance(row,dict) and row.get("mode")=="引用"]
+    hits=[r for r in refs if r.get("sheet_id")==key or page_key(r)==key]
+    if not hits:
+        hits=[r for r in refs if r.get("code")==key]
+    if len(hits)!=1:
+        raise ValueError("未登记或不唯一的图纸键 "+str(key))
+    row=hits[0]
+    return dict(id=page_key(row),family="reference",mode="引用",read_only=True,
+                fields={"title":row.get("title"),"code":row["code"]},
+                source=row.get("source"),source_page=row.get("source_page"),
+                source_sha256=row.get("source_sha256"),issue_standard=issue_standard("reference"))
+
+
+def height_review(expected, observation):
+    """Interpret viewport-text evidence for this exact saved paper and its actual views."""
+    answer=dict(status="NOT_CHECKED",formal_pass=False)
+    evidence=observation.get("viewport_text")
+    if evidence is None:
+        return answer
+    if not isinstance(evidence,dict) or evidence.get("sha256")!=observation["dwg_sha256"]:
+        return dict(answer,status="VERSION_MISMATCH")
+    code=expected["fields"]["code"]
+    if any(not isinstance(evidence.get(k),list) or not all(isinstance(v,dict) for v in evidence[k])
+           for k in ("items","views")):
+        return dict(answer,status="UNVERIFIED")
+    rows=[v for v in evidence.get("items",[]) if v.get("code")==code]
+    groups=[v for v in evidence.get("views",[]) if v.get("code")==code]
+    handles=observation.get("viewport_ids",[])
+    present={r.get("vp") for r in rows}
+    issues=[];low=[]
+    if (not rows or not groups or not isinstance(handles,list) or not handles
+            or not all(isinstance(v,str) and v for v in handles)
+            or present!=set(handles) or len(handles)!=len(present)
+            or {g.get("vp") for g in groups}!=present or len(present)!=len(groups)):
+        issues.append("待补本页全部视口或纸面文字读数")
+    for v in groups:
+        if not v.get("count") or v.get("count")!=sum(r.get("vp")==v.get("vp") for r in rows):
+            issues.append("视口文字数量不符")
+    if any(not isinstance(i,dict) or not i.get("viewport") or i.get("viewport") in present
+           for i in evidence.get("issues",[])):
+        issues.append("原生读取有未核项")
+    minimum=issue_standard()["minimum_mm"]
+    for row in rows:
+        tag=[row.get("vp"),row.get("owner"),row.get("part")]
+        h=row.get("actual")
+        if type(h) not in (float,int) or not 0<h<float("inf"):
+            issues.append(tag)
+            continue
+        if row.get("native")=="TDbSymbIndexPointer":
+            if row.get("control_mm")!=3.5 or row.get("status")!="OK" or row.get("inside_index") is None:
+                issues.append(tag)
+            if row.get("inside_index") is True or row.get("inside_index") is None:
+                continue
+        if (row.get("role")=="面积上标" and row.get("superscript_verified") is True
+                and row.get("native")=="TDbSymbMultiLeader" and row.get("status")=="OK"
+                and row.get("content") in ("2","²") and any(
+                    s.get("vp")==tag[0] and s.get("owner")==tag[1] and s.get("role")=="地被"
+                    and str(s.get("content","")).strip().lower().endswith("m") for s in rows)):
+            continue
+        if h<minimum-1.e-7 or row.get("status")=="LOW":
+            low.append(dict(view=tag[0],owner=tag[1],part=tag[2],actual_mm=h))
+        elif row.get("status")!="OK":
+            issues.append(tag)
+    return dict(status="LOW" if low else "UNVERIFIED" if issues else "HEIGHT_ONLY_OK",
+                code=code,checked=len(rows),low=low,issues=issues,formal_pass=False)
+
+
 def render_sheet(sheet, project=None, *, resources=None):
     if resources is None:resources=(library(),role_engine())
     data,classify=resources
@@ -117,8 +232,10 @@ def render_sheet(sheet, project=None, *, resources=None):
             if "drawing_views" in view: raise ValueError("同一纸面按实际图位平列")
             args={**view,"code":sheet["code"],"sheet_id":page_key(sheet),"dimension_mode":view.get("dimension_mode",depth)}
             details=render_sheet(args,basis,resources=resources)
-            sub.update(notes=details["notes"],annotation_roles=details["annotation_roles"],
+            sub.update(issue_standard=details["issue_standard"],notes=details["notes"],annotation_roles=details["annotation_roles"],
                        needs_basis=[k for k in details["needs_basis"] if k!="frame_profile"])
+        if not view.get("family"):
+            sub["issue_standard"]=issue_standard(family,data)
         views.append(sub)
     profile=sheet.get("stroke_profile",basis.get("stroke_profile"))
     needs_coverage = "navigation" in assigned or sheet.get("has_coverage_frames",False)
@@ -142,7 +259,8 @@ def render_sheet(sheet, project=None, *, resources=None):
     if frame and sheet.get("paper_mm") and list(sheet["paper_mm"])!=frame["paper_mm"]:
         raise ValueError("图框母样与本幅纸宽高或方向不符")
     if not frame: missing.append("frame_profile")
-    return {"id":page_key(sheet),"family":family,"frame_profile":frame_key,"frame":frame,"fields":fields,
+    return {"id":page_key(sheet),"family":family,
+            "issue_standard":issue_standard("navigation" if roles.get("families")==["navigation"] else family,data),"frame_profile":frame_key,"frame":frame,"fields":fields,
             "paper_mm":sheet.get("paper_mm") or (frame.get("paper_mm") if frame else None),
             "text_policy":text_policy(sheet, (roles,fields,notes)),"first_sheet":definition.get("first_sheet",{}),"content":definition["content"],"conditional":definition["conditional"],"check":definition["check"],
             "annotation_roles":roles,"notes":notes,"drawing_views":views,"stroke":style,
@@ -163,8 +281,10 @@ def compact_cards(cards):
 
 
 def plan_card(plan,key):
+    if key not in plan.get("sheet_templates",{}):
+        return reference_card(plan,key)
     page=plan["sheet_templates"][key]
-    if "definition" not in page: return page
+    if "definition" not in page: return issued_card(page)
     shared=plan["sheet_template_definitions"][page["definition"]]
     blob=json.dumps(shared,sort_keys=True,ensure_ascii=False,separators=(",",":")).encode()
     if hashlib.sha256(blob).hexdigest()!=page["definition"]:
@@ -173,7 +293,7 @@ def plan_card(plan,key):
             **{k:v for k,v in page.items() if k!="definition"}}
     if result["annotation_roles"]:
         result["annotation_roles"]={**result["annotation_roles"],"title":result["fields"]["title"]}
-    return result
+    return issued_card(result)
 
 
 def series_positions(rows):
@@ -224,6 +344,10 @@ def catalogue_targets(rows):
         for ref in s.get("references",()):
             code = ref["code"] if isinstance(ref,dict) else ref
             options = [row for row in rows if row["code"]==code]
+            if not options and isinstance(code,str) and code.isdecimal():
+                from index_paper import label
+                codes=[r["code"] for r in rows]
+                options=[r for r in rows if label(r["code"],codes,s["code"])==code]
             if isinstance(ref,dict):
                 import ntpath
                 options = [row for row in options if
@@ -352,7 +476,8 @@ def check_text_items(policy, items, *, saved_version=None):
             raise ValueError("保留文字须来自已认可的同图位版本")
         baseline={x["id"]:x for x in base["objects"]}
         if len(baseline)!=len(base["objects"]):raise ValueError("基准图有重复文字身份")
-    slots=policy["slots"]; used=set(); seen=set(); extra=[]
+    slots=policy["slots"]; used=set(); seen=set(); extra=[]; small=[]
+    floor=issue_standard()["minimum_mm"]
     if not isinstance(items,list):
         raise ValueError("需要本图位的实际文字对象")
     for item in items:
@@ -360,6 +485,13 @@ def check_text_items(policy, items, *, saved_version=None):
         if not isinstance(key,str) or not key.strip() or key in seen:raise ValueError("图位文字对象身份缺失或重复")
         seen.add(key)
         old=baseline.get(key)
+        # A sample's model-space Height is not its final paper height.
+        # Only interpret an explicit, final body measurement here.
+        style=item.get("presentation") or {}
+        if "body_paper_mm" in style:
+            h=style["body_paper_mm"]
+            if type(h) not in (int,float) or not floor-1e-7<=h<float("inf"):
+                small.append(key)
         if (item.get("text") in policy["forbidden_text"] or physical_annotation_role(item) in (policy.get("visibility_check") or {}).get("excluded",())):
             extra.append(key);continue
         if old and old.get("native_type") and isinstance(old.get("text"),str) and old.get("presentation") and not (item.get("slot") in slots) and all(old.get(k)==item.get(k) for k in ("native_type","text","slot","presentation")):
@@ -371,7 +503,7 @@ def check_text_items(policy, items, *, saved_version=None):
             extra.append(key);continue
         used.add(slot)
     missing=sorted(k for k,v in slots.items() if v.get("required") and k not in used)
-    return {"status":"UNLISTED_TEXT" if extra else "MISSING_REQUIRED_TEXT" if missing else "MATCH","unlisted_objects":extra,"missing_slots":missing,
+    return {"status":"UNLISTED_TEXT" if extra else "MISSING_REQUIRED_TEXT" if missing else "BELOW_HEIGHT" if small else "MATCH","undersized":small,"unlisted_objects":extra,"missing_slots":missing,
             "objects_checked":len(seen),"drawing_sha256":saved_version}
 
 
@@ -474,6 +606,11 @@ def saved_text_result(policy, ref, version):
     if policy.get("visibility_check"):
         result["visibility"]=visibility_role_result(policy,obs,version)
         if result["visibility"]["status"]!="MATCH":result["status"]="VISIBILITY_NOT_VERIFIED"
+    if "viewport_text" in obs:
+        height=height_review({"fields":{"code":policy["code"]}},dict(obs,dwg_sha256=version))
+        result["height_review"]=height
+        if height["status"]!="HEIGHT_ONLY_OK" and result["status"]=="MATCH":
+            result["status"]="BELOW_HEIGHT" if height["status"]=="LOW" else "HEIGHT_NOT_VERIFIED"
     return result
 
 
@@ -508,7 +645,10 @@ def audit(sheet, expected, observation):
         elif normalized(actual[k])!=normalized(desired[k]): mismatched.append(k)
     text_result=(saved_text_result(text_policy(sheet),observation["text_inventory"],observation["dwg_sha256"])
                  if "text_inventory" in observation else {"status":"NOT_CHECKED"})
-    return {"text_result":text_result,"status":"DIFFERENT" if mismatched or text_result["status"] in ("UNLISTED_TEXT","MISSING_REQUIRED_TEXT","SYMBOL_SCOPE_MISMATCH","VISIBILITY_NOT_VERIFIED") else "MISSING_EVIDENCE" if missing else "SAMPLED_FIELDS_MATCH" if limited else "DECLARED_FIELDS_MATCH",
+    height=height_review(expected,observation)
+    if height["status"]=="NOT_CHECKED" and text_result.get("height_review"):
+        height=text_result["height_review"]
+    return {"height_review":height,"formal_pass":False,"text_result":text_result,"status":"DIFFERENT" if height["status"]=="LOW" or mismatched or text_result["status"] in ("UNLISTED_TEXT","MISSING_REQUIRED_TEXT","SYMBOL_SCOPE_MISMATCH","VISIBILITY_NOT_VERIFIED","BELOW_HEIGHT","HEIGHT_NOT_VERIFIED") else "MISSING_EVIDENCE" if missing or height["status"] in ("VERSION_MISMATCH","UNVERIFIED") else "SAMPLED_FIELDS_MATCH" if limited else "DECLARED_FIELDS_MATCH",
             "checked":len(names),"missing":missing,"different":mismatched, "scope":names}
 
 

@@ -10,6 +10,24 @@ def degrees(a,b,c):
     u=a-b;v=c-b
     return math.degrees(math.acos(np.clip(u@v/(np.linalg.norm(u)*np.linalg.norm(v)),-1,1)))
 def verts(q):return np.array([pt['p'][:2]for pt in q['v']])
+def local_crown_contact(leg, zone, contacts, centres, body_height):
+    """Independently verify a short groundcover exit. No contact needs no exception."""
+    from shapely.geometry import Point, LineString
+    if not contacts:
+        return True
+    if len(contacts)!=1 or zone is None or body_height<=0:
+        return False
+    handle,crown=next(iter(contacts.items()))
+    centre=Point(centres[handle]["center"][:2])
+    if not zone.covers(centre) or not zone.covers(Point(leg.coords[0])):
+        return False
+    if crown.covers(Point(leg.coords[0])) or leg.distance(centre)<.63*body_height:
+        return False
+    start=leg.interpolate(2.6*body_height)
+    end=Point(leg.coords[-1])
+    return not crown.intersects(end if start.equals(end) else LineString([start,end]))
+
+
 def audit(root,cfg):
     d=read(root/'reopen/native.json');before=read(root/'write/native.json')
     assert d['sha256']==digest(root/'write/saved.dwg')==read(root/'reopen/proof.json')['sha256']
@@ -58,7 +76,8 @@ def audit(root,cfg):
         node['groups']=keep
     assert set(pro)-set(now)==deleted and set(now)-set(pro)==created
 
-    assert d['views']==before['views']
+    from plant_materials import verify_views
+    verify_views(cfg,before,d)
     results={}
     for node in cfg['nodes']:
         owners={};labels={};errors=[];stats={};lines={};corners=[];ink=[];texts=[];chain_ids={};tracks=[]
@@ -121,6 +140,7 @@ def audit(root,cfg):
                 if k in combined:stats[k]['group']=combined[k]
         assert len(population)==len(set(population))==len(node['trees'])
         from fit_source_edges import dense
+        regions={}
         for reg in node['areas']:
             k=reg['label'];note=now[k];xyz=np.array(note['gg'])[[2,0,1],:2]
             ring=None
@@ -133,6 +153,7 @@ def audit(root,cfg):
                 zone=sh.make_valid(Polygon(dense(pp,.05)))
                 ring=zone if ring is None else ring.symmetric_difference(zone)
             check(ring.contains(Point(xyz[0])),k+'跨地块')
+            regions[k]=ring
             addlabel(k,xyz,note,'lawn'if reg['plant']in cfg['grass']else'dual')
         for (h,l),(k,m)in itertools.combinations(lines.items(),2):
             cut=l.intersection(m)
@@ -165,7 +186,13 @@ def audit(root,cfg):
             shelf=LineString(st['path'][1:])
             if len(hindex.query(shelf,predicate='intersects')):errors.append('横托压铺装 '+h)
             if len(cindex.query(shelf,predicate='intersects')):errors.append('横托压树冠 '+h)
-            for cid in cindex.query(poly,predicate='intersects'):
+            hits=cindex.query(poly,predicate='intersects')
+            if st['kind']!='tree' and len(hits):
+                contacts={names[i]:crowns[names[i]] for i in hits}
+                height=now[h]['tt'][0]['Height']
+                if not local_crown_contact(poly,regions[h],contacts,node['trees'],height):
+                    errors.append('地被触冠超出本区单冠范围 '+h+'/'+','.join(sorted(contacts)))
+            for cid in hits:
                 target=names[cid]
                 if st['kind']=='tree' and math.dist(st['path'][0],node['trees'][target]['center'])<1e-6:continue
                 if st['kind']=='tree' or crowns[target].contains(Point(st['path'][0])):errors.append('引线穿冠或落点被遮挡 '+h+'/'+target)
@@ -244,10 +271,57 @@ def bypage(root,cfg,report):
         assert len(found)>0,'unrecognized page '+h
         checks.append(dict(code=pdf['code'],node=name,view=h,sha=digest(root/'reopen/proof_pdf'/Path(pdf['file']).name),count=len(found),locations=found,pairs=pairs,edge_issues=edge_issues,origin=O.tolist(),matrix=matrix.tolist(),offset=offset.tolist()))
     return dict(prints=checks,missing=sorted(allkeys-seen),total=len(seen))
+def read_plant_heights(native, prints, labels):
+    """Measure each actual occurrence. The separate area exponent is not body text."""
+    import sys
+    suite = str(Path(__file__).resolve().parents[1])
+    if suite not in sys.path:
+        sys.path.insert(0, suite)
+    from river_notes.viewport_text import FLOOR, NORMAL, paper_height, nominal
+    by_handle = {r["h"]: r for r in native["rows"]}
+    views = {r["h"]: r for r in native["views"]}
+    issues, seen, low = [], set(), set()
+    occurrences = 0
+    for page in prints:
+        node, view, code = page["node"], page["view"], page["code"]
+        for handle in page["locations"]:
+            occurrences += 1
+            seen.add((node, handle))
+            try:
+                parts = by_handle[handle]["tt"]
+                scale = views[view]["CustomScale"]
+                kind = labels[node]["labels"][handle]["kind"]
+                if not parts or not all(isinstance(t.get("s"), str) for t in parts):
+                    raise ValueError("missing text")
+                # Only a distinct final 2 after the metre unit is an exponent.
+                if (kind in ("dual","lawn") and len(parts) >= 3
+                        and parts[-1]["s"].strip() in ("2","²")
+                        and parts[-2]["s"].strip().lower().endswith("m")):
+                    parts = parts[:-1]
+                height = min(paper_height(t["Height"],scale) for t in parts)
+                if height < FLOOR-1e-7:
+                    low.add((node,handle))
+                    issues.append(dict(code=code,view=view,handle=handle,reason="LOW",
+                                       body_mm=round(height,5),preferred_model=nominal(scale),
+                                       minimum_model=nominal(scale,dense=True)))
+            except (KeyError, TypeError, ValueError, IndexError):
+                issues.append(dict(code=code,view=view,handle=handle,reason="MISSING_EVIDENCE"))
+    required={(node,h) for node,values in labels.items() for h in values["labels"]}
+    for node,handle in sorted(required-seen):
+        issues.append(dict(node=node,handle=handle,reason="NOT_PRINTED"))
+    return dict(status="REVIEW_REQUIRED" if issues or not seen else "HEIGHT_ONLY_OK",
+                minimum_mm=FLOOR,preferred_mm=NORMAL,checked_occurrences=occurrences,
+                labels=len(seen),low_labels=len(low),issues=issues,
+                basis="reopened native body * actual viewport scale, A3 at 1:1",
+                visual_acceptance=False)
+
+
 def complete(root,cfg):
     rows=audit(root,cfg)
     native={k:r['errors'] for k,r in rows.items() if r['errors']}
     pg=bypage(root,cfg,rows)
     ok=not native and not pg['missing'] and not any(p['pairs'] for p in pg['prints'])
     edges=[[page['code'],*issue] for page in pg['prints'] for issue in page['edge_issues']]
-    return dict(status='REVIEW_PRINTS' if ok else 'FAIL',errors=native,details=rows,edge_issues=edges,**pg)
+    height_check=read_plant_heights(read(root/'reopen/native.json'),pg['prints'],rows)
+    return dict(status='REVIEW_PRINTS' if ok else 'FAIL',errors=native,details=rows,
+                edge_issues=edges,body_heights=height_check,**pg)

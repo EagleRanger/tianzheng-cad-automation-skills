@@ -134,7 +134,8 @@ def screen(native, proof, root, handles=(), *, spacing=None):
             raise ValueError("实印校准低于本项目当前净距，核对本版依据")
         spacing=spacing or scoped
     seen, complete, broken, pending = set(), set(), [], []
-    from road_chain_layout import native_guide_joints, group_guide_reviews
+    from road_chain_layout import native_guide_joints, group_guide_reviews, arc_text_review
+    arc_review=[]
     from road_ink_screen import real_edge_contacts,angular_binding,linear_binding
     sources, joins, ink_review, crossed_axis = {}, {}, {}, []
     for view, sheet in zip(views, plots):
@@ -231,7 +232,13 @@ def screen(native, proof, root, handles=(), *, spacing=None):
         # Never replace visual review with a count of matched glyphs.
         paper["text_handles"] = sorted(paper.pop("paths"))
         ink_review[code] = paper
-        pairs = native_guide_joints(native, local, scale, focus=wanted)
+        # Bind the full visible run even when only a single handle is under
+        # review. Apply the requested scope to the findings, not the geometry.
+        pairs = native_guide_joints(native, local, scale)
+        arc_review.extend(dict(sheet=code,**v) for v in
+                          arc_text_review(native,pairs,project.twist,focus=wanted))
+        if wanted:
+            pairs=[p for p in pairs if wanted.intersection(p["handles"])]
         joins[code] = dict(checked=len(pairs), review=[joint for joint in pairs if joint["check_alignment"]])
     missing = sorted((wanted | seen) - complete)
     status = ("OPEN_UNDER_TEXT" if broken else "TARGETED_READ_NEEDED"
@@ -258,14 +265,18 @@ def screen(native, proof, root, handles=(), *, spacing=None):
     tick_report=audit_tips(dict(annotations=rows))
     if rows and tick_report["open_handles"]:
         overall="CHECK_ANGULAR_ENDS"
+    # A permitted collision-driven side choice stays a review note. A
+    # 180-degree reading reversal is not detected by the modulo-pi tangent test.
+    if overall=="LINE_SCREEN_CLEAR" and any(r['reading_reversal'] or r['isolated_side'] for r in arc_review):
+        overall="CHECK_ARC_READING"
     # Older point-only exports cannot prove the displayed marker. Do not
     # infer a broken slash on a different, intentionally used arrow type.
     self_check=dict(technical_findings=len(affected)+len(broken)+len(crossed_axis)+len(tick_report["open_handles"]),
                     unverified=len(pending)+len(missing_ink)+len(missing),
                     same_sheet_followup=len(other_contacts),alignment_review=len(group_guide_reviews(joins)),
-                    owner="execution",visual_acceptance=False)
+                    arc_reading_review=len(arc_review), owner="execution",visual_acceptance=False)
     return dict(status=overall, line_status=status, alignment_status=alignment_status,angular_ends=tick_report,
-                execution_self_check=self_check,
+                arc_reading_review=arc_review, execution_self_check=self_check,
                 scope="selected" if wanted else "all_visible",selected_handles=sorted(wanted),
                 same_sheet_followup=other_contacts,whole_sheet_review_required=bool(other_contacts),
                 radius_end_offsets=ends,

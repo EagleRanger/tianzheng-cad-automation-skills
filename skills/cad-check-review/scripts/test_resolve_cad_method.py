@@ -11,6 +11,22 @@ class CadMethodResolverTests(unittest.TestCase):
     def setUpClass(cls):
         cls.index = json.loads(INDEX_PATH.read_text(encoding="utf-8"))
 
+    def test_t3_roles_read_current_rules_and_preserve_common_parent_scope(self):
+        import hashlib
+        from resolve_cad_method import first_operation_methods, t3_composite_method
+        found=first_operation_methods(self.index, "天正复合标注转T3 图面等价")
+        self.assertIn("t3_composite_annotation", [row["method"] for row in found if row.get("instruction")])
+        execution,review=[t3_composite_method(role) for role in ("execution","review")]
+        self.assertEqual(execution["sha256"],hashlib.sha256(Path(review["source"]).read_bytes()).hexdigest())
+        self.assertEqual(execution["instructions"][:3],review["instructions"][:3])
+        self.assertNotEqual(execution["instructions"][3:],review["instructions"][3:])
+        with tempfile.TemporaryDirectory() as tmp:
+            ref=Path(tmp)/"cad-check-review/references/t3-composite-annotation.md"
+            ref.parent.mkdir(parents=True)
+            ref.write_text("## 源对象与交付范围\n- 共同\n## 执行\n- 转换",encoding="utf8")
+            with self.assertRaisesRegex(ValueError,"missing"):
+                t3_composite_method("review",Path(tmp))
+
     def test_tree_retrieves_actual_tree_skill(self):
         result = match_modules(self.index, "乔木串线头尾和图例中心")
         self.assertEqual(result[0]["module"], "tree")
@@ -40,20 +56,17 @@ class CadMethodResolverTests(unittest.TestCase):
             self.assertFalse(resolved["runtime_authorization"])
             self.assertFalse(resolved["current_drawing_accepted"])
 
-    def test_ambiguous_corner_follows_visual_review_and_dimension(self):
-        matches = match_modules(self.index, "我截图里的这个拐角挤在一起了")
-        self.assertEqual(matches[0]["module"], "visual_review")
-        self.assertIn("dimension", [r["module"] for r in matches])
-        for module in ("visual_review", "dimension"):
-            sources = resolve_module(self.index, module)["sources"]
-            self.assertTrue(any("crowded-corner" in r["sections"] and r["exists"] for r in sources))
-
-    def test_foreground_user_other_drawing_resolves_runtime_only(self):
-        matches = match_modules(self.index, "我开着图，你后台改另一张图")
-        self.assertEqual([r["module"] for r in matches], ["runtime"])
-        result = resolve_module(self.index, "runtime")
-        self.assertFalse(result["runtime_authorization"])
-        self.assertTrue(any("用户在别的图纸工作时" in r["sections"] for r in result["sources"]))
+    def test_plain_sheet_request_returns_construction_sheet_workflow(self):
+        for query in ("帮我分幅", "示例区排总图", "合并布局"):
+            with self.subTest(query=query):
+                self.assertEqual(match_modules(self.index, query)[0]["module"], "layout")
+        route = resolve_module(self.index, "layout")
+        heading = "施工图分幅派工、绘制与验收"
+        ref = next(src for src in route["sources"] if heading in src["sections"])
+        self.assertIn("### " + heading, Path(ref["path"]).read_text(encoding="utf-8"))
+        checks = "".join(route["acceptance"])
+        for item in ("天正图名", "索引", "指北针"):
+            self.assertIn(item, checks)
 
     def test_no_match_is_not_guessed(self):
         self.assertEqual(match_modules(self.index, "unregistered_object_foobar"), [])

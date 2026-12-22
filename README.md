@@ -1,6 +1,6 @@
 # 天正 CAD 制图自动化工作流套件
 
-**2026.12.16-r16** · Windows · 17 个 Skill · 26 个方法模块 · 14 类图纸 · 8 个工作阶段
+**2026.12.22-r17** · Windows · 17 个 Skill · 26 个方法模块 · 14 类图纸 · 8 个工作阶段
 
 面向 AutoCAD 与天正的 AI 制图工具。可以从已确认的平面、已有 DWG 或原生对象清单开始，按项目目录组织图纸，调用脚本处理道路、铺装、种植与标注，再用保存后的对象和同版 PDF 检查结果。
 
@@ -24,10 +24,18 @@
 | 地形与道路 | 读取测点与格网，沿可信边线拟合直线和圆弧，比较岔口接点、两侧宽度及路缘连续性 | [地形参照](<skills/cad-terrain-reference/SKILL.md>) · `trace-edge`、`fit-junction`、`trace-corridor` |
 | 铺装与填充 | 核真实共边及扣孔，跟踪关联填充、实边打印样式、辅助边界和图层次序 | [填充与视口](<skills/cad-check-review/references/paving-viewport.md>) · `paving-sync`、`hatch-cut` |
 | 尺寸、半径与坐标 | 按源段分阶段生成，重排旧尺寸，检查两端实测值、角尺端划、文字与引线净距 | [网格尺寸](<skills/cad-dimension-annotation/references/grid-native.md>) · `grid-dimensions`、`plan-layout`、`dimension-repair` |
-| 种植与地被 | 从真实树心出发，按品种规格和邻近关系合注，检查计数线、折角、冠幅与文字，草地名称和面积同行 | [种植联排](<skills/cad-tianzheng-automation/references/planting-layout.md>) · `planting-layout`、`repair-existing` |
-| 分幅与注记 | 按真实窗口、比例和转角核字高与指北针，以双岸和流向布置河名、箭头 | [河名与字高](<skills/cad-tianzheng-automation/references/river-viewport.md>) · [指北针](<skills/cad-layout-sheet/references/north-layout.md>) |
+| 种植与地被 | 从真实树心出发，按品种规格和邻近关系合注，检查计数线、折角、冠幅与文字，草地名称和面积同行，保留独立铺装，按同窗核实印 | [种植联排](<skills/cad-tianzheng-automation/references/planting-layout.md>) · `planting-layout`、`repair-existing` |
+| 分幅与注记 | 按真实窗口、比例和转角核字高与指北针，按实测两岸和流向布置河名与箭头，逐窗复核天正字样 | [河名与字高](<skills/cad-tianzheng-automation/references/river-viewport.md>) · [指北针](<skills/cad-layout-sheet/references/north-layout.md>) |
+| 剖切与断面 | 按已确认的剖位、实测地形和母样准备断面，设计标高、水位、墙趾和坡脚由设计者确认 | [断面作业](<skills/cad-check-review/references/section-generation.md>) · `section-generate` |
+| 详图与索引 | 分开核两端剖号和详图号，按阅读顺序联动重编。单卷唯一目标显示页号，跨卷保留卷别。核查上下行文字、引线与背景字 | [索引规则](<skills/cad-check-review/references/section-index.md>) · `section-index`、`project-audit --index-ink` |
 | 对象关系与计量 | 追踪对象和图幅关系，核对版本和来源，迁移 SQLite 副本，处理跨幅重复计量 | [关系库](<skills/cad-check-review/references/relation-audit.md>) · `relations`、`project-audit` |
 | 校审与返修 | 按图种核应有内容，区分专项与整页，核对同版保存、重开、实印和返修前后差异 | [同版联查](<skills/cad-check-review/references/linked-sheet-audit.md>) · [旧标注返修](<skills/cad-tianzheng-automation/references/existing-repair.md>) |
+
+## R17 的使用范围
+
+逐图读取出图要求。普通正文按纸面 4.0 mm 排，紧凑时最低 3.5 mm。天正索引的圈内字由原生样式适配。平面索引、图名编号和详图编号分别按各自母样复核。
+
+修改详图编号前先确认图样顺序、完整目标图号和所有引用。改后分别看实测端、上栏编号、下栏页号、承接图样和实际打印页。数字改对仍可能压字，`GEOMETRY_ONLY` 只代表专项几何核对结果。新图和旧图的原生对象类型不同，先查支持范围。
 
 ## 安装与离线试用
 
@@ -35,7 +43,7 @@
 
 ```powershell
 python -m pip install -r .\skills\cad-tianzheng-automation\requirements.txt
-$dest = Join-Path $HOME "cad-skills-2026.12.16-r16"
+$dest = Join-Path $HOME "cad-skills-2026.12.22-r17"
 .\install.ps1 -All -Destination $dest -WhatIf -AsJson
 .\install.ps1 -All -Destination $dest -AsJson
 $cadSkill = Join-Path $dest "cad-tianzheng-automation"

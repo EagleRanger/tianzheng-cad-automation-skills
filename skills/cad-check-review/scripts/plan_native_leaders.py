@@ -70,6 +70,17 @@ def segment_hits_box(a, b, box):
     return True
 
 
+def index_stem_hits(boxes,circles,anchor,elbow,gap=1.0):
+    # The bearing and divider share their baseline by design. Only test the
+    # incoming leg against captions and text outside the native index circle.
+    for x0,y0,x1,y1 in boxes:
+        if any(math.hypot((x0+x1)/2-cx,(y0+y1)/2-cy)<=radius for cx,cy,radius in circles):
+            continue
+        if segment_hits_box(anchor,elbow,(x0-gap,y0-gap,x1+gap,y1+gap)):
+            return True
+    return False
+
+
 def _display_collision(boxes, circles, hard_boxes, hard_segments, bounds):
     """Use measured paper geometry. Boundary segments constrain text and circles."""
     for x0, y0, x1, y1 in boxes:
@@ -252,13 +263,19 @@ def plan_one(native, request, alternatives=None):
             if not math.isfinite(limit) or not math.isfinite(max_leader) or width > limit or math.dist(p[:2],e[:2]) > max_leader:
                 return None, "NO_BOUNDED_EXTENSION"
             moved_boxes, moved_circles = _shift_display(boxes, circles, e, b, e, tip)
+            if native["profile"]=="index-paper" and index_stem_hits(moved_boxes,moved_circles,p,e):
+                return None,"INDEX_CAPTION_ON_OWN_LEG"
             if ((bounds and not inside(tip, bounds)) or any(segment_hits_box(e, tip, ob) for ob in hard)
                     or _display_collision(moved_boxes, moved_circles, hard, segments, bounds)):
                 return None, "EXTENSION_CONFLICT_CHECK_LOCAL_LAYOUT"
             common.update(operation="extend_bearing", elbow_paper=e,bearing_paper=tip,max_anchor_move=0,
                           max_leader_paper=max_leader,max_bearing_paper=limit)
             return common, None
+    index_profile=native["profile"]=="index-paper"
+    self_gap=float(request.get("index_caption_gap_mm",1.0)) if index_profile else 0
+    if not math.isfinite(self_gap) or self_gap<0:return None,"INVALID_INDEX_GAP"
     if (native["joint"].get("status") == "PASS" and not moved and not request.get("reposition")
+            and not (index_profile and index_stem_hits(boxes,circles,p,e,self_gap))
             and not _display_collision(boxes, circles, hard, segments, bounds)):
         return None, "KEEP_ACCEPTED_GEOMETRY"
     if native["profile"]=="leader4-model":
@@ -287,6 +304,7 @@ def plan_one(native, request, alternatives=None):
                     if bounds and not all(inside(q, bounds) for q in (ee, bb)): continue
                     if any(segment_hits_box(p, ee, box) or segment_hits_box(ee, bb, box) for box in hard): continue
                     candidate_boxes, candidate_circles = _shift_display(boxes, circles, e, b, ee, bb)
+                    if index_profile and index_stem_hits(candidate_boxes,candidate_circles,p,ee,self_gap):continue
                     if _display_collision(candidate_boxes, candidate_circles, hard, segments, bounds): continue
                     # Near placement first within the preferred 90-degree family.
                     cost = math.dist(ee, e) + math.dist(bb, b)

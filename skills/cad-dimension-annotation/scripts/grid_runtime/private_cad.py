@@ -26,7 +26,62 @@ class ProcessInfo(c.Structure):
     ]
 
 
+def _manual_dialogs(exe):
+    # A separate desktop/profile still shares the current user's FixedProfile.
+    from pathlib import Path
+    import winreg as reg
+    app = Path(exe).resolve()
+    if app.name.lower() != 'acad.exe':
+        return None
+    base = r'SOFTWARE\Autodesk\AutoCAD'
+    def children(key):
+        with reg.OpenKey(reg.HKEY_LOCAL_MACHINE, key) as k:
+            return [reg.EnumKey(k, i) for i in range(reg.QueryInfoKey(k)[0])]
+    matched = []
+    for release in children(base):
+        if not release.startswith('R'):
+            continue
+        root = base + chr(92) + release
+        for product in children(root):
+            if not product.startswith('ACAD-'):
+                continue
+            key = root + chr(92) + product
+            with reg.OpenKey(reg.HKEY_LOCAL_MACHINE, key) as k:
+                try:
+                    loc = reg.QueryValueEx(k, 'AcadLocation')[0]
+                except FileNotFoundError:
+                    continue
+            if (Path(loc) / 'acad.exe').resolve() == app:
+                matched.append(key)
+    if len(matched) != 1:
+        raise RuntimeError(f'Cannot identify unique AutoCAD profile for {app}')
+    key = matched[0] + r'\FixedProfile\General Configuration'
+    names = ('FileDialog', 'CommandDialogs')
+    with reg.OpenKey(reg.HKEY_CURRENT_USER, key, 0, reg.KEY_QUERY_VALUE | reg.KEY_SET_VALUE) as k:
+        before = {n: reg.QueryValueEx(k, n) for n in names}
+        if any(kind != reg.REG_DWORD for _, kind in before.values()):
+            raise RuntimeError('Unexpected dialog registry type')
+        for n in names:
+            if before[n][0] != 1:
+                reg.SetValueEx(k, n, 0, reg.REG_DWORD, 1)
+        after = {n: reg.QueryValueEx(k, n)[0] for n in names}
+        if any(v != 1 for v in after.values()):
+            raise RuntimeError(f'CAD dialog restore failed: {after}')
+        return dict(key=key, before={n: before[n][0] for n in names}, after=after)
+
+
 def run_private(exe, arguments, cwd, overrides, timeout, on_start, observe=None):
+    audit = {'start': _manual_dialogs(exe)}
+    try:
+        result = _run_private(exe, arguments, cwd, overrides, timeout, on_start, observe)
+    finally:
+        audit['exit'] = _manual_dialogs(exe)
+    if audit['start'] is not None:
+        result['manual_dialogs'] = audit
+    return result
+
+
+def _run_private(exe, arguments, cwd, overrides, timeout, on_start, observe=None):
     user = c.WinDLL("user32", use_last_error=True)
     kernel = c.WinDLL("kernel32", use_last_error=True)
     user.CreateDesktopW.argtypes = [w.LPCWSTR, w.LPCWSTR, w.LPVOID, w.DWORD, w.DWORD, w.LPVOID]

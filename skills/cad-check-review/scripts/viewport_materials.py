@@ -5,7 +5,7 @@ def policy():
     return json.loads((Path(__file__).resolve().parent/'viewport-materials.json').read_bytes())
 def role(title,family=''):
     if any(w in title for w in ('断面','详图','苗木表','工程量','尺寸定位')):return 'other'
-    if '种植' in title or '绿化平面' in title or family=='planting':return 'planting'
+    if '种植' in title or '绿化平面' in title or family in ('planting','plant'):return 'planting'
     if '竖向' in title:return 'vertical'
     if '总平面' in title or family in ('site_plan','general_plan'):return 'plan'
     return family or 'other'

@@ -42,11 +42,15 @@ def detect_paper_straights(survey,links):
     return hits
 
 def options(job,S0):
-    job=dict(job,coordinate_layout=job.get("coordinate_layout",[]))
+    if 'isolated_angles' not in job:
+        job=dict(job,coordinate_layout=job.get("coordinate_layout",[]))
     need(S0['sha256']==job['version'],'stale survey')
     sheets=job['peers']
     need(len(sheets)==len(set(sheets))>0 and set(sheets)==set(job['proof_files']),'missing peer sheets')
     for s in job['proof_files'].values():need(digest(s['path'])==s['digest'],'stale reference plot')
+    if 'isolated_angles' in job:
+        from isolated_angle_layout import plan_only
+        return plan_only(job,S0)
     index={p['code']:(p,v) for p,v in zip(S0['plots'],S0['view'],strict=True)}
     sel,frames=zip(*(index[k] for k in sheets))
     pro,_=lp.transform(frames[0],sel[0]['window'])
@@ -195,6 +199,16 @@ def verify(before,after,cmd,links1,links2):
                 need(old['ncoord']==new['ncoord'] and lp.lead_angle(g)>=89.99999 and np.max(abs(g-[old['g'][0][:2],q['knee'],q['tail']]))<1e-5,'leader readback '+h)
             elif q['kind']=='angle':
                 _,_,_,offset,normal=lp.calc_angle(new)
+                if q.get('isolated'):
+                    from road_ink_screen import angular_binding
+                    angle=new['angle']; tx,=new['tt']; old_tx,=old['tt']
+                    import math
+                    cx,cy,X,Y=tx['b']; point=[(cx+X)/2,(cy+Y)/2]
+                    binding=angular_binding(angle['first'],angle['last'],angle['center'],angle['arc'],point,tx['height'],label=tx['s'])
+                    need(binding['inside'] and tx['s']==old_tx['s'] and
+                         abs(tx['height']-old_tx['height'])<1e-6 and
+                         abs(math.remainder(tx['Rotation']-old_tx['Rotation'],math.tau))<1e-6 and
+                         abs(angle['Measurement']-old['angle']['Measurement'])<1e-7,'isolated angle changed '+h)
                 need(all(old['angle'][k]==new['angle'][k] for k in ('first','last','center')) and abs(offset-q['offset'])<.00001 and abs(normal-q['normal'])<.00001,'angle readback '+h)
             elif q['kind']=='flip_radius':
                 need(np.linalg.norm(g[1]-q['tail'])<1e-5 and np.linalg.norm(g[[0,2]]-np.asarray(old['g'])[[0,2],:2])<1e-5,'changed radius')
@@ -260,6 +274,8 @@ def main():
     out.mkdir(parents=True,exist_ok=False)
     write(out/'plan.json',cmd);write(out/'layout.json',audit)
     if not args.apply:return
+    if 'isolated_angles' in job:
+        need({q['h'] for q in cmd}==set(job['isolated_angles']),'no complete isolated solution; do not write')
     sys.path.insert(0,str(ROOT/'grid_runtime'))
     import grid_host as gh
     gh.ROOT=ROOT/'layout_native'
@@ -281,6 +297,15 @@ def main():
     return finish(out,cmd,check,job)
 def finish(out,cmd,check,job):
     check['paper']=check_printed(out,cmd,job.get('radius_ink',[]))
+    if 'isolated_angles' in job:
+        report=js(out/'sheet-audit.json')
+        selected=set(job['isolated_angles'])
+        blocked=set(report['missing_text_ink'])|{x['handle'] for x in report['text_across_source']}
+        blocked.update(x[1] for x in report['pending'])
+        blocked.update(report['angular_ends']['open_handles'])
+        blocked.update(report['angular_ends']['review_handles'])
+        if blocked & selected:check['paper']['action']='replan'
+        check['paper']['targeted_read_needed']=sorted(blocked & selected)
     write(out/'verification.json',check);print(json.dumps(check))
     if check['paper']['action']=='replan':raise SystemExit(2)
 if __name__=='__main__':main()

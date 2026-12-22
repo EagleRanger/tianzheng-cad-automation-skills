@@ -341,6 +341,33 @@ def assemble(spec, index, recipes=None):
                 row['operations'].append('project-audit --relations 新稿输入.json --against 旧稿输入.json --out 对比.json。核原生全项差异并按原审查回执关联 regeneration_comparison。')
                 row['requires_regeneration_comparison']=True
             elif operation=='release':row['operations'].insert(0,STAGES[4])
+        if operation in ("brief","frames","print","review","external","release") or operation in families.values():
+            from cad_sheet_template import issue_standard
+            role=operation if operation in families.values() else ("reference" if operation=="external" else None)
+            rule=issue_standard(role)
+            row["operations"]=list(dict.fromkeys([rule["setup"], *([rule["specific"]] if role else []), *row["operations"]]))
+        if operation == "frames":
+            row["operations"].append("首排前按原清单和实际窗运行 cad.py sheet-preflight --job 布图清单.json。按同节点、同图种逐件核覆盖。换窗后重投框线和纸面索引。")
+            if "sheet_preflight" in spec:
+                from cad_sheet_preflight import audit
+                source = spec["sheet_preflight"]
+                drawn = {s["code"]: s for s in sheets if s["mode"]=="绘制"}
+                for page in source["pages"]:
+                    target = drawn.get(page["code"])
+                    if not target or target["family"]!=page["family"] or (target.get("model") and target["model"]!=page.get("model")):
+                        raise ValueError("首排图号、图种或分稿不符 "+page["code"])
+                screen = audit(source, drawn)
+                if screen["issues"]:
+                    raise ValueError("首排漏项或裁切，先复查实际窗 "+json.dumps(screen["issues"][:10],ensure_ascii=False))
+                row["sheet_preflight"] = {k:v for k,v in screen.items() if k!="objects"}
+                if screen["pending"]:
+                    row["operations"].append("逐项核未定窗口、邻幅裁字与跨幅实线，未核不能签发。")
+        if operation == "review":
+            row["operations"].append("独立对照同图种母样和原要求，先看整页应有、禁有、字高和读序，再核局部。专项通过不替代整页。")
+        if operation == "section":
+            row["operations"].append("复核剖线同址测点、真实坡折和地形空段。区分实测与设计控制。墙趾、坡脚、水位未定时单列。")
+        if operation == "links":
+            row["operations"].append("核索引与被引样图双向对应、共边修改的受影响图号和批准量。同一物件跨幅去重，异稿同句柄不合并。")
         steps.append(row)
         return sid
 

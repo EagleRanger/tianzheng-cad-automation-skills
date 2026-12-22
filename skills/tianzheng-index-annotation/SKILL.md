@@ -3,7 +3,11 @@ name: tianzheng-index-annotation
 description: 修改和核对天正构造详图索引、剖切、多落点组成说明及图号引用，保持实际构件指向、原生整体拓扑与跨模型布局显示。不用于坐标、高程或植物数量面积标注。
 ---
 
-索引尖反投到真实构件，先核对象归属。单内容断面上格按项目横杠母样，多项详图保留真实序号；剖切两端保持原生位置和编号。 参照[同版图面核查](<../cad-check-review/references/plan-print-controls.md>)。
+[索引下栏与避让](<../cad-check-review/references/section-index.md#同卷下栏与索引自身碰撞>)按全册目录核。同一卷唯一页号只显数字，保留前导零和内部全号，跨卷保留卷别。上、下行正文逐根核自身竖腿、折点及背景灰字。改号前后均看同版实印。
+
+**天正原生号圈**按[原尺寸与原生默认](<../cad-check-review/references/section-index.md#原尺寸与原生默认>)分角色。新图优先使用同类天正原生样式，承接页详图编号直径 14 mm、圈线宽 0.50 mm，图名编号直径 12 mm，平面索引直径 10 mm。圈内字随原生适配。按同页阅读顺序重编时以图样身份联动全部指针，保留构造名称内的数字、原剖号及落点。
+
+索引尖反投到真实构件，先核对象归属。单内容断面上格按项目横杠母样，多项详图保留真实序号；剖切两端保持原生位置和编号。组合式断面按[独立剖号和详图编号](<../cad-check-review/references/section-index.md>)用 `cad.py section-index`。索引圈不能替代任一端剖号。 参照[同版图面核查](<../cad-check-review/references/plan-print-controls.md>)。
 
 
 实际CAD执行及施工图绘制/校审共用[执行优化 V3](<../cad-check-review/references/construction-drawing-workflow.md#lean-cad-execution-v3>)；首次接入或版本变化读该节，未变直接复用，项目只留差异。

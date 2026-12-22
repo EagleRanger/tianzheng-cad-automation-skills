@@ -39,7 +39,16 @@ def width_ink(native,proof,paper_height):
             if (b[0]-a[0])< -1e-8 or (abs(b[0]-a[0])<1e-8 and b[1]<a[1]):a,b=b,a
             u=(b-a)/np.linalg.norm(b-a);n=np.array([-u[1],u[0]])
             text=xy(ob['g'][4])
-            H=paper_height*v['CustomScale']*ob['tlinear']['scale']
+            # Use the measured native child for new output. A historical run
+            # may only carry its donor height. Never substitute today's target.
+            child=ob['tlinear'].get('childHeight')
+            if child is not None:
+                if len(child)!=2 or not all(math.isfinite(t) and t>0 for t in child):
+                    raise ValueError('unreadable native width height '+ob['h'])
+                observed=child[0]*child[1]*v['CustomScale']
+            else:
+                observed=paper_height*v['CustomScale']*ob['tlinear']['scale']
+            H=observed
             cnt=len(str(round(math.dist(a,b)/v['CustomScale']*1000)))
             local={}
             for k,(p,w) in paths.items():
@@ -48,7 +57,7 @@ def width_ink(native,proof,paper_height):
                 if max(abs(line[:,1]))<=.65*H and .78*H<np.ptp(line[:,1])<1.22*H and max(abs(line[:,0]))<2*H:
                     local[k]=line
             candidates=[list(range(k,k+cnt)) for k in local if all(i in local for i in range(k,k+cnt))]
-            row=dict(handle=ob["h"],sheet=plot["code"],distance_mm=round(float((text-center)@n),4),H=H,
+            row=dict(handle=ob["h"],sheet=plot["code"],distance_mm=round(float((text-center)@n),4),H=H,height_source="native_child" if child is not None else "legacy_donor",
                      center_error_mm=round(float((text-center)@u),4),printed=False,pass_check=False)
             groups.append(row)
             if len(candidates)!=1:continue
@@ -59,7 +68,7 @@ def width_ink(native,proof,paper_height):
             w=abs(float(.5*(max(cloud[:,0])+min(cloud[:,0]))))
             real=float(np.ptp(cloud[:,1]))
             row.update(printed=True,ids=ids,advance_mm=round(float(np.ptp(cloud[:,0])),4),near_gap_mm=round(float(near),4),real_height_mm=round(real,4),ink_offset_mm=round(w,4),
-                       pass_check=bool(abs(row['center_error_mm'])<.08 and H*.30<=near<=H*.68 and w<.4 and abs(real-paper_height)<.2 and abs(H-paper_height)<.001))
+                       pass_check=bool(abs(row['center_error_mm'])<.08 and H*.30<=near<=H*.68 and w<.4 and abs(real-H)<.2 and abs(H-paper_height)<.001))
             pts=np.concatenate([paths[k][0] for k in ids])*[1,-1]
             mid=pts.mean(axis=(0,1))
             pen=paths[ids[0]][1]/2

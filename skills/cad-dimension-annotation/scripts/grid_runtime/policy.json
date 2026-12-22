@@ -27,5 +27,22 @@
       "00-设计范围",
       "00-设计范围-四节点"
     ]
-  }
+  },
+  "angle_ink_profiles": {
+    "YTX_ROAD_N02_MM_075": {
+      "height_mm": 2.975,
+      "extent_mm": [
+        4.31,
+        4.86,
+        4.02,
+        0.78,
+        -1.62,
+        1.47
+      ],
+      "basis": "1d.dd° measured printed stroke extents in local paper mm; stem, cap, digits, shoulder, bottom, top",
+      "plot_sha256": "3a92fdabdb03cc4b37ebb1932fb6077a8f6523b6c852cd3f86c265dcb1d3e002",
+      "source_sha256": "93cdc6407cb83d8617df1d6551caafb73d3e4affbf6bc29e0fd3a1c0e991a001"
+    }
+  },
+  "paper_minimum_mm": 3.5
 }

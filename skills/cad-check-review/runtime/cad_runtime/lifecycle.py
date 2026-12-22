@@ -8,6 +8,34 @@ from .receipts import request_records
 
 ROOT=Path(__file__).resolve().parent.parent
 
+
+def _cleanup_agents(host, request):
+    """After a fresh confirmed exit only. Old receipt replay cannot target a later CAD."""
+    import datetime, json, os, time
+    if os.name != 'nt' or not request.is_file():
+        return {'status':'no fresh closure'}
+    try:
+        stamp = request.stat().st_mtime
+        if not 0 <= time.time()-stamp <= 300:
+            return {'status':'historical receipt'}
+        start = datetime.datetime(1601,1,1,tzinfo=datetime.timezone.utc) + datetime.timedelta(microseconds=int(host['created'])//10)
+        if start.timestamp() > stamp or Path(host['image']).name.lower() != 'acad.exe':
+            return {'status':'unmatched host'}
+        script = ROOT.parent/'scripts'/'close_orphan_cad_agents.ps1'
+        # Never widen the time window on a repeated read of a closed job.
+        end = datetime.datetime.fromtimestamp(stamp,datetime.timezone.utc)
+        import shutil
+        shell=shutil.which('pwsh.exe') or (Path.home()/'.cache/codex-runtimes/codex-primary-runtime/dependencies/native/powershell/pwsh.exe')
+        args=[str(shell),'-NoProfile','-NonInteractive','-File',str(script),
+              '-CadProcessId',str(int(host['pid'])),'-CadStarted',start.isoformat(),
+              '-CadExited',end.isoformat(),'-Apply','-AsJson']
+        run=subprocess.run(args,capture_output=True,timeout=45,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        if run.returncode:
+            return {'status':'deferred','error':run.stderr.decode(errors='replace')[:300]}
+        return json.loads(run.stdout.decode('utf-8-sig'))
+    except (OSError, KeyError, ValueError, OverflowError, subprocess.SubprocessError) as exc:
+        return {'status':'deferred','error':str(exc)[:220]}
+
 def finish_close(binding,request_id):
     folder=Path(binding['session_dir'])
     with lock(folder):
@@ -20,7 +48,9 @@ def finish_close(binding,request_id):
         try:identity=process_identity(binding['host']['pid'])
         except ClientError as e:
             if 'HOST_UNAVAILABLE' not in str(e) and 'HOST_EXITED' not in str(e):raise
-            return {'status':'PROTECTED_HOST_EXITED','pid':binding['host']['pid'],'protection_receipt':str(receipt),'process_present':False}
+            return {'status':'PROTECTED_HOST_EXITED','pid':binding['host']['pid'],'protection_receipt':str(receipt),'process_present':False,
+                    'license_agent_check':(_cleanup_agents(binding['host'],folder/(request_id+'.window-close.json'))
+                     if 'HOST_EXITED' in str(e) else {'status':'host unavailable, skipped'})}
         check(identity==binding['host'],'HOST_IDENTITY_CHANGED')
         requested=folder/(request_id+'.window-close.json')
         if requested.exists():return {'status':'CLOSE_REQUESTED_WAIT_EXIT','request':str(requested),'replayed':False}

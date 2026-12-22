@@ -34,10 +34,14 @@ python -B -X utf8 $build --host $cfg --apply
 python -B -X utf8 "$cadSkill\scripts\cad.py" doctor
 ```
 
-默认仅在临时目录编译，两个命令都不启动 CAD。加 `--apply` 时写入本机的网格与返修、平面联排、种植、河名、字高、铺装及指北针模块，并为各模块配套本地出印适配器、主机配置和校验记录。任一目标已存在时要求换用干净目录，避免覆盖已验证组件。原生模块要求的源文件及版本都来自同一个安装树。
+默认仅在临时目录编译，两个命令都不启动 CAD。加 `--apply` 时写入本机的网格与返修、平面联排、种植、河名、字高、铺装、指北针及断面模块，并为各模块配套本地出印适配器、主机配置和校验记录。任一目标已存在时要求换用干净目录，避免覆盖已验证组件。原生模块要求的源文件及版本都来自同一个安装树。
 
 ## 4. 用受保护副本验证
 
 先在本机测试图上核图层映射、命名窗口、实体、文字、尺寸样式和参照，再试保存、重开、同图窗出印及同版比对。网格标注按 `cad-dimension-annotation/scripts/grid_runtime/policy.json` 核对本项目图层约定。分幅与图种选择见[网格尺寸](<../../cad-dimension-annotation/references/grid-native.md>)。需要额外的会话端组件、图库或专业转换时，按[接收端指引](<../../cad-check-review/references/receiver-quickstart.md>)独立验证。
 
 开发机已做本版源码编译与隔离安装检查。新接收机出印适配器还需在目标布局和设备上实测，旧项目的原生印件只说明原工程当时的配置。
+
+### 断面与详图索引
+
+`section-generate` 使用独立的断面组件。设计参数、实测点和母样须由项目提供。`section-index` 生成参数文件，实际改图需在已绑定的 V736 独立会话内加载编译得到的 `cad-check-review/scripts/section_native/SectionIndex.dll`。按作业分别使用 HLCADSECTIONINDEX、HLCADSECTIONRINGS、HLCADSECTIONORDER 或 HLCADINDEXPAPER。不要混用不同模式的参数。首次测试在独立副本完成，检查同版 DWG、独立重开与 PDF 印件。编译成功只证明源码可构建。

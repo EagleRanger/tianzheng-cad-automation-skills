@@ -491,6 +491,8 @@ def sheet_guide(index, query, skill_root=SKILL_ROOT, practice=None):
                 "catalogue":list(sheet_documents(skill_root)[0]["families"])}
     key=found[0]
     templates,recipes=sheet_documents(skill_root)
+    from cad_sheet_template import issue_standard
+    output=issue_standard(key,templates)
     spec=templates["families"][key];procedure=recipes["operations"][key];first=spec["first_sheet"]
     groups={k:recipes["practice_groups"][k] for k in dict.fromkeys([*procedure.get("practice_groups",[]),*recipes.get("common_practice_groups",[])])}
     if practice:
@@ -499,12 +501,12 @@ def sheet_guide(index, query, skill_root=SKILL_ROOT, practice=None):
         g=groups[practice]
         methods=[locate_method(index,ref,skill_root) for ref in g["methods"]]
         missing=[m["key"] for m in methods if m["status"]!="METHOD_READY"]
-        return {"status":"METHOD_RESOURCE_GAP" if missing else "PRACTICE_GUIDE","family":key,"practice":practice,
+        return {"status":"METHOD_RESOURCE_GAP" if missing else "PRACTICE_GUIDE","issue_standard":output,"family":key,"practice":practice,
                 "when":g["when"],"counterexample":g["counterexample"],"missing":missing,"methods":methods}
     refs=[m+"/"+method for method in procedure.get("method_ids",[]) for m in procedure.get("modules",[procedure["module"]])
           if any(r["id"]==method for r in index["modules"][m].get("first_use",()))]
     stages=([{"phase":phase,"methods":v["method_ids"]} for phase,v in recipes["dimension_phases"].items()] if key=="dimensions" else [])
-    return {"status":"SHEET_GUIDE","family":key,"title":spec["title"],"first_input":first["start"],
+    return {"status":"SHEET_GUIDE","issue_standard":output,"family":key,"title":spec["title"],"first_input":first["start"],
             "practices":{k:v["title"] for k,v in groups.items()},"draw":first["draw"],"order":procedure["actions"],"content":spec["content"],"conditional":spec["conditional"],
             "check":first["check"],"steps_by_phase":stages,"method_ids":refs,"modules":procedure.get("modules",[procedure["module"]]),
             "reference":"选本项目认可的同图种、同角色、同尺度成图。未给出可核母样时，标明待取母样及位置。",
@@ -547,7 +549,7 @@ def practice_brief(result):
     result["tools"] = {portable(p):[[entry,[ref[key] for key in keys]] for entry,keys in entries.items()]
                        for p,entries in tools.items()}
     result["practice_key"] = hashlib.sha256(json.dumps(
-        [result["family"],result["practice"],result["when"],result["counterexample"],revisions],
+        [result["family"],result["practice"],result["when"],result["counterexample"],result.get("issue_standard"),revisions],
         ensure_ascii=False,sort_keys=True).encode()).hexdigest()
     result["detail"] = "规则序号从 0 起。需要具体输入或适用范围时，仅展开 --method-id 对应键。"
     return result
@@ -569,6 +571,174 @@ def cad_work_assignment(query, route):
     return work
 
 
+def _specific_task(index, query):
+    """Disambiguate operation and evidence before broad sheet words or generation."""
+    q = "".join(query.split())
+    def has(*terms):
+        return any(t in q for t in terms)
+
+    sheets = sheet_candidates(query)
+    develop = bool(re.search(r"(?:脚本|算法|程序).{0,7}(?:优化|改进|修改|修复|调整)|(?:优化|改进|修复|改好|调整).{0,7}(?:脚本|算法|程序)", q))
+    no_plot = bool(re.search(r"(?:不要|不必|不用|无需|不再|别)(?:再|重新|另|新|额外)*(?:出图|出[一份下张]*了|画图|改图|重画|重绘|出印|打印)", q))
+    dim = has("尺寸弧","弧度标注","圆心角","角尺","角字","弧线尺寸","角度标注","角度尺寸","尺寸线","尺寸标注","网格尺寸定位图")
+    plant = has("乔木","树心","树冠","草地标注","种植标注","绿化标注","地被","树组","计数线","灌木")
+    collision = has("换侧","拉远","碰撞","压到","擦到","撞上","挤","锐角","拥挤","压字","避让","重叠","相撞","间距")
+    reading = has("读向","连贯","字向","同排","同一排","字位","线上方","线上线下")
+    fresh = has("从头","重画","重新生成","重绘","重新绘制","从零","净底板","全量生成","全部重做")
+    result = dict(query=query, read_only=True, executed=False, grants_runtime_authority=False)
+    def target(op, command, check, *keys, family=None):
+        rows = [locate_method(index, key) for key in keys]
+        gap = next((row for row in rows if row['status'] != 'METHOD_READY'), None)
+        if gap:
+            return dict(gap, **result)
+        modules = list(dict.fromkeys(k.split('/')[0] for k in keys))
+        result.update(status="METHOD_READY" if keys else "CANDIDATES", operation=op, effect="read_only", next=command,
+                      check=check, methods=list(keys), method_count=len(keys), modules=modules,
+                      module_count=len(modules), sheet_types=[family] if family else sheets)
+        if family:
+            result["family"]=family
+        if rows:
+            result.update(key=keys[0],method_key=rows[0]['method_key'])
+        return result
+
+    if (has("绿化图","种植平面","种植图","绿化平面","种植标注","绿化标注","植栽图")
+            and has("铺装","铺地","平台斜纹","广场斜纹") and
+            has("填充","关掉","显示","打印","打上去","出图","可见","斜纹","冻结","图层","显隐") and not dim):
+        key="groundcover/planting_labels_same_view"
+        inspect=develop or no_plot or has("只查","不要改","仅核","检查","复核","校审","只读","只看")
+        command=("--method-id "+key if inspect else
+                 "planting-layout 现稿关联.json --restore-paving 原标注运行目录 --out 新目录")
+        if not inspect and (fresh or has("重标","重新排版","重新标注")):
+            command="planting-layout 关联.json --out 新目录"
+        return target("development" if develop else "planting-paving",command,
+                      "绿化标注和原有正式铺装一起印。按关联实物核同幅铺装与纸面斜纹。保留路面留白、非打印辅助界和其它图种设置。",
+                      key,"layout/functional_layers_node_viewports",family="plant")
+    river = any(r['id']=='river_after_tiling' for r in _matched_recipes(index['modules'].get('layout',{}),q))
+    def river_route():
+        key="layout/river_after_tiling"
+        command="river-labels --job 任务.json --out 新目录"
+        if develop:
+            return target("development","--method-id "+key,"先核河道原生作业和同版印件，开发复测不启动绘图。",key)
+        if has("校审","验收","复验","核验","核查","复核","检查","审图","--audit"):
+            command="river-labels --audit 成果目录/result"
+        elif has("换窗","重投","视口调整","调整视口","移动视口","--refresh"):
+            command+=" --refresh 原positions.json"
+        elif no_plot or has("不改图","只读","只查","查看规范"):
+            command="--method-id "+key
+        return target("river-labels",command,
+                      "核两岸居中顺岸、原测流向和视口旋角。河名用天正 _TCH_DIM（SIMPLEX / GBCBIG）纸面 4.0 mm。只标流向须有依据。核同版印件。",key)
+    if river and not (dim or plant) and (develop or no_plot):
+        return river_route()
+    if develop or (no_plot and collision):
+        if not (dim or plant):
+            return dict(result, status="NEEDS_SCOPE", operation="development" if develop else "review",
+                        next="先从当前原单和同版回执找对象、图种与受影响范围。仅有数值不能指定对象，不派图。",
+                        sheet_types=sheets, methods=[], modules=[])
+        if develop and dim and plant:
+            return dict(result,status="CHOOSE_SHEET_TYPE",operation="development",sheet_types=["dimensions","plant"],methods=[],next="分开复核对应图种的程序，不派图。")
+        if develop and not (dim and plant):
+            key = ("dimension/local_dimension_crossings" if collision else "dimension/signed_height_band") if dim else "tree/tree_whole_population_and_end_join"
+            return target("development","--method-id "+key,"先核程序与同版反例，保留合格邻项，不触发绘图。",key,
+                          family="dimensions" if dim else "plant")
+    if no_plot and not (dim and (reading or collision)) and not has("核查","复核","检查","只读","校审"):
+        return dict(result,status="NEEDS_SCOPE",operation="review",sheet_types=sheets,methods=[],next="本轮不出图。核对现有同版证据和用户指定范围。")
+    if (not dim and has("种植","绿化","地被","乔木") and has("字高","字号","正文","字体","字太小") and
+            has("放大","调高","扩大","改到","调整到","升至","统一到","重排","重新排版") and
+            not (develop or no_plot or has("只读","只查","不改","校审","核查","检查","复核","先看"))):
+        # A proposal only. Normal placement discovers undersized source bodies
+        # in the actual view and works on an isolated copy.
+        return target("planting-layout","planting-layout 关联.json --out 新目录",
+                      "先核原版、节点、全部树心和文字。低于下限时在隔离副本调整原生正文，再按实际字形重排并逐幅复核。",
+                      "groundcover/planting_labels_same_view","tree/tree_whole_population_and_end_join",family="plant")
+    if has("索引","指针") and has("同卷","下栏","下格","底下","简称","压字","避让","碰撞","灰字"):
+        check=has("检查","独审","复核","校审","核查","只读","实印","验收")
+        return target("project-audit" if check else "section-index",
+                      "project-audit --index-ink 纸面输入.json --out 笔画核查.json" if check else "section-index --job 索引作业.json --out 参数.json",
+                      "全册同卷唯一目标下栏只写页号数字，内部保全号。上下两行避开自身入线、折点、背景灰字及邻注，保真锚。",
+                      "index/same_volume_and_caption")
+    if (has("详图编号圈","详图号圆","号圈直径","图名编号","天正原生默认","天正默认标注","原生标注")
+            and has("直径","线宽","多大","尺寸","圈径","原尺寸","号圈","圆圈")
+            and not has("详图重编","详图改号","编号重排")):
+        return target("symbol-sizes","--method-id index/native_symbol_sizes",
+                      "按原尺寸分角色核天正默认。详图编号直径14、圈线宽0.50，图名编号直径12，平面索引直径10，单位mm。",
+                      "index/native_symbol_sizes")
+    if has("详图重编","详图编号重排","图样顺序","详图顺序","详图改号","断面及大样","断面编号重排") and not has("重剖","套用母样"):
+        examine=has("校审","复核","核查","验收","审核","检查","读回")
+        return target("project-audit" if examine else "section-index",
+                      "project-audit --section-index 重编作业.json --readback 重开.json --out 核查.json" if examine else
+                      "section-index --job 重编作业.json --out 参数.json",
+                      "按同页阅读顺序核图样身份和全体引用，保护构造名、独立剖号及原圈。","index/detail_reading_order")
+    if has("剖号","剖切索引","剖切编号","断面索引","剖切号","断面剖切符号") and not has("重剖","套用母样"):
+        examine=has("校审","复核","核查","验收","审核","检查","读回")
+        return target("project-audit" if examine else "section-index",
+                      "project-audit --section-index 剖切索引.json --readback 重开.json --out 核查.json" if examine else
+                      "section-index --job 剖切索引.json --out 参数.json",
+                      "真实剖位和观察侧固定，两端独立剖号，索引上栏用目标详图编号，反查题名桩号与同页占号。",
+                      "index/paired_section_details")
+    if has("断面","剖面") and has("地物分界","实测支撑","同面依据","缺测区间","地面线") and has("复核","核查","检查","试算","预演"):
+        return target("section-generate","section-generate --job 断面任务.json --out 新目录",
+                      "只预演，按同版剖线与原测地物生成实测支撑清单。线的常量 Z 不能替代实测地面。",
+                      "terrain_section/section_reconstruct",family="section")
+    if dim and has("联排","首轮","首排") and has("检查","核查","先看","复核") and not fresh:
+        return target("dimension-repair","dimension-repair 原生普查.json --paper-lines 实印回执.json --dwg-sha 保存指纹 --handle *",
+                      "先读保存实物和同版实印。没有证据时不回填结论，独立校核单件换侧和控制点。",
+                      "dimension/local_dimension_crossings","dimension/signed_height_band",family="dimensions")
+    if fresh and not no_plot:
+        return None
+    if not dim and not plant and has("断面","剖面") and has("剖切","重剖","套用母样") and has("生成","套用","重剖"):
+        return target("section-generate","section-generate --job 断面任务.json --out 新目录",
+                      "只预演。先核剖线、同面地形与空缺，设计标高、坡脚、墙趾和水位由项目确认。模板套用不能证明地面线正确。",
+                      "terrain_section/section_reconstruct",family="section")
+    if has("彩平","彩色平面") and has("可见实边","路缘","园路边","道路边","描边") and not has("双边","双侧","两侧","两边"):
+        return target("trace-edge","trace-edge --input 可见边.json --out 新目录",
+                      "仅描可见实边，再拟合直弧、按宽偏移、接岔与铺装共边复核。留出遮挡，不盲补中线。",
+                      "geometry/visible_single_edge","geometry/junction_continuity","geometry/paving_boundary_sync")
+    if has("共边","改线","修改广场边线","铺装边界") and has("工程量","关联","受影响","联动"):
+        return target("relations","relations impact --input 变更.json",
+                      "由源对象查相邻面、标注与受影响视口。同实体跨幅计一次，分支和版本变化重新核身份。",
+                      "object_relations/object_change_scope","geometry/paving_boundary_sync")
+    if plant and not dim and has("合注","合组","分组","拆得太碎","分开标") and not has("地被","草坪","草地面积") and len(sheets)<2:
+        route=target("planting-groups","planting groups 全树心.json",
+                     "先按同种同规格近邻重算成员，计数线可跨路。再排正文、引线与组端。旧引线换侧不能代替合组。",
+                     "tree/tree_whole_population_and_end_join","tree/tree_group_membership",family="plant")
+        if route.get("status")!="METHOD_READY":
+            return route
+        route["practice"]="plant"
+        route["steps"]=[{"method":"tree/tree_whole_population_and_end_join","before":"planting groups 全树心.json",
+                         "after":"planting turns 全组.json --dwg 保存副本.dwg","check":route.get("check","核真实树心与同版印件")}]
+        return route
+    if has("字高","字号","纸高","字体高度","文字高度") and has("视口","全图","全套","印件","纸面") and has("核","检查","审","不低于","不得低于","查"):
+        return target("viewport-text","viewport-text --job 字高任务.json --out 新目录",
+                      "按实际视口重算纸高，含地形及纸面叠注。原生索引核基准与派生缩放，不放大圈内字。",
+                      "layout/formal_paper_typography","text/formal_paper_typography")
+    if has("北针","北箭") and has("正北","右上","北字","偏转","旋转") and not dim:
+        return target("north-layout","north-layout --job 任务.json --out 新目录",
+                      "正北保留原位，偏转后按针尖方向和实际留白检查整组。","layout/north_native_paper")
+    if river:
+        return river_route()
+    if has("分幅","初排","排图框","布图") and has("图框","视口","图签","裁切","漏项","图外") and not (dim or has("河名","流向","指北针","种植分幅索引图","绿化分幅索引图")):
+        return target("sheet-preflight","sheet-preflight --job 布图清单.json",
+                      "按节点和图种合并实际窗口。另核总览背景、图签、索引和剖切，最后独审同版印件。",
+                      "layout/sheet_frame_contents","layout/sheet_seam_layout",family="division")
+    if len(sheets)>1:
+        return None
+    if dim and (plant or "plant" in sheets) and (collision or reading):
+        return dict(result,status="CHOOSE_SHEET_TYPE",sheet_types=["dimensions","plant"],methods=[],
+                    next="区分被修改的对象和仅作障碍的邻注，两图种分开核。")
+    if dim and (collision or reading) and not has("端划","断口","角尺断","斜杠","弧线断","断开","半径标注","坐标引线") and (not sheets or sheets==["dimensions"]):
+        return target("dimension-repair",
+                      "dimension-repair 原生普查.json --paper-lines 实印回执.json --dwg-sha 保存指纹 --handle 目标句柄",
+                      "先核同弧读向和中位。字只在上下面切换，拥挤优先单弧换侧，再单独外拉，受限时可局部收近。测端与邻注不动，候选需重开实印。",
+                      "dimension/local_dimension_crossings","dimension/signed_height_band",family="dimensions")
+    if has("大样库","标准大样","标准详图") and has("索引","做法","详图号"):
+        return target("detail-library","--method-id drafting_standard/detail_library",
+                      "按做法与材料选已核样图，逐图号双向追索。资料选择仍需人工确认。","drafting_standard/detail_library")
+    if not plant and not dim and not sheets and collision and has("标注","那两处","那几处") and not has("半径","坐标","引线","索引","标高","路宽","尺寸","指北针","图框"):
+        return dict(result,status="NEEDS_SCOPE",sheet_types=[],methods=[],modules=[],
+                    next="按同版原单确认图种和对象，保留原标注。")
+    return None
+
+
 def task_entry(index, query):
     """Plan a read-only next action using existing method IDs and the registered drawing sequence."""
     if (any(s in query for s in ("正式入口","正式调用","执行路径","正式会话")) and
@@ -581,6 +751,9 @@ def task_entry(index, query):
                     operation="project-audit",effect="read_only",query=query,read_only=True,executed=False,
                     grants_runtime_authority=False,next="project-audit --execution 保存稿.dwg --dispatch 原派发.dispatch.json",
                     check="目标图和原生回执同版，正式调用、试验、缺证分别记录。图面另审。")
+    route = _specific_task(index, query)
+    if route is not None:
+        return route
     from cad_regeneration import requested,plan_hint
     if requested(query):
         return dict(plan_hint(),query=query)
@@ -802,8 +975,6 @@ def main(argv=None):
                     from cad_drawing_plan import resume
                     plan = assemble(plan, index)
                     resume(plan, args.sheet_template.resolve().parent)
-                if args.sheet_key not in plan.get("sheet_templates", {}):
-                    raise ValueError(f"本次目录或组装计划中没有可读取的图页键 {args.sheet_key}")
                 result = {"sheet":plan_card(plan, args.sheet_key)}
         except (ValueError,OSError,KeyError,TypeError) as exc:
             parser.error(str(exc))
@@ -853,6 +1024,9 @@ def main(argv=None):
         result = {**identity, "status":"SCENARIO_CATALOG", "scenarios":scenario_catalog(index)}
     elif args.task:
         result=task_entry(index,args.task)
+        if result.get("family") in sheet_documents()[0]["families"]:
+            from cad_sheet_template import issue_standard
+            result["issue_standard"]=issue_standard(result["family"])
         if result.get("status") in ("SHEET_GUIDE","METHOD_READY"):
             result["work_assignment"]=cad_work_assignment(args.task,result)
     elif args.workflow and args.compact:
@@ -880,7 +1054,7 @@ def main(argv=None):
         if args.compact:
             result=practice_brief(guide) if args.practice else guide
             if (args.if_practice_key and result.get("practice_key")==args.if_practice_key.lower()):
-                result={k:result[k] for k in ("family","practice","practice_key")}
+                result={k:result[k] for k in ("family","practice","practice_key","issue_standard")}
                 result["status"]="PRACTICE_UNCHANGED"
             result.update(read_only=True,grants_runtime_authority=False)
         else:

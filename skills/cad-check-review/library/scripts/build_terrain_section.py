@@ -159,7 +159,7 @@ def triangle_matches_domain(face, domain):
     return True
 
 
-def tin_spans(section, points, domain, holes):
+def tin_spans(section, points, domain, holes, *, support=None):
     from shapely.geometry import MultiPoint, Point
     from shapely.ops import triangulate
 
@@ -173,6 +173,14 @@ def tin_spans(section, points, domain, holes):
             raise ValueError(f"Conflicting elevations at the same WCS location {(x, y)}.")
         values.setdefault(local, z)
     cut = section.line if domain is None else section.line.intersection(domain)
+    if support is not None:
+        # Measure the finite cut itself. Densification must never add observations.
+        distances = [] if cut.is_empty else [cut.distance(Point(xy)) for xy in values]
+        support.update(unique_samples=len(values),nearest_m=min(distances, default=None),
+                       on_cut=sum(d<=XY_TOL for d in distances),
+                       within_m={str(radius):sum(d<=radius for d in distances) for radius in (2,5)},
+                       faces=[],source_points=0)
+        used=set()
     if cut.is_empty:
         return [], []
     aligned = [(section.station(xy), z) for xy, z in values.items() if cut.distance(Point(xy)) <= XY_TOL]
@@ -186,12 +194,20 @@ def tin_spans(section, points, domain, holes):
             continue
         corners = list(face.exterior.coords)[:3]
         heights = [values[point] for point in corners]
+        used_span = False
         for trace in traces:
             left, right = sorted((trace.coords[0], trace.coords[-1]), key=section.station)
             start, end = section.station(left), section.station(right)
             if end - start > XY_TOL:
+                used_span = True
                 spans.append(Span(start, end, triangle_z(left, corners, heights),
                                   triangle_z(right, corners, heights), "TIN内插"))
+        if support is not None and used_span:
+            used.update(corners)
+            support["faces"].append([[*xy,values[xy]] for xy in corners])
+    if support is not None:
+        support["source_points"]=len(used)
+        support["basis"]="local XYZ relative to section start in XY, elevations unchanged"
     return spans, aligned
 
 
@@ -238,7 +254,7 @@ def close_height(values, station):
     return values[0]
 
 
-def section_intervals(section, roles, grid=None, contours=(), step=None):
+def section_intervals(section, roles, grid=None, contours=(), step=None, *, support=None):
     if step is not None and (not math.isfinite(step) or step <= XY_TOL):
         raise ValueError("Use a positive, finite station interval.")
     if not roles:
@@ -253,7 +269,8 @@ def section_intervals(section, roles, grid=None, contours=(), step=None):
         hits, overlaps, sources = contour_controls(section, [item for item in contours if item["surface"] == role], domain)
         anchors[role] = hits
         contour_sources.extend(sources)
-        triangles, aligned[role] = tin_spans(section, points, domain, holes)
+        triangles, aligned[role] = tin_spans(section, points, domain, holes,
+            support=None if support is None else support.setdefault(role, {}))
         meshes[role] = sorted(overlaps + triangles, key=lambda span: span.start)
         native_stations.extend(station for span in meshes[role] for station in (span.start, span.end))
         native_stations.extend(station for station, _ in hits)
@@ -335,9 +352,9 @@ def section_intervals(section, roles, grid=None, contours=(), step=None):
     return intervals, contour_heights, input_heights, contour_sources, domain is not None
 
 
-def calculate_section(start, end, roles, grid=None, contours=(), step=None):
+def calculate_section(start, end, roles, grid=None, contours=(), step=None, *, support=None):
     section = SectionLine(start, end)
-    intervals, anchors, input_heights, contour_sources, bounded = section_intervals(section, roles, grid, contours, step)
+    intervals, anchors, input_heights, contour_sources, bounded = section_intervals(section, roles, grid, contours, step, support=support)
     valid = [interval for interval in intervals if interval["area_m2"] is not None]
     has_coverage = any(interval["levels_m"] for interval in intervals)
     if not has_coverage and not any(anchors.values()) and not any(input_heights.values()):

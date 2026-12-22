@@ -22,6 +22,23 @@ def invoke(*args, success=True):
 
 
 class ReceiverTests(unittest.TestCase):
+    def test_river_sheet_entry(self):
+        key="layout/river_after_tiling"
+        self.assertIn(key,invoke("--query","河道标注","--compact")["methods"])
+        method=invoke("--method-id",key)
+        self.assertEqual(method["status"],"METHOD_READY")
+        for name,cmd in [("河道标注","river-labels --job"),("河道名称标注换窗重投","--refresh"),
+                         ("河名和流向校审","--audit"),("只查河道标注规范","--method-id "+key)]:
+            with self.subTest(name=name):
+                row=invoke("task",name)
+                self.assertEqual(row["key"],key)
+                self.assertIn(cmd,row["next"])
+                self.assertIn("_TCH_DIM",row["check"])
+                self.assertFalse(row["executed"] or row["grants_runtime_authority"])
+        for other in ("复核河道岸线标注","断面图水位标注","坡向箭头标注"):
+            self.assertNotIn(key,invoke("task",other).get("methods",[]))
+
+
     def test_standard_project_attachments_share_one_catalogue(self):
         with tempfile.TemporaryDirectory() as temp:
             entries=[]

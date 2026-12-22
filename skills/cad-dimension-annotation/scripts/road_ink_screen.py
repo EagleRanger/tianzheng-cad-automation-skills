@@ -7,7 +7,9 @@ def wid(text):
     return sum(1.05 if x in ".°" else (1.52 if x=="1" else 2.08) for x in text)+.30
 
 def short_dimension(span,label,height):
-    return bool(label and span < (wid(label)+.8)*height/2.975)
+    # Straight lengths reserve both inclined end strokes, not just a single tick.
+    reserve=1.7 if label and str(label).isdigit() else .8
+    return bool(label and span < (wid(label)+reserve)*height/2.975)
 
 
 def text_standoff(height,short=False):

@@ -24,3 +24,11 @@
 作业以 display_inventory 指向同版的实物、视口和绘制次序清单。plaza_returns 逐项带 sheet、axis、edge、plaza 及各自 _layer、dimension_layer、width 和 width_m。returns_only 仅在确认贴路返回边无独立定位用途时启用，用 independent 列出需保留的独立段号。将广场段投到真实路缘弧自身的有向角域，允许反向和局部占用，必须整段落在路缘内。仅同圆、相邻、近似平行或数值相同均不够。原生图可见的中线角度、半径、路宽、同址路缘及图层顺序须共同证明。重开核原实物不变和退去的角尺/半径均有对应承接。
 
 align_terminal 取 start 或 end 时仅处理顺接的真实端弧，随邻尺同距换侧。outer_reference、band_range_mm、center_radius 供广场外轮廓单独连续排版。radius_ink 按项目实印给 sheet、minimum_mm 和目标 pairs。先核正文与杆端，排不下才在本有限弧取近位。交付前读 radius-spacing.json，核纸面真实字迹及同页未决项。
+
+### 实印碰字只处理目标角尺
+
+用同版 `cad.py dimension-repair 重开/native.json --paper-lines 重开/proof.json --handle 目标句柄 … --dwg-sha 保存版指纹` 检查已有印件。指定的角字与实边、邻尺或实印笔画发生冲突时，`isolated_angle_repair` 可提供局部建议。原检查结论保留。网格生成在对应保存稿的 checks.json 写入同一建议，同版依赖齐全且有可行项时同时提供 isolated-angle-job.json。
+
+1. 锁住其他图元和测端，保留原读向与弧中位。先把这一件尺寸本体等距换侧，文字随本体。再在原侧和对侧比较单件外拉。只有两侧外拉都没可用位置，才允许该件在原侧小幅收近，最多半个已有纸面字高，保留端划间隔。每个位置都只允许同一弧中位的两个母样法向字位。不能沿弧滑字、自由平移文字、挪动邻尺或把整排一起抬高。
+2. 对照同版图窗和实印，按实际笔画、端划、尺寸弧、两端界线和已占用文字核对两种方向的冲突。半径杆过角字允许，R 正文和邻尺不放宽。相邻图幅与同批其他候选一起检查。无可用位置或证据缺失时单列，不用强制位。
+3. `cad.py plan-layout --job isolated-angle-job.json --out 新目录` 只算候选，默认不画图。作业仅绑定 drawing、version、references、area、survey、survey_sha256、proof、peers、proof_files 和 isolated_angles，不能混入其他改动。用原生副本实际应用时仍须按任务授权，已选项不全不写入。实际验收以同版保存、独立重开和实印为准。预判净距与邻幅靠边的窄位需重点复查，不能把候选直接标成通过。

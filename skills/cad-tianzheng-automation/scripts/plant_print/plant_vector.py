@@ -343,6 +343,42 @@ class Scene:
                 return item
         self.note=dict(poles=len(fields),largest=max([r for r,p in fields],default=0),options=len(options))
         return None
+    def reserve_exit(self,area):
+        # A fully surrounded bed may have only one safe exit. Try it without
+        # queued text, then repack just the tree group occupying that corridor.
+        import copy
+        clear=copy.copy(self)
+        clear.used=[];clear.reserved=STRtree([])
+        ideal=clear.ground(area)
+        if not ideal:return None
+        slots={int(i)//2 for shape in (ideal['body'],ideal['line'])
+               for i in self.reserved.query(shape,predicate='dwithin',distance=.13)}
+        if not slots or len(slots)>2:return None
+        groups={g['text']:g for g in self.groups}
+        if any(self.plans[i]['id'] not in groups for i in slots):return None
+        trial=copy.copy(self)
+        trial.used=[v for i,v in enumerate(self.used) if i//2 not in slots]
+        trial.reserved=STRtree(trial.used)
+        zone=trial.ground(area)
+        if not zone:return None
+        trial.used.extend([zone['body'],zone['line']])
+        trial.reserved=STRtree(trial.used)
+        updates=[]
+        for idx in sorted(slots):
+            item=trial.tree(groups[self.plans[idx]['id']])
+            if item is None:return None
+            if trial.clipping(item['body'],item['line'])>self.clipping(*self.used[idx*2:idx*2+2]):return None
+            trial.used.extend([item['body'],item['line']])
+            trial.reserved=STRtree(trial.used)
+            updates.append((idx,item))
+        for idx,item in updates:
+            self.used[idx*2:idx*2+2]=[item['body'],item['line']]
+            self.plans[idx]={k:v for k,v in item.items() if k not in ('body','line')}
+            self.marks[idx]=item['mark']
+        self.reserved=STRtree(self.used)
+        zone['adjusted_neighbors']=[item['id'] for _,item in updates]
+        return zone
+
     def solve(self):
         missing={}
         for g in sorted(self.groups,key=lambda g:-len(g['trees'])):
@@ -350,7 +386,7 @@ class Scene:
             if ob:self.add(ob)
             else:missing[g['text']]='tree'
         for area in sorted(self.node['areas'],key=lambda a:a['area']):
-            ob=self.ground(area)
+            ob=self.ground(area) or self.reserve_exit(area)
             if ob:self.add(ob)
             else:missing[area['label']]=self.note
         flips={q['id'] for q in self.plans if q['mark'].get('sourceKey')}

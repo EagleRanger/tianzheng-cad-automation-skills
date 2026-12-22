@@ -6,6 +6,12 @@ import fitz,shapely as sh
 from shapely.geometry import Point,LineString,box
 from plan_river import project,arrow,validate,axes
 MM=72/25.4
+# Named rivers have a dedicated paper-height standard. An arrow-only reach has no text.
+RIVER_MM=4.0
+def river_height(r,basis):
+    h=float(r.get('height',0))
+    validate(math.isfinite(h),'invalid river height')
+    return max(RIVER_MM,h,basis['minimum'])
 def frame(data,proof,code,floor=3.5):
     page=next(p for p in proof['pages'] if p['code']==code)
     x,y,u,v=map(float,re.findall(r'-?\d+(?:\.\d+)?',page['window']))
@@ -77,7 +83,7 @@ def grid_penalty(tc,unit,ht,txt,grid):
 def candidates(v,page,origin,basis,r,geom,index,occupied):
     banks,sources=geom;ink,soft,weak,grid=index;z=v['z']
     txt=' '.join(r['name'].replace(' ',''))
-    ht=max(float(r.get('height',0)),basis['minimum'])
+    ht=river_height(r,basis)
     label_half=ht*(len(txt.replace(' ',''))*.76+(len(txt.split())-1)*.34+.3)
     length=ht*2.7
     pad=ht*.56
@@ -168,7 +174,7 @@ def candidates(v,page,origin,basis,r,geom,index,occupied):
 def mark_by_symbol(v,page,origin,basis,r,geom,index,occupied):
     """Retain the measured station when the existing symbol can carry a paper name."""
     banks,sources=geom;ink,soft,weak,grid=index;z=v['z']
-    ht=max(float(r.get('height',0)),basis['minimum'])
+    ht=river_height(r,basis)
     txt=' '.join(r['name'].replace(' ',''))
     half=ht*(.76*len(txt.split())+.34*(len(txt.split())-1)+.20)
     paper=lambda x:(project(v,x)-origin)*[1,-1]

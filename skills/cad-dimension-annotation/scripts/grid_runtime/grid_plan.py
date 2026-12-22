@@ -11,7 +11,7 @@ import shapely as sh
 from shapely.geometry import LineString, Polygon, Point, box
 from shapely.ops import unary_union
 from continuous_height_bands import band_options
-from road_chain_layout import arc_station_point
+from road_chain_layout import arc_station_point, arc_readings
 from dimension_coverage import measure_geometry
 from radius_text_spacing import target
 from road_ink_screen import angular_binding, text_standoff, crossing_cost, wid, short_dimension
@@ -84,6 +84,44 @@ def text_positions(mid,reading,height,short=False):
     n=left(orient(unit(np.asarray(reading,float))))
     gap=text_standoff(height,short)
     return mid+n*gap,mid-n*gap
+
+
+def measured_angle_ink(center, reading, label, height, template):
+    """Optional conservative envelope for a measured leading 1 and raised degree mark.
+
+    This is used only to test end clearances on the existing dimension band.
+    The uncut rectangle is still required for road/viewport clearance.
+    """
+    if (not template or abs(height-template['height_mm'])>1e-5 or
+            not re.fullmatch(r'1[02-9]\.[02-9]{2}°',label)):
+        return None
+    stem, cap, body, shoulder, bottom, top = template['extent_mm']
+    if not (0 < body < stem < cap < wid(label)/2 and bottom<0<shoulder<top):
+        return None
+    pts=[(-cap,top),(cap,top),(cap,shoulder),(body,shoulder),
+         (body,bottom),(-stem,bottom),(-stem,shoulder),(-cap,shoulder)]
+    return Polygon(center+np.array(pts)@np.stack([reading,left(reading)]))
+
+
+def angle_runs(axes, chosen, frames):
+    """Partition at real kinks, fixed items, separate bands and view breaks."""
+    for chain in axes:
+        group=[]
+        for e in chain:
+            if e not in chosen or not e.angle:
+                if len(group)>1:yield group
+                group=[]
+                continue
+            if group:
+                p=group[-1]
+                if (p.src!=e.src or p.i+1!=e.i or math.dist(p.b,e.a)>.001 or
+                        p.tan(1)@e.tan(0)<1-5e-11 or abs(chosen[p][1]-chosen[e][1])>.05 or
+                        chosen[p][1]*chosen[e][1]<=0 or not any(
+                        frame.covers(chosen[p][3]) and frame.covers(chosen[e][3]) for frame in frames)):
+                    if len(group)>1:yield group
+                    group=[]
+            group.append(e)
+        if len(group)>1:yield group
 
 
 class Part:
@@ -208,7 +246,8 @@ def light_range(obj,options,source,views):
         return bool(visible) and all(gray(styles.get(h)) for h in visible)
     ref=policy.get("verified_sources",{}).get(source,{})
     return (layer in ref.get("layers",[]) and bool(ref.get("plot_sha256")) and
-            gray(dict(ref,confirmed=True)) and options.get('area',ref.get("area"))==ref.get("area"))
+            gray(dict(ref,confirmed=True)) and (options.get("area",ref.get("area"))==ref.get("area")
+            or options.get("area") in ref.get("area_aliases",[])))
 
 
 class Plan:
@@ -226,6 +265,14 @@ class Plan:
         self.sc=1/self.mm
         self.dimension_reference=reference_dimensions(data,self.mm)
         self.H=self.dimension_reference["paper"]
+        # Source style and effective output height have different roles.
+        minimum=options.get("paper_minimum_mm")
+        if minimum is not None:
+            if type(minimum) not in (float,int) or not math.isfinite(minimum) or minimum<3.5:
+                raise ValueError("新标注纸面正文下限不得低于3.5 mm")
+            if self.H<minimum:
+                self.dimension_reference.update(source_paper=self.H, output_paper=minimum, output_model=minimum*self.sc)
+                self.H=float(minimum)
         self.o=np.array(projection.center(views[0]))
         self.frames=[];self.north=[]
         for v in views:
@@ -392,7 +439,10 @@ class Plan:
         old_text=union(prior_text);old_lines=union(prior_lines)
         # First choose complete runs. Score candidate ink and the finite guide together.
         choices={};parts=[e for e in self.all if e not in retained]
-        def candidates(e,forced=None,overprint=None,short_mode=False):
+        template=self.options.get('angle_ink_profiles',{}).get(self.dimension_reference['style'])
+        if template and template.get('source_sha256')!=self.data.get('sha256'):
+            template=None
+        def candidates(e,forced=None,overprint=None,short_mode=False,reading_angle=None):
             avoid=self.boundaries if overprint is None else overprint[0]
             half=.5*self.widths.get(e.src,0)*self.mm
             measured=self.cross_sections.get((e.src,e.i),(None,None))
@@ -415,15 +465,20 @@ class Plan:
                     if not self.fits(guide) or (retained and gap(guide,old_text)<.40):continue
                     # Relocate the complete dimension, never slide a label.
                     mid=e.shifted(.5,off)
-                    reading=orient(e.tan(.5))
+                    reading=orient(e.tan(.5)) if reading_angle is None else vec(reading_angle)
                     tilt=bearing(reading)
                     span=(e.r-np.sign(e.sweep)*off)*abs(e.sweep) if e.angle else e.length
                     short=short_mode and short_dimension(span,label,H)
                     outward=left(e.tan(.5))*sign
                     for slot,cen in enumerate(text_positions(mid,reading,H,short)):
                         if e.angle and (cen-e.c)@(mid-e.c)<=0:continue
-                        ink=rect(cen,reading,wid(label),H)
-                        if not self.fits(ink) or gap(ink,avoid)<.44 or gap(ink,guide)<.337:continue
+                        ink=rect(cen,reading,(wid(label)-.30)*H/2.975+.30,H)
+                        if not self.fits(ink) or gap(ink,avoid)<.44:continue
+                        if reading_angle is not None:
+                            refined=measured_angle_ink(cen,reading,label,H,template)
+                            if refined is None or not self.fits(refined) or gap(refined,avoid)<.44:continue
+                            ink=refined
+                        if gap(ink,guide)<.337:continue
                         if retained and (gap(ink,old_text)<1.20 or gap(ink,old_lines)<.40):continue
                         # A legal alternate normal at the existing offset is cheaper
                         # than raising an entire run for one label. Never move tangentially.
@@ -489,6 +544,35 @@ class Plan:
                     # already feasible arc on the preceding tangent run.
                     if abs(off)>4*H and other.angle and len(choices[other])>1:continue
                     choices[other].extend(candidates(other,off) or candidates(other,off,short_mode=True))
+        # A short branch attached at BOTH ends can have a legal interval much
+        # narrower than the regular height bands. Enrich just that initial
+        # choice set, without touching any retained label or moving text along it.
+        fine_ids=set()
+        for chain in self.axes:
+            if len(chain)!=1:continue
+            e=chain[0]
+            if not e.angle or e not in choices or len(choices[e])>6:continue
+            contacts=[{p.src for p in parts if p.src!=e.src and p.path().distance(Point(tip))<.02}
+                      for tip in (e.a,e.b)]
+            if not contacts[0] or not contacts[1] or not contacts[0].isdisjoint(contacts[1]):continue
+            previous={round(q[1],6) for q in choices[e]}
+            for direction in (1,-1):
+                for step in range(140,352,2):
+                    off=direction*H*step/100
+                    if round(off,6) in previous:continue
+                    for q in candidates(e,off):
+                        # Preserve the original coarse solution when it works.
+                        # An additional candidate may meet one connected axis,
+                        # never an unrelated road or both ends.
+                        intersections={p.src for p in self.all if p.src!=e.src and q[2].crosses(p.path())}
+                        if len(intersections)>1 or not intersections.issubset(contacts[0]|contacts[1]):continue
+                        choices[e].append((q[0]+0.5,*q[1:]))
+                        fine_ids.add(id(choices[e][-1]))
+            choices[e].sort(key=lambda q:q[0])
+            if choices[e]:
+                missing[:]=[x for x in missing if (x['handle'],x['segment'])!=(e.src,e.i)]
+                self.unresolved=[x for x in self.unresolved if (x.get('source'),x.get('segment'),x.get('kind'))!=(e.src,e.i,'angle')]
+        if not missing:self.preflight_issues.pop("no_position",None)
         # Solve adjacent combinations with neighbouring constraints fixed.
         # Do not let one earlier greedy choice force all successors to the other side.
         def contact(a,b):
@@ -649,12 +733,97 @@ class Plan:
                     self.unresolved=[r for r in self.unresolved if not (r.get('source')==e.src
                                      and r.get('segment')==e.i and r.get('kind') in ('angle','length'))]
                     break
-        # The paper reading direction gives the default. Prefer the consistent
-        # side of the two adjacent dimensions on a smooth, continuous run.
+        # New work only. Jointly place a blocked bend with ONE blocking
+        # candidate on its other side at the exact same absolute band distance.
+        # Saved or unselected objects are never in the editable candidate set.
+        swaps=set()
+        for e in parts:
+            if e in chosen or not e.angle or not choices[e]:continue
+            if not any(x['kind']=='angle' and x['source']==e.src and x['segment']==e.i
+                       for x in self.unresolved):continue
+            best=None
+            for q in choices[e]:
+                if any(q[2].crosses(line) for src,line in routes_by_axis.items() if src!=e.src):continue
+                conflict=[k for k,v in chosen.items() if contact(q,v)]
+                if len(conflict)!=1:continue
+                k=conflict[0]
+                current=chosen[k]
+                if not k.angle or k in swaps or k.src==e.src:continue
+                if k.path().distance(e.path())>max(10*H,e.length):continue
+                for alt in choices[k]:
+                    # The opposing band at the original distance wins. For oversized
+                    # text, only this conflicting body may use a nearby band.
+                    drift=abs(alt[1]+current[1])
+                    if drift>1e-6 and (not self.dimension_reference.get('source_paper') or drift>1.1*H):continue
+                    if alt[1]*current[1]>=0 or contact(q,alt):continue
+                    if any(alt[2].crosses(line) for src,line in routes_by_axis.items() if src!=k.src):continue
+                    if not fits_one(k,alt):continue
+                    score=(drift>1e-6,q[0]+alt[0]+drift)
+                    if best is None or score<best[0]:best=(score,q,k,alt)
+            if best is None:continue
+            _,picked,k,swap=best
+            self.band_repairs.append(dict(source=e.src,segment=e.i,action='joint_single_opposite',
+                    blocking_source=k.src,blocking_segment=k.i,before_mm=float(chosen[k][1]),
+                    after_mm=float(swap[1]),offset_mm=float(picked[1]),check_print=[]))
+            chosen[k]=swap
+            chosen[e]=picked
+            swaps.update((e,k))
+            self.unresolved=[x for x in self.unresolved if not (x.get('kind')=='angle' and
+                              x.get('source')==e.src and x.get('segment')==e.i)]
+        for e,v in chosen.items():
+            if id(v) in fine_ids:
+                self.band_repairs.append(dict(source=e.src,segment=e.i,action='short_junction_band',
+                                              offset_mm=float(v[1]),check_print=[]))
+        # Resolve reading on the connected paper run, before considering
+        # which normal is "above". Only the two centred slots are candidates.
+        self.arc_reading=[]
+        linked=set()
+        for group in angle_runs(self.axes,chosen,self.frames):
+            headings=arc_readings([bearing(e.tan(.5)) for e in group])
+            linked.update(group)
+            for e,angle in zip(group,headings):
+                old=chosen[e]
+                chosen[e]=(*old[:6],angle)
+            def above(e,q):
+                return (q[5]-q[4])@left(vec(chosen[e][6]))>0
+            stable={e:chosen[e] for e in group}
+            initial=[above(e,chosen[e]) for e in group]
+            for e in group:
+                q=chosen[e]
+                if above(e,q):continue
+                def safe(v):
+                    return (abs(v[1]-q[1])<1e-5 and above(e,v) and
+                            not any(contact(v,w) for k,w in chosen.items() if k is not e))
+                pick=next((v for v in choices[e] if safe(v)),None)
+                if pick is None and template:
+                    # Test the measured ink only on this same body. Do not
+                    # release a platform unless the original solver already did.
+                    release=None
+                    if e in paving_checks:
+                        ids,soft=paving_checks[e]
+                        hard=union(self.required_edges+[line for key,lines in self.platform_edges.items()
+                                                        if key not in ids for line in lines])
+                        release=hard,soft
+                    pick=next((v for v in candidates(e,q[1],release,reading_angle=q[6]) if safe(v)),None)
+                if pick is not None:
+                    chosen[e]=(*pick[:6],q[6])
+            sides=[above(e,chosen[e]) for e in group]
+            # If only part of an otherwise coherent lower run fits above,
+            # do not introduce new switches in the name of consistency.
+            def switches(values):
+                return sum(a!=b for a,b in zip(values,values[1:]))
+            if switches(sides)>switches(initial):
+                chosen.update(stable)
+                sides=initial
+            self.arc_reading.append(dict(source=group[0].src,segments=[e.i for e in group],
+                angles_deg=[round(math.degrees(a)%360,4) for a in headings],
+                sides=['above' if up else 'below' for up in sides],
+                review=any(sides) and not all(sides)))
+        # Keep straight and isolated dimensions on their previous policy.
         original=chosen.copy()
         for chain in self.axes:
             for i,e in enumerate(chain):
-                if e not in chosen:continue
+                if e not in chosen or e in linked:continue
                 q=chosen[e]
                 def side(t):return 1 if (t[5]-t[4])@left(vec(t[6]))>0 else -1
                 neighbours=[original[x] for x in chain[max(0,i-1):i+2] if x is not e
@@ -775,7 +944,7 @@ class Plan:
         for part in self.all:
             if not part.angle:continue
             label='R'+str(int(round(part.r*self.sc*1000)))
-            size=wid(label)+.55
+            size=(wid(label)-.30)*self.H/2.975+.85
             dominant=next((o['angle'] for o in self.active if o.get('angle') and
                 math.dist(self.xy(o['angle']['center']),part.c)<.0001 and
                 any(math.dist(self.xy(o['angle']['first']),x)<1e-5 and math.dist(self.xy(o['angle']['last']),y)<1e-5

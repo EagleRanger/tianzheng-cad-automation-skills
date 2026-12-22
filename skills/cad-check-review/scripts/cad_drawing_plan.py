@@ -361,6 +361,29 @@ def resume(plan, root, *, _checked=None):
                 todo.extend(steps[predecessor].get("needs", ()))
         if not any(steps[key]["owner"] == "review" for key in ancestors):
             raise ValueError("正式交付工序须依赖本批独立校审结果")
+    # Inject instructions into the current read only, after checking the original
+    # contracts and signatures. Never edit completed steps or a signed old plan.
+    if plan.get("assembly_version") or plan.get("sheet_templates"):
+        template=sheet_reviews()._sibling("cad_sheet_template")
+        common=template.issue_standard()
+        for row in pending:
+            if row.get("state")=="waiting_dependency" or "operations" not in row:
+                continue
+            step=steps[row["id"]]
+            operation=step.get("operation")
+            family=operation if operation in template.library()["families"] else (
+                "reference" if operation=="external" else None)
+            standard=template.issue_standard(family) if family else common
+            row["issue_standard"]=standard
+            original=list(row["operations"])
+            lines=[standard["setup"]]
+            if family:
+                lines.append(standard["specific"])
+            if operation in ("print","review","release","external","frames","brief") or family:
+                lines.extend((standard["scope"],standard["exceptions"]))
+            if operation in ("print","review","release"):
+                lines.extend((standard["before_plot"],standard["review"]))
+            row["operations"]=list(dict.fromkeys(lines+original))
     indexed=sheet_reviews()._sibling('cad_corrections').evidence_rows(plan,list(passed.values())) if cases else []
     active_cases=[sheet_reviews().case_context(root,c,cases) for c in cases.values() if c["state"]=="open"]
     available = [row for row in pending if row["state"] != "waiting_dependency"]

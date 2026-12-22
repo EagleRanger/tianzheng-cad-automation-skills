@@ -16,6 +16,7 @@ PLANT = HERE / "plant_print/native"
 RIVER = HERE / "river_notes"
 SDK_FILES = ("AcCoreMgd.dll", "AcDbMgd.dll", "AcMgd.dll")
 GROUPS = {
+    REVIEW/"scripts/section_native/native": [GRID/"GridNative.cs", REVIEW/"scripts/section_native/SectionNative.cs"],
     GRID: [GRID/"GridNative.cs", GRID/"ExistingRepair.cs"],
     GRID.parent/"layout_native": [GRID/"GridNative.cs", RIVER/"native/River.cs", GRID.parent/"layout_native/LayoutEdits.cs"],
     PLANT: [PLANT/f for f in ("GridNative.cs","ExistingRepair.cs","NativeGroundcoverCreateV1.cs","PlantLayout.cs")]
@@ -68,12 +69,18 @@ def build(config, compiler, apply):
             for name,src in [('GridNative.dll',dll),('PlotHost.dll',proof),
                              ('host.json',config),(metadata.name,metadata)]:
                 outputs[folder/name]=src
+        # The index commands run in an independently registered V736 session.
+        index = REVIEW/"scripts/section_native/SectionIndex.cs"
+        target = work/"SectionIndex.dll"
+        compile_dll(target,[index])
+        outputs[index.with_suffix(".dll")]=target
         if apply:
             collisions=[str(p) for p in outputs if p.exists()]
             if collisions:raise FileExistsError('Use a clean installation. No files written: '+str(collisions))
             created=[]
             try:
                 for path,src in outputs.items():
+                    path.parent.mkdir(parents=True,exist_ok=True)
                     with path.open('xb')as f,src.open('rb')as r:
                         created.append(path)
                         shutil.copyfileobj(r,f)
@@ -82,7 +89,7 @@ def build(config, compiler, apply):
                 for p in created:p.unlink(missing_ok=True)
                 raise
         return dict(status='installed' if apply else 'compile_only',cad_started=False,
-                    adapters=[str(p.relative_to(SKILLS))for p in GROUPS],proof_adapter=True)
+                    adapters=[str(p.relative_to(SKILLS))for p in GROUPS],proof_adapter=True,section_index=True)
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)

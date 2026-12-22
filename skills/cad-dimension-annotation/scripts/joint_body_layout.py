@@ -58,6 +58,22 @@ def retain_bodies(job):
     rows={o['h']:o for o in source['annotations']}
     out=[]
     handles=job['retained_bands']
+    preferred={}
+    view=views[0]
+    if source.get('model') and view.get('Width') and view.get('Height'):
+        from road_chain_layout import native_guide_joints,arc_text_runs
+        from grid_projection import relative
+        project=relative(view)
+        visible=set()
+        for r in rows.values():
+            if (not r.get('angle') or not r.get('Visible') or r.get('IsOff') or r.get('IsFrozen')
+                    or not r.get('IsPlottable') or r.get('Layer') in view['frozen'] or len(r.get('tt',()))!=1):
+                continue
+            x,y,X,Y=r['tt'][0]['b']
+            dx,dy=project(((x+X)*.5,(y+Y)*.5))
+            if abs(dx)<=view['Width']/2 and abs(dy)<=view['Height']/2:visible.add(r['h'].upper())
+        pairs=native_guide_joints(source,visible,scale)
+        preferred={x['handle']:x['preferred'] for _,group in arc_text_runs(source,pairs,0.) for x in group}
     if not handles or len(handles)!=len(set(handles)):raise ValueError('需唯一的原角尺清单')
     for h in handles:
         row=rows[h];g=row['angle'];tx,=row['tt']
@@ -65,6 +81,9 @@ def retain_bodies(job):
         v=unit(unit(a-c)+unit(b-c));m=c+v*abs(arc-c)
         tangent=1j*v
         if tangent.real<0:tangent=-tangent
+        if h.upper() in preferred:
+            theta=preferred[h.upper()]
+            if (tangent/complex(math.cos(theta),math.sin(theta))).real<0:tangent=-tangent
         slot=1j*tangent
         if slot.real*job['side']<0:slot=-slot
         delta=job['gap_mm']/scale
@@ -80,6 +99,37 @@ def retain_bodies(job):
                         native=dict(Dimtih=False,Dimtoh=False,Dimtmove=2,UsingDefaultTextPosition=False,
                                     Dimadec=2,Dimazin=0,TextRotation=math.atan2(tangent.imag,tangent.real)%math.tau)))
     return dict(status='CANDIDATES_RECHECK_NATIVE',drawing=job['sha256'],proposals=out,write=False)
+
+
+def target_readings(links, targets):
+    """Keep the angle and radius candidate search on the same reading convention."""
+    from road_chain_layout import arc_readings
+    result={}
+    def apply(group):
+        angles=[]
+        for name in group:
+            a=links[name][0]
+            tangent=z(a['z'])-z(a['a'])
+            angles.append(math.atan2(tangent.imag,tangent.real))
+        for name,r in zip(group,arc_readings(angles)):
+            result[name]=complex(math.cos(r),math.sin(r))
+    def tangent(a, end):
+        c=z(a['c'])
+        v=unit(z(a['mid'])-c)*1j
+        return unit(z(a[end])-c)*1j*math.copysign(1,((z(a['z'])-z(a['a']))/v).real)
+    group=[]
+    for name in sorted(targets,key=lambda k:(links[k][0]['h'],links[k][0]['i'])):
+        a=links[name][0]
+        if group:
+            prev=links[group[-1]][0]
+            if (a['h']!=prev['h'] or prev['i']+1!=a['i'] or
+                    abs(z(prev['z'])-z(a['a']))>1e-5 or
+                    abs(tangent(prev,'z')-tangent(a,'a'))>1e-5):
+                apply(group)
+                group=[]
+        group.append(name)
+    apply(group)
+    return result
 
 
 def plan(data):
@@ -113,10 +163,10 @@ def plan(data):
     if len(set(targets))!=len(targets) or not targets or not set(targets).isdisjoint(keep):raise ValueError('职责冲突')
     H=data['height_mm'];u=1/scale
     def width(text):return sum(1.05 if x in '.°' else 1.52 if x=='1' else 2.08 for x in text)+.3
-    def mark(a,offset,slot,short):
+    readings=target_readings(links,targets)
+    def mark(name,a,offset,slot,short):
         c=z(a['c']);v=unit(z(a['mid'])-c);m=arc_points(a,offset)
-        tangent=v*1j
-        if tangent.real<0:tangent=-tangent
+        tangent=readings[name]
         gap=(data['short_gap_mm']if short else data['gap_mm'])*u
         t=m+tangent*1j*slot*gap
         if ((t-c)/v).real<=0:raise ValueError('超圆心')
@@ -157,7 +207,7 @@ def plan(data):
             if a['r']+off<2*u:continue
             short=(a['r']+off)*math.radians(a['deg'])*scale<width(f"{a['deg']:.2f}°")+.8
             for slot in [1,-1]:
-                m=mark(a,off,slot,short)
+                m=mark(name,a,off,slot,short)
                 if (m['ink'].distance(m['wire'])<.27*u or m['ink'].distance(source)<.35*u
                         or m['ink'].distance(fixed)<.85*u or m['wire'].distance(fixed)<.35*u
                         or m['ink'].distance(fixed_lines)<.32*u):continue
@@ -235,7 +285,7 @@ def plan(data):
         result['proposals'].append(dict(key=name,h=d['h'],deg=round(a['deg'],2),offset_mm=round(abs(b['off'])*scale,3),
                 arc_point=xy(b['mid']),text=xy(b['t']),side=b['slot'],short=b['short'],
                 native=dict(Dimtih=False,Dimtoh=False,Dimtmove=2,UsingDefaultTextPosition=False,Dimadec=2,Dimazin=0,
-                            TextRotation=math.remainder(math.atan2((b['mid']-centre).real,-(b['mid']-centre).imag),math.pi)%math.tau),
+                            TextRotation=math.atan2(readings[name].imag,readings[name].real)%math.tau),
                 a=a['a'],z=a['z'],center=a['c'],radius=radius))
     if len(assigned)==len(targets):result['status']='CANDIDATES_RECHECK_NATIVE'
     return result

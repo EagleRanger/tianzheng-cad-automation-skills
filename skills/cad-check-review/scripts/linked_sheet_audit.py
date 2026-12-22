@@ -77,6 +77,10 @@ def bind_reference(code,target,codes):
     if not target:return []
     discipline=code.rsplit('-',2)[0];text=str(target).strip().upper()
     if text in codes:return [text]
+    if text.isdecimal():
+        from index_paper import label
+        same=[k for k in codes if label(k,codes,code)==text]
+        if len(same)==1:return same
     return [k for k in codes if k.startswith(discipline+'-') and k.endswith('-'+text)]
 
 def norm(s):return re.sub(r'\s+','',str(s)).replace('（','(').replace('）',')')
@@ -140,7 +144,12 @@ def join(plan,root):
                 targets=bind_reference(code,o['indexDrawing'],sorted(codes))
                 record['references'].append(dict(handle=key,index=o['indexNo'],drawing=o['indexDrawing'],targets=targets))
                 if len(targets)!=1:warn(code,'核目标卷号 '+key)
-                else:edge('sheet/'+targets[0],key,'indexed_by')
+                else:
+                    from index_paper import label
+                    printed=label(targets[0],sorted(codes),code)
+                    if printed.isdecimal() and str(o['indexDrawing'])!=printed:
+                        warn(code,'同卷索引下栏应显示 '+printed+' '+key)
+                    edge('sheet/'+targets[0],key,'indexed_by')
             if not a:continue
             if key not in vpmap:raise ValueError('unregistered viewport '+key)
             measured=vpmap[key]
@@ -466,9 +475,27 @@ def check_layout(plan,paper,data,objects,links):
             if len(ref['targets'])!=1:continue
             target=ref['targets'][0];dest=pages[target]
             if dest['family']=='section':
-                num=re.search(r'(\d+)\s*[-－—]\s*\1(?!\d)',dest['title'])
+                # A mixed target can also hold ordinary construction details.
+                kept=data.get('protected_detail_indexes',{}).get(ref['handle'])
+                if kept:
+                    if str(ref['index'])!=kept['number'] or not target.endswith(kept['page']):
+                        warn.append([code,'原构造详图号或目标页改变 '+ref['handle']])
+                    continue
+                detail=plan.get('section_details',{}).get(ref['handle'])
+                if detail:
+                    # Sheet references are detail numbers. Section marks belong to the cut.
+                    if (detail['target']!=target or str(detail['number'])!=str(ref['index']) or
+                            str(detail['number'])==str(detail['tag']) or
+                            not detail['caption'].startswith(str(detail['tag'])+'-'+str(detail['tag']))):
+                        warn.append([code,'独立剖号或承接详图不匹配 '+ref['handle']])
+                    else:
+                        links.append((ref['handle'],'sheet/'+target,'section_source',dict(index=ref['index'],tag=detail['tag'])))
+                    if not plan.get('section_index_review'):
+                        warn.append([code,'待核同版双端剖号与详图实物 '+ref['handle']])
+                    continue
                 cuts=[u for u in ents if u['rx']=='TDbSymbSection']
-                if not cuts or (num and num.group(1)!=ref['index']):warn.append([code,'剖切号与断面不符 '+target])
+                if not cuts or str(ref['index']) not in ('-','—','－','–'):
+                    warn.append([code,'剖切端或独立详图号未绑定 '+target])
                 if len(cuts)==1:links.append((cuts[0]['h'],'sheet/'+target,'section_source',dict(index=ref['index'])))
             if dest['family']=='standard' and target in plan.get('detail_numbers',{}):
                 if ref['index'] not in plan['detail_numbers'][target]:warn.append([code,'无此标准图大样 '+ref['handle']])
@@ -787,6 +814,12 @@ def run(job,out,*,against=None,branch_bindings=None):
         from branch_station_binding import stamps
         snapshot=stamps(plan['_station_proof']['files'])
     sig=signature(plan,job,root)
+    if plan.get('section_index_review'):
+        review=plan['section_index_review']
+        binding=paving.filedata(review['readback'])
+        paths=[review['job'],review['readback'],Path(__file__).with_name('section_index.py')]
+        paths.extend(binding[k] for k in ('drawing','native','receipt','dxf'))
+        sig=hashlib.sha256((sig+''.join(paving.digest(Path(x)) for x in paths)).encode()).hexdigest()
     comparison=None
     if against is not None:
         import cad_regeneration
@@ -810,6 +843,21 @@ def run(job,out,*,against=None,branch_bindings=None):
     if plan.get('_subset_of_scope'):data['warnings'].append(['scope','局部核查，仅限所列图位'])
     verify_details(plan,data)
     recheck_curbs(plan,data,objs,links)
+    if plan.get('section_index_review'):
+        from section_index import read,native_readback,audit
+        proof=plan['section_index_review']
+        job_index=read(proof['job'])
+        reread=native_readback(job_index,read(proof['readback']))
+        if reread['sha256']!=plan['dwg_sha256']:raise ValueError('剖切索引版本不同')
+        errors=audit(job_index,reread)
+        if errors:data['warnings'].append(['section_index',errors])
+        data['protected_detail_indexes']={h:dict(page=s['page'],number=str(s['number']))
+            for s in reread['reserved'] for h in s['pointers']}
+        evidence={r['pointer']:r for r in reread['cuts']}
+        for h,s in plan.get('section_details',{}).items():
+            fact=evidence.get(h)
+            if not fact or any(str(s[k])!=str(fact[k]) for k in ('tag','number','caption')) or not s['target'].endswith(fact['page']):
+                data['warnings'].append([h,'详图映射与实际回读不一致'])
     check_layout(plan,paving.filedata(plan['scan']),data,objs,links)
     if plan.get('planting'):legend(plan,data,objs,links,areas)
     if plan.get('annotation_check'):
