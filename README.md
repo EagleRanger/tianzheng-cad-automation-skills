@@ -1,6 +1,6 @@
 # 天正 CAD 制图自动化工作流套件
 
-**2026.12.22-r17** · Windows · 17 个 Skill · 26 个方法模块 · 14 类图纸 · 8 个工作阶段
+**2026.12.27-r18** · Windows · 17 个 Skill · 26 个方法模块 · 14 类图纸 · 8 个工作阶段
 
 面向 AutoCAD 与天正的 AI 制图工具。可以从已确认的平面、已有 DWG 或原生对象清单开始，按项目目录组织图纸，调用脚本处理道路、铺装、种植与标注，再用保存后的对象和同版 PDF 检查结果。
 
@@ -43,7 +43,7 @@
 
 ```powershell
 python -m pip install -r .\skills\cad-tianzheng-automation\requirements.txt
-$dest = Join-Path $HOME "cad-skills-2026.12.22-r17"
+$dest = Join-Path $HOME "cad-skills-2026.12.27-r18"
 .\install.ps1 -All -Destination $dest -WhatIf -AsJson
 .\install.ps1 -All -Destination $dest -AsJson
 $cadSkill = Join-Path $dest "cad-tianzheng-automation"

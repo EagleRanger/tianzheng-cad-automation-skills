@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.22-r17",
+  "version": "2026.12.27-r18",
   "kind": "source-integrity-only",
   "files": [
     {
@@ -14,8 +14,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 9598,
-      "sha256": "502d4e1c6125149ec093dde54eb1534c683bae0e752de4a6968a14858fe2f2ca"
+      "bytes": 9954,
+      "sha256": "921cc11fdf4a733b4b9f6a41cf22ca9c5c763d50f45e758b64069e0a18676c88"
     },
     {
       "path": "LICENSES.md",
@@ -25,7 +25,7 @@
     {
       "path": "README.md",
       "bytes": 8469,
-      "sha256": "bfb7564aa58397a2ec5358ff574c700bf3b19416f5d5d7f5aacac14788a79903"
+      "sha256": "e880299b9e15abf6ddd03ab8b8cef3c5b91546e2ca01d8514192934348195a42"
     },
     {
       "path": "install.ps1",
@@ -35,7 +35,7 @@
     {
       "path": "release.json",
       "bytes": 4161,
-      "sha256": "f7f52bca70791f669de3dd3954c1b5f7c6a0e6a11058b28c0cd0a0903e9611a9"
+      "sha256": "d7e2b68233162e78f4d7c370ce4feb674606f94de272760276ab216755cb474f"
     },
     {
       "path": "skills/cad-area-hatch/SKILL.md",
@@ -204,8 +204,8 @@
     },
     {
       "path": "skills/cad-check-review/library/src/annotation_layout_policy.py",
-      "bytes": 22799,
-      "sha256": "f005cf44e7f87b02d53997c4bde29a7b11067f73158ca9d061e4e76c302e32f3"
+      "bytes": 24285,
+      "sha256": "3ed056f6ff35b6f98feb99ca1e073182ea062eb237b57fa1b124a41facfa0b5f"
     },
     {
       "path": "skills/cad-check-review/parallel-channel/README.md",
@@ -4794,8 +4794,8 @@
     },
     {
       "path": "skills/tianzheng-elevation-annotation/SKILL.md",
-      "bytes": 25067,
-      "sha256": "4ca97cb857deb7ec577e61ac2dbabe2f9f8997d69bd36a7010cea0471b301a88"
+      "bytes": 25720,
+      "sha256": "d3eb1966e6af30008c20fd72e52457ef949e2b11505da4b5d67919348f957d0f"
     },
     {
       "path": "skills/tianzheng-elevation-annotation/agents/openai.yaml",

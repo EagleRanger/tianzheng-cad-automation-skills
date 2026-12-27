@@ -94,6 +94,9 @@ def road_grade_coverage(spans, arrows, length_tolerance, grade_tolerance):
     """Compare an independently qualified set of finite spans with native displayed arrows.
     Stations for tail/tip must come from the matched finite route, in displayed arrow order.
     Hidden symbols do not erase controls. The caller supplies approved merge/visibility policy.
+    Unknown or multiply declared finite spans cannot match. In a mixed batch they
+    remain open requirements and prevent release. Preserve diagnostics for other
+    identified spans. Unscoped identity errors still reject the entire request.
     """
     from math import isfinite, nextafter, inf
     if any(not isfinite(v) or v<0 for v in (length_tolerance,grade_tolerance)):
@@ -105,18 +108,27 @@ def road_grade_coverage(spans, arrows, length_tolerance, grade_tolerance):
     positioning=[];unresolved_controls=[]
     if isinstance(spans,dict):
         spans,positioning,unresolved_controls=grade_spans_from_controls(spans["continuous_routes"])
-    expected,exceptions,seen={}, {}, set()
+    expected,exceptions,seen,blocked={}, {}, set(), {}
+    indexed=[]
     for s in spans:
         k=key(s)
-        if k in seen:raise ValueError("Ambiguous span identity")
+        if k in seen:
+            blocked[k]="Ambiguous span identity"
+        elif s["state"] not in ("show","unresolved","hidden","represented_by_merge","level"):
+            blocked[k]="Unknown display policy"
         seen.add(k)
+        indexed.append((k,s))
+    if blocked and len(blocked)==len(seen):
+        raise ValueError(next(iter(blocked.values())))
+    for k,s in indexed:
+        if k in blocked:
+            continue
         state=s["state"]
         if state in ("unresolved","hidden","represented_by_merge","level"):
             if not s.get("evidence"):raise ValueError("Unexplained span exception")
             if state=="level" and s["z"][0]!=s["z"][1]:raise ValueError("Conflicting level classification")
             exceptions[k]=state
             continue
-        if state!="show":raise ValueError("Unknown display policy")
         start,end=s["stations"]; z0,z1=s["z"]
         if not all(map(isfinite,(start,end,z0,z1))) or start==end or z0==z1:
             raise ValueError("Degenerate qualified span")
@@ -127,6 +139,8 @@ def road_grade_coverage(spans, arrows, length_tolerance, grade_tolerance):
         k=key(a); handle=a["handle"]
         if not handle or handle in presented:raise ValueError("Repeated native arrow identity")
         presented[handle]=k
+        if k in blocked:
+            invalid.append((handle,blocked[k]));continue
         if k not in expected:
             invalid.append((handle,"unexpected_or_unresolved_span"));continue
         start,end,rise,length,grade=expected[k]
@@ -145,9 +159,16 @@ def road_grade_coverage(spans, arrows, length_tolerance, grade_tolerance):
         if abs(a["length"]-length)>length_tolerance or abs(a["grade"]-grade)>grade_tolerance:
             invalid.append((handle,"display_value_mismatch"));continue
         matched.setdefault(k,[]).append(handle)
-    return {"required":len(expected),"matched":len(matched),"missing":sorted(expected.keys()-matched.keys()),
+    # Old readers also check required/missing. A blocked item with no
+    # displayed arrow must not yield a deceptively complete set.
+    required=expected.keys() | blocked.keys()
+    result={"required":len(required),"matched":len(matched),"missing":sorted(required-matched.keys()),
             "duplicates":[(k,v) for k,v in matched.items() if len(v)>1],"invalid":invalid,
             "exceptions":[(k,v) for k,v in exceptions.items()], "position_only":positioning, "unresolved_controls":unresolved_controls}
+    if blocked:
+        result.update(status="HOLD",release_allowed=False,
+                      diagnostics=[dict(route=k[0],pair=list(k[1:]),reason=blocked[k]) for k in sorted(blocked)])
+    return result
 
 
 def road_centerline_offset(nominal_width, edge_clearance):
